@@ -208,7 +208,7 @@ in
             playwright
             # miraclecast
             gnome-network-displays
-            qdirstat
+            qdirstat # my goat
         ]
         ++ commonsPkgs;
 

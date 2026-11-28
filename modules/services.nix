@@ -282,51 +282,74 @@ let
         esac
     '';
 
-    # Custom Qt6 Catppuccin Mocha + Steel-Blue SDDM theme bundling glassy_bands.png
-    # and supporting both instant password login and empty-Enter fingerprint login.
+    lockscreen = import ./_lockscreen-theme.nix { inherit pkgs; };
+
+    # Minimal keyboard-only Qt6 SDDM theme unified with Hyprlock (modules/_lockscreen-theme.nix)
     sddmTheme = pkgs.runCommand "sddm-catppuccin-glassy" { } ''
         themeDir="$out/share/sddm/themes/catppuccin-glassy"
-        mkdir -p "$themeDir"
-        cp -r "${pkgs.catppuccin-sddm}/share/sddm/themes/catppuccin-mocha-mauve/"* "$themeDir/"
-        chmod -R u+w "$themeDir"
+        mkdir -p "$themeDir/backgrounds"
 
-        cp "${../assets/glassy_bands.png}" "$themeDir/backgrounds/glassy_bands.png"
+        cp "${lockscreen.background}" "$themeDir/backgrounds/lockscreen.png"
+
+        cat > "$themeDir/metadata.desktop" <<'EOF'
+        [SddmGreeterTheme]
+        Name=Catppuccin Glassy
+        Description=Minimal keyboard-only lock screen unified with Hyprlock
+        Type=sddm-theme
+        Version=1.0
+        MainScript=Main.qml
+        ConfigFile=theme.conf
+        Theme-Id=catppuccin-glassy
+        Theme-API=2.0
+        QtVersion=6
+        EOF
 
         cat > "$themeDir/theme.conf" <<'EOF'
         [General]
-        Font="JetBrainsMono Nerd Font"
-        FontSize=11
-        ClockEnabled="true"
-        CustomBackground="true"
-        LoginBackground="true"
-        Background="backgrounds/glassy_bands.png"
-        UserIcon="false"
-        PasswordShowLastLetter=0
+        Background="backgrounds/lockscreen.png"
         EOF
 
         cat > "$themeDir/Main.qml" <<'EOF'
         import QtQuick 2.15
         import QtQuick.Window 2.15
         import QtQuick.Controls 2.15
-        import "Components"
 
         Item {
           id: root
-          height: Screen.height
           width: Screen.width
+          height: Screen.height
+
+          property date now: new Date()
+          property string userName: (typeof userModel !== "undefined" && userModel.lastUser !== "") ? userModel.lastUser : "ryan"
+          property bool checking: false
+          property bool authFailed: false
+          property int failedAttempts: 0
+
+          function submitLogin() {
+            if (root.checking || passwordField.text.length === 0) return
+            root.checking = true
+            root.authFailed = false
+            var sessionIndex = (typeof sessionModel !== "undefined" && sessionModel.lastIndex >= 0) ? sessionModel.lastIndex : 0
+            sddm.login(root.userName, passwordField.text, sessionIndex)
+          }
+
+          Timer {
+            interval: 1000
+            running: true
+            repeat: true
+            onTriggered: root.now = new Date()
+          }
 
           Rectangle {
             anchors.fill: parent
-            color: "#11111B"
+            color: "${lockscreen.colors.base.qt}"
             z: 0
           }
 
           Image {
-            id: backgroundImage
             anchors.fill: parent
             fillMode: Image.PreserveAspectCrop
-            visible: config.CustomBackground == "true"
-            source: config.Background
+            source: "backgrounds/lockscreen.png"
             asynchronous: false
             cache: true
             mipmap: true
@@ -334,278 +357,138 @@ let
             z: 1
           }
 
-          Rectangle {
-            anchors.fill: parent
-            color: "#6611111B"
+          // 12-hour Clock
+          Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: ${toString (-lockscreen.clockOffsetY)}
+            renderType: Text.NativeRendering
+            color: "${lockscreen.colors.clock.qt}"
+            font {
+              family: "${lockscreen.fontFamily}"
+              pointSize: ${toString lockscreen.clockSize}
+              bold: true
+            }
+            text: Qt.formatDateTime(root.now, "hh:mm AP")
             z: 2
           }
 
-          Item {
-            id: mainPanel
-            z: 3
-            anchors {
-              fill: parent
-              margins: 44
-            }
-            Clock {
-              id: time
-              visible: config.ClockEnabled == "true"
-            }
-            LoginPanel {
-              id: loginPanel
-              anchors.fill: parent
-            }
-          }
-        }
-        EOF
-
-        cat > "$themeDir/Components/Clock.qml" <<'EOF'
-        import QtQuick 2.15
-
-        Column {
-          id: clockCol
-          spacing: 6
-          anchors {
-            horizontalCenter: parent.horizontalCenter
-            top: parent.top
-            topMargin: parent.height * 0.10
-          }
-
-          property date now: new Date()
-
-          Timer {
-            interval: 1000
-            running: true
-            repeat: true
-            onTriggered: clockCol.now = new Date()
-          }
-
+          // Date Subtitle
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: ${toString (-lockscreen.dateOffsetY)}
             renderType: Text.NativeRendering
-            color: "#CDD6F4"
+            color: "${lockscreen.colors.date.qt}"
             font {
-              family: config.Font
-              pointSize: 52
-              bold: true
+              family: "${lockscreen.fontFamily}"
+              pointSize: ${toString lockscreen.dateSize}
             }
-            text: Qt.formatDateTime(clockCol.now, "hh:mm AP")
+            text: Qt.formatDateTime(root.now, "dddd, MMMM d")
+            z: 2
           }
 
+          // User Header
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: ${toString (-lockscreen.userOffsetY)}
             renderType: Text.NativeRendering
-            color: "#A6ADC8"
+            color: "${lockscreen.colors.user.qt}"
             font {
-              family: config.Font
-              pointSize: 14
+              family: "${lockscreen.fontFamily}"
+              pointSize: ${toString lockscreen.userSize}
             }
-            text: Qt.formatDateTime(clockCol.now, "dddd, MMMM d")
-          }
-        }
-        EOF
-
-        cat > "$themeDir/Components/UserField.qml" <<'EOF'
-        import QtQuick 2.15
-        import QtQuick.Controls 2.15
-
-        TextField {
-          id: userField
-          selectByMouse: true
-          echoMode: TextInput.Normal
-          selectionColor: "#45475A"
-          renderType: Text.NativeRendering
-          font {
-            family: config.Font
-            pointSize: config.FontSize
-            bold: true
-          }
-          color: "#CDD6F4"
-          placeholderTextColor: "#6C7086"
-          horizontalAlignment: TextInput.AlignHCenter
-          placeholderText: "Username"
-          text: userModel.lastUser
-          background: Rectangle {
-            radius: 6
-            color: "#11111B"
-            border.width: 1
-            border.color: userField.activeFocus ? "#89B4FA" : "#2E3044"
-          }
-        }
-        EOF
-
-        cat > "$themeDir/Components/PasswordField.qml" <<'EOF'
-        import QtQuick 2.15
-        import QtQuick.Controls 2.15
-
-        TextField {
-          id: passwordField
-          focus: true
-          selectByMouse: true
-          placeholderText: "Password · or Enter for Fingerprint"
-          placeholderTextColor: "#6C7086"
-          echoMode: TextInput.Password
-          passwordCharacter: "•"
-          selectionColor: "#45475A"
-          renderType: Text.NativeRendering
-          font {
-            family: config.Font
-            pointSize: config.FontSize
-          }
-          color: "#CDD6F4"
-          horizontalAlignment: TextInput.AlignHCenter
-          background: Rectangle {
-            radius: 6
-            color: "#11111B"
-            border.width: 1
-            border.color: passwordField.activeFocus ? "#89B4FA" : "#2E3044"
-          }
-        }
-        EOF
-
-        cat > "$themeDir/Components/LoginPanel.qml" <<'EOF'
-        import QtQuick 2.15
-        import QtQuick.Window 2.15
-        import QtQuick.Controls 2.15
-
-        Item {
-          id: panel
-          property string user: userField.text
-          property string password: passwordField.text
-          property int session: sessionPanel.session
-          property real inputHeight: 44
-          property real inputWidth: 340
-          property string statusText: "󰈷  Press Enter for Fingerprint or type password"
-          property string statusColor: "#9399B2"
-
-          function submitLogin() {
-            if (panel.user === "") return
-            if (panel.password === "") {
-              panel.statusText = "󰈷  Place your right index finger on the sensor..."
-              panel.statusColor = "#89B4FA"
-            } else {
-              panel.statusText = "Signing in..."
-              panel.statusColor = "#89B4FA"
-            }
-            sddm.login(panel.user, panel.password, panel.session)
+            text: "󰌾  " + root.userName
+            z: 2
           }
 
-          Rectangle {
-            id: card
-            width: inputWidth + 48
-            height: formCol.implicitHeight + 44
-            radius: 10
-            color: "#EB161622"
-            border.width: 1
-            border.color: "#2E3044"
-            anchors {
-              horizontalCenter: parent.horizontalCenter
-              verticalCenter: parent.verticalCenter
-              verticalCenterOffset: 48
+          // Password Input
+          TextField {
+            id: passwordField
+            width: ${toString lockscreen.inputWidth}
+            height: ${toString lockscreen.inputHeight}
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: ${toString (-lockscreen.inputOffsetY)}
+            z: 2
+
+            focus: true
+            selectByMouse: false
+            cursorVisible: false
+            cursorDelegate: Item {}
+            echoMode: TextInput.Password
+            passwordCharacter: "●"
+            horizontalAlignment: TextInput.AlignHCenter
+            verticalAlignment: TextInput.AlignVCenter
+            renderType: Text.NativeRendering
+
+            font {
+              family: "${lockscreen.fontFamily}"
+              pointSize: ${toString lockscreen.inputFontSize}
+              italic: root.authFailed && text.length === 0
             }
 
-            Column {
-              id: formCol
-              width: inputWidth
-              spacing: 12
-              anchors.centerIn: parent
+            color: "${lockscreen.colors.inputText.qt}"
+            placeholderText: root.authFailed
+              ? ("Authentication failed (" + root.failedAttempts + ")")
+              : "${lockscreen.placeholderText}"
+            placeholderTextColor: root.authFailed
+              ? "${lockscreen.colors.fail.qt}"
+              : "${lockscreen.colors.placeholder.qt}"
 
-              UserField {
-                id: userField
-                height: inputHeight
-                width: parent.width
-                onAccepted: passwordField.forceActiveFocus()
-              }
+            background: Rectangle {
+              radius: ${toString lockscreen.inputRadius}
+              color: "${lockscreen.colors.inputBg.qt}"
+              border.width: ${toString lockscreen.inputBorderWidth}
+              border.color: root.checking
+                ? "${lockscreen.colors.checking.qt}"
+                : (root.authFailed
+                    ? "${lockscreen.colors.fail.qt}"
+                    : ((typeof keyboard !== "undefined" && keyboard.capsLock)
+                        ? "${lockscreen.colors.capslock.qt}"
+                        : "${lockscreen.colors.inputBorder.qt}"))
 
-              PasswordField {
-                id: passwordField
-                height: inputHeight
-                width: parent.width
-                onAccepted: panel.submitLogin()
-              }
-
-              Button {
-                id: loginButton
-                height: inputHeight
-                width: parent.width
-                enabled: panel.user !== ""
-                hoverEnabled: true
-                onClicked: panel.submitLogin()
-
-                contentItem: Text {
-                  renderType: Text.NativeRendering
-                  font {
-                    family: config.Font
-                    pointSize: config.FontSize
-                    bold: true
-                  }
-                  horizontalAlignment: Text.AlignHCenter
-                  verticalAlignment: Text.AlignVCenter
-                  color: "#11111B"
-                  text: panel.password.length > 0 ? "Unlock" : "󰈷  Scan Fingerprint"
-                }
-
-                background: Rectangle {
-                  radius: 6
-                  color: loginButton.down ? "#74C7EC" : (loginButton.hovered ? "#B4BEFE" : "#89B4FA")
-                }
-              }
-
-              Text {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                renderType: Text.NativeRendering
-                color: panel.statusColor
-                font {
-                  family: config.Font
-                  pointSize: 9.5
-                }
-                text: panel.statusText
+              Behavior on border.color {
+                ColorAnimation { duration: 150 }
               }
             }
+
+            onAccepted: root.submitLogin()
+            onTextEdited: {
+              if (root.authFailed) root.authFailed = false
+            }
+            onActiveFocusChanged: {
+              if (!activeFocus) forceActiveFocus()
+            }
+            Keys.onEscapePressed: {
+              text = ""
+              root.authFailed = false
+            }
+            Component.onCompleted: forceActiveFocus()
           }
 
-          Row {
-            spacing: 10
-            z: 5
-            anchors {
-              bottom: parent.bottom
-              left: parent.left
-            }
-            PowerButton { id: powerButton }
-            RebootButton { id: rebootButton }
-            SleepButton { id: sleepButton }
-          }
-
-          Row {
-            spacing: 10
-            z: 5
-            anchors {
-              bottom: parent.bottom
-              right: parent.right
-            }
-            SessionPanel { id: sessionPanel }
+          // Hide pointer on keyboard-only lock screen
+          MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            cursorShape: Qt.BlankCursor
+            z: 10
           }
 
           Connections {
             target: sddm
 
-            function onInformationMessage(message) {
-              panel.statusText = "󰈷  " + message
-              panel.statusColor = message.toLowerCase().indexOf("time") !== -1 ? "#F9E2AF" : "#89B4FA"
-            }
-
             function onLoginFailed() {
+              root.checking = false
+              root.authFailed = true
+              root.failedAttempts += 1
               passwordField.text = ""
               passwordField.forceActiveFocus()
-              panel.statusText = "Authentication failed — try again"
-              panel.statusColor = "#F38BA8"
             }
 
             function onLoginSucceeded() {
-              panel.statusText = "Unlocked"
-              panel.statusColor = "#A6E3A1"
+              root.checking = false
             }
           }
         }
@@ -644,8 +527,6 @@ in
         libinput.enable = true; # touchpad
 
         openssh.enable = true;
-
-        fprintd.enable = true; # fingerprint
 
         # Enable Tor SOCKS5 client (127.0.0.1:9050), Transparent TCP Proxy (127.0.0.1:9040),
         # and local UDP DNSPort (127.0.0.1:9053) for .onion AutomapHostsOnResolve,

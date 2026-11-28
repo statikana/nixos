@@ -1,37 +1,31 @@
-{ pkgs, ... }: {
+{ pkgs, ... }:
+let
+    lockscreen = import ../../modules/_lockscreen-theme.nix { inherit pkgs; };
+in
+{
     programs.hyprlock = {
         enable = true;
         settings = {
             general = {
-                hide_cursor = false;
+                hide_cursor = true;
                 ignore_empty_input = true;
                 immediate_render = true;
             };
 
-            # Simultaneous unlock: touch the ThinkPad fingerprint sensor at any time (via
-            # native D-Bus fprintd) OR type your password and press Enter (via PAM).
             auth = {
                 pam = {
                     enabled = true;
                     module = "hyprlock";
-                };
-                fingerprint = {
-                    enabled = true;
-                    ready_message = "󰈷  Touch fingerprint sensor to unlock";
-                    present_message = "󰈷  Verifying fingerprint...";
-                    retry_delay = 250;
                 };
             };
 
             background = [
                 {
                     monitor = "";
-                    path = "/home/ryan/nixos/assets/glassy_bands.png";
-                    color = "rgba(17, 17, 27, 1.0)";
-                    blur_passes = 3;
-                    blur_size = 6;
-                    brightness = 0.72;
-                    vibrancy = 0.1696;
+                    path = "${lockscreen.background}";
+                    color = lockscreen.colors.base.rgba;
+                    blur_passes = 0;
+                    brightness = 1.0;
                 }
             ];
 
@@ -40,10 +34,10 @@
                 {
                     monitor = "";
                     text = "$TIME12";
-                    color = "rgba(205, 214, 244, 0.96)";
-                    font_size = 68;
-                    font_family = "JetBrainsMono Nerd Font Bold";
-                    position = "0, 175";
+                    color = lockscreen.colors.clock.rgba;
+                    font_size = lockscreen.clockSize;
+                    font_family = lockscreen.fontFamilyBold;
+                    position = "0, ${toString lockscreen.clockOffsetY}";
                     halign = "center";
                     valign = "center";
                 }
@@ -51,10 +45,10 @@
                 {
                     monitor = "";
                     text = "cmd[update:60000] date +'%A, %B %-d'";
-                    color = "rgba(166, 173, 200, 0.90)";
-                    font_size = 17;
-                    font_family = "JetBrainsMono Nerd Font";
-                    position = "0, 98";
+                    color = lockscreen.colors.date.rgba;
+                    font_size = lockscreen.dateSize;
+                    font_family = lockscreen.fontFamily;
+                    position = "0, ${toString lockscreen.dateOffsetY}";
                     halign = "center";
                     valign = "center";
                 }
@@ -62,21 +56,10 @@
                 {
                     monitor = "";
                     text = "󰌾  $USER";
-                    color = "rgba(137, 180, 250, 0.92)";
-                    font_size = 14;
-                    font_family = "JetBrainsMono Nerd Font";
-                    position = "0, -18";
-                    halign = "center";
-                    valign = "center";
-                }
-                # Live Fingerprint Status Prompt
-                {
-                    monitor = "";
-                    text = "$FPRINTPROMPT";
-                    color = "rgba(147, 153, 178, 0.90)";
-                    font_size = 13;
-                    font_family = "JetBrainsMono Nerd Font";
-                    position = "0, -138";
+                    color = lockscreen.colors.user.rgba;
+                    font_size = lockscreen.userSize;
+                    font_family = lockscreen.fontFamily;
+                    position = "0, ${toString lockscreen.userOffsetY}";
                     halign = "center";
                     valign = "center";
                 }
@@ -85,24 +68,24 @@
             input-field = [
                 {
                     monitor = "";
-                    size = "340, 52";
-                    position = "0, -76";
+                    size = "${toString lockscreen.inputWidth}, ${toString lockscreen.inputHeight}";
+                    position = "0, ${toString lockscreen.inputOffsetY}";
                     halign = "center";
                     valign = "center";
-                    outline_thickness = 2;
-                    rounding = 8;
+                    outline_thickness = lockscreen.inputBorderWidth;
+                    rounding = lockscreen.inputRadius;
                     dots_size = 0.26;
                     dots_spacing = 0.22;
                     dots_center = true;
-                    outer_color = "rgba(137, 180, 250, 0.65)";
-                    inner_color = "rgba(22, 22, 34, 0.88)";
-                    font_color = "rgba(205, 214, 244, 1.0)";
-                    font_family = "JetBrainsMono Nerd Font";
-                    check_color = "rgba(116, 199, 236, 0.85)";
-                    fail_color = "rgba(243, 139, 168, 0.90)";
+                    outer_color = lockscreen.colors.inputBorder.rgba;
+                    inner_color = lockscreen.colors.inputBg.rgba;
+                    font_color = lockscreen.colors.inputText.rgba;
+                    font_family = lockscreen.fontFamily;
+                    check_color = lockscreen.colors.checking.rgba;
+                    fail_color = lockscreen.colors.fail.rgba;
                     fail_text = "<i>$FAIL ($ATTEMPTS)</i>";
-                    capslock_color = "rgba(249, 226, 175, 0.90)";
-                    placeholder_text = "Enter password...";
+                    capslock_color = lockscreen.colors.capslock.rgba;
+                    placeholder_text = ''<span foreground="#a6adc8" alpha="60%">${lockscreen.placeholderText}</span>'';
                     fade_on_empty = false;
                 }
             ];
