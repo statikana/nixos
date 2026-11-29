@@ -12,6 +12,12 @@ in
                 immediate_render = true;
             };
 
+            # Disable fadeIn/fadeOut animations so Hyprlock cannot get stuck mid-fade across
+            # suspend/resume or hang waiting for fadeOut frame callbacks after PAM succeeds.
+            animations = {
+                enabled = false;
+            };
+
             auth = {
                 pam = {
                     enabled = true;
@@ -85,7 +91,7 @@ in
                     fail_color = lockscreen.colors.fail.rgba;
                     fail_text = "<i>$FAIL ($ATTEMPTS)</i>";
                     capslock_color = lockscreen.colors.capslock.rgba;
-                    placeholder_text = ''<span foreground="#a6adc8" alpha="60%">${lockscreen.placeholderText}</span>'';
+                    placeholder_text = ''<span foreground="##a6adc8" alpha="60%">${lockscreen.placeholderText}</span>'';
                     fade_on_empty = false;
                 }
             ];
@@ -97,8 +103,8 @@ in
         settings = {
             general = {
                 lock_cmd = "pidof hyprlock || hyprlock";
-                before_sleep_cmd = "loginctl lock-session";
-                after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms(\"on\")'";
+                before_sleep_cmd = "loginctl lock-session && sleep 0.5";
+                after_sleep_cmd = "sleep 0.5 && hyprctl dispatch 'hl.dsp.dpms(\"on\")'";
             };
 
             listener = [
