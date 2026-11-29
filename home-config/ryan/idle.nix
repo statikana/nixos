@@ -8,6 +8,14 @@ let
             ${brightnessctl} -r || ${brightnessctl} set 50%
         fi
         hyprctl dispatch 'hl.dsp.dpms("on")'
+        # Respawn hyprlock with a fresh Wayland surface so a pre-suspend wl_surface.frame
+        # callback can never stall rendering or block unlock (misc.allow_session_lock_restore
+        # keeps the session locked throughout).
+        if ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
+            ${pkgs.procps}/bin/pkill -9 -x hyprlock || true
+            sleep 0.1
+            ${pkgs.hyprlock}/bin/hyprlock >/dev/null 2>&1 &
+        fi
     '';
 in
 {
@@ -44,10 +52,10 @@ in
             ];
 
             label = [
-                # 12-hour Clock
+                # 12-hour Clock (10s interval avoids 1s $TIME async resource race on resume)
                 {
                     monitor = "";
-                    text = "$TIME12";
+                    text = "cmd[update:10000] date +'%I:%M %p'";
                     color = lockscreen.colors.clock.rgba;
                     font_size = lockscreen.clockSize;
                     font_family = lockscreen.fontFamilyBold;

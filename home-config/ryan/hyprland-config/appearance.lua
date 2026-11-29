@@ -59,6 +59,11 @@ hl.config({
         -- Bypass compositor rendering for fullscreen windows (e.g. fullscreen video/games)
         direct_scanout = 1,
     },
+
+    misc = {
+        -- Keep the session locked and allow respawning hyprlock cleanly on wake/recovery
+        allow_session_lock_restore = true,
+    },
 })
 
 -- Default curves and animations, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
