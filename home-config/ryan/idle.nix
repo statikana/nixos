@@ -2,19 +2,39 @@
 let
     lockscreen = import ../../modules/_lockscreen-theme.nix { inherit pkgs; };
     brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight";
+    hyprctl = "${pkgs.hyprland}/bin/hyprctl";
     afterSleepScript = pkgs.writeShellScript "hypridle-after-sleep" ''
-        sleep 0.5
+        # Wait for nvidia-resume.service to finish RestoreVT (switching back from tty63
+        # to Hyprland's VT) before touching Hyprland or spawning a fresh hyprlock.
+        # PrepareForSleep(false) fires as soon as systemd-sleep thaws user.slice, which
+        # races ahead of nvidia-resume.service by ~500-800ms.
+        for _ in $(${pkgs.coreutils}/bin/seq 1 100); do
+            active_tty="$(${pkgs.coreutils}/bin/cat /sys/class/tty/tty0/active 2>/dev/null || true)"
+            if [ "$active_tty" != "tty63" ] \
+                && [ ! -f /var/run/nvidia-sleep/Xorg.vt_number ] \
+                && ! /run/current-system/sw/bin/systemctl is-active --quiet nvidia-resume.service; then
+                break
+            fi
+            ${pkgs.coreutils}/bin/sleep 0.1
+        done
+        ${pkgs.coreutils}/bin/sleep 0.3
+
         if [ "$(${brightnessctl} g)" -le 10 ]; then
             ${brightnessctl} -r || ${brightnessctl} set 50%
         fi
-        hyprctl dispatch 'hl.dsp.dpms("on")'
-        # Respawn hyprlock with a fresh Wayland surface so a pre-suspend wl_surface.frame
-        # callback can never stall rendering or block unlock (misc.allow_session_lock_restore
-        # keeps the session locked throughout).
+        ${hyprctl} dispatch 'hl.dsp.dpms("on")'
+
+        # Respawn hyprlock with a fresh Wayland surface now that Hyprland owns the active
+        # VT and DRM master again, so a pre-suspend wl_surface.frame callback stranded
+        # across nvidia-suspend's VT switch can never stall rendering or block unlock.
         if ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
-            ${pkgs.procps}/bin/pkill -9 -x hyprlock || true
-            sleep 0.1
-            ${pkgs.hyprlock}/bin/hyprlock >/dev/null 2>&1 &
+            ${hyprctl} eval 'hl.config({ misc = { allow_session_lock_restore = true } })' >/dev/null 2>&1 || true
+            if ${hyprctl} getoption misc:allow_session_lock_restore 2>/dev/null | ${pkgs.gnugrep}/bin/grep -q 'bool: true'; then
+                echo "[after-sleep] vt=$(${pkgs.coreutils}/bin/cat /sys/class/tty/tty0/active 2>/dev/null || echo unknown) respawning hyprlock"
+                ${pkgs.procps}/bin/pkill -9 -x hyprlock || true
+                ${pkgs.coreutils}/bin/sleep 0.15
+                ${pkgs.util-linux}/bin/setsid -f ${pkgs.hyprlock}/bin/hyprlock </dev/null >/dev/null 2>&1
+            fi
         fi
     '';
 in

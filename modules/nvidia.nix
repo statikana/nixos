@@ -3,7 +3,6 @@
 {
     pkgs,
     config,
-    lib,
     ...
 }:
 
@@ -33,17 +32,6 @@ let
                 "${config.hardware.nvidia.package.bin}/origBin/nvidia-smi" "$@"
         ''
     );
-
-    # NVIDIA's default nvidia-sleep.sh runs legacy Xorg `chvt 63` on suspend and `chvt`
-    # back on resume. Since Hyprland composites on the Intel iGPU (AQ_DRM_DEVICES),
-    # forcing a VT switch rips VT 2 away from logind/Hyprland (`Failed to release
-    # current VT`) and strands Hyprlock's pending wl_surface.frame callback across sleep.
-    nvidiaSleepNoChvt = pkgs.writeShellScript "nvidia-sleep-no-chvt" ''
-        if [ ! -f /proc/driver/nvidia/suspend ]; then
-            exit 0
-        fi
-        echo "$1" > /proc/driver/nvidia/suspend
-    '';
 in
 {
     # Enable OpenGL + Intel Iris Xe VA-API / QuickSync hardware video decoding
@@ -141,11 +129,5 @@ in
             nvidiaBusId = "PCI:0:1:0";
         };
 
-    };
-
-    systemd.services = {
-        nvidia-suspend.serviceConfig.ExecStart = lib.mkForce "${nvidiaSleepNoChvt} suspend";
-        nvidia-hibernate.serviceConfig.ExecStart = lib.mkForce "${nvidiaSleepNoChvt} hibernate";
-        nvidia-resume.serviceConfig.ExecStart = lib.mkForce "${nvidiaSleepNoChvt} resume";
     };
 }
