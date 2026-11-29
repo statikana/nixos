@@ -1,6 +1,14 @@
 { pkgs, ... }:
 let
     lockscreen = import ../../modules/_lockscreen-theme.nix { inherit pkgs; };
+    brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight";
+    afterSleepScript = pkgs.writeShellScript "hypridle-after-sleep" ''
+        sleep 0.5
+        if [ "$(${brightnessctl} g)" -le 10 ]; then
+            ${brightnessctl} -r || ${brightnessctl} set 50%
+        fi
+        hyprctl dispatch 'hl.dsp.dpms("on")'
+    '';
 in
 {
     programs.hyprlock = {
@@ -104,23 +112,26 @@ in
             general = {
                 lock_cmd = "pidof hyprlock || hyprlock";
                 before_sleep_cmd = "loginctl lock-session && sleep 0.5";
-                after_sleep_cmd = "sleep 0.5 && hyprctl dispatch 'hl.dsp.dpms(\"on\")'";
+                after_sleep_cmd = "${afterSleepScript}";
             };
 
             listener = [
                 {
                     timeout = 150; # 2.5 min: dim backlight
-                    on-timeout = "${pkgs.brightnessctl}/bin/brightnessctl -s set 10";
-                    on-resume = "${pkgs.brightnessctl}/bin/brightnessctl -r";
+                    on-timeout = "${brightnessctl} -s set 10";
+                    on-resume = "${brightnessctl} -r";
                 }
                 {
                     timeout = 300; # 5 min: lock
                     on-timeout = "loginctl lock-session";
                 }
                 {
-                    timeout = 330; # 5.5 min: screen off
-                    on-timeout = "hyprctl dispatch 'hl.dsp.dpms(\"off\")'";
-                    on-resume = "hyprctl dispatch 'hl.dsp.dpms(\"on\")'";
+                    # Turn off the panel backlight instead of DPMS-off: on ThinkPad P1 Gen 5
+                    # (Intel i915 + Hyprland/Aquamarine), entering s2idle suspend while eDP-1
+                    # has DPMS=off wedges the CRTC black on wake even after dpms("on").
+                    timeout = 330; # 5.5 min: screen backlight off (keep saved brightness from 150s)
+                    on-timeout = "${brightnessctl} set 0";
+                    on-resume = "${brightnessctl} -r || ${brightnessctl} set 50%";
                 }
                 {
                     timeout = 900; # 15 min: suspend
