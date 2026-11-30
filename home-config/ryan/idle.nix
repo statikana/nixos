@@ -2,12 +2,32 @@
 let
     lockscreen = import ../../modules/_lockscreen-theme.nix { inherit pkgs; };
     brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight";
-    hyprctl = "${pkgs.hyprland}/bin/hyprctl";
+    restoreBacklightScript = pkgs.writeShellScript "hypridle-restore-backlight" ''
+        cur="$(${brightnessctl} g 2>/dev/null || echo 0)"
+        if [ "$cur" -le 10 ]; then
+            ${brightnessctl} -r >/dev/null 2>&1 || true
+        fi
+        cur="$(${brightnessctl} g 2>/dev/null || echo 0)"
+        if [ "$cur" -le 10 ]; then
+            ${brightnessctl} set 50% >/dev/null 2>&1 || true
+        fi
+    '';
+    # Hyprland 0.56.2 wedges DRM page-flips on eDP-1 (100% reproducible on this ThinkPad
+    # P1 Gen 5) whenever the system enters s2idle / nvidia-suspend's VT switch while an
+    # ext_session_lock_v1 surface (hyprlock) is active, whereas suspending unlocked succeeds
+    # 100% of the time. Keep the panel dark across sleep via backlight=0 and lock via
+    # hyprlock immediately after nvidia-resume finishes RestoreVT and Hyprland re-inits eDP-1.
+    beforeSleepScript = pkgs.writeShellScript "hypridle-before-sleep" ''
+        cur="$(${brightnessctl} g 2>/dev/null || echo 0)"
+        if [ "$cur" -gt 10 ]; then
+            ${brightnessctl} -s set 0 >/dev/null 2>&1 || true
+        else
+            ${brightnessctl} set 0 >/dev/null 2>&1 || true
+        fi
+    '';
     afterSleepScript = pkgs.writeShellScript "hypridle-after-sleep" ''
         # Wait for nvidia-resume.service to finish RestoreVT (switching back from tty63
-        # to Hyprland's VT) before touching Hyprland or spawning a fresh hyprlock.
-        # PrepareForSleep(false) fires as soon as systemd-sleep thaws user.slice, which
-        # races ahead of nvidia-resume.service by ~500-800ms.
+        # to Hyprland's VT). PrepareForSleep(false) fires ~750ms earlier when user.slice thaws.
         for _ in $(${pkgs.coreutils}/bin/seq 1 100); do
             active_tty="$(${pkgs.coreutils}/bin/cat /sys/class/tty/tty0/active 2>/dev/null || true)"
             if [ "$active_tty" != "tty63" ] \
@@ -17,25 +37,24 @@ let
             fi
             ${pkgs.coreutils}/bin/sleep 0.1
         done
-        ${pkgs.coreutils}/bin/sleep 0.3
 
-        if [ "$(${brightnessctl} g)" -le 10 ]; then
-            ${brightnessctl} -r || ${brightnessctl} set 50%
-        fi
-        ${hyprctl} dispatch 'hl.dsp.dpms("on")'
+        # Give Hyprland/Aquamarine time to reclaim DRM master and re-initialize eDP-1
+        # cleanly on its own (without calling dpms("on")).
+        ${pkgs.coreutils}/bin/sleep 2.0
 
-        # Respawn hyprlock with a fresh Wayland surface now that Hyprland owns the active
-        # VT and DRM master again, so a pre-suspend wl_surface.frame callback stranded
-        # across nvidia-suspend's VT switch can never stall rendering or block unlock.
-        if ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
-            ${hyprctl} eval 'hl.config({ misc = { allow_session_lock_restore = true } })' >/dev/null 2>&1 || true
-            if ${hyprctl} getoption misc:allow_session_lock_restore 2>/dev/null | ${pkgs.gnugrep}/bin/grep -q 'bool: true'; then
-                echo "[after-sleep] vt=$(${pkgs.coreutils}/bin/cat /sys/class/tty/tty0/active 2>/dev/null || echo unknown) respawning hyprlock"
-                ${pkgs.procps}/bin/pkill -9 -x hyprlock || true
-                ${pkgs.coreutils}/bin/sleep 0.15
-                ${pkgs.util-linux}/bin/setsid -f ${pkgs.hyprlock}/bin/hyprlock </dev/null >/dev/null 2>&1
-            fi
+        echo "[after-sleep] vt=$(${pkgs.coreutils}/bin/cat /sys/class/tty/tty0/active 2>/dev/null || echo unknown) locking session"
+        if ! ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
+            /run/current-system/sw/bin/loginctl lock-session >/dev/null 2>&1 || true
+            for _ in $(${pkgs.coreutils}/bin/seq 1 20); do
+                if ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
+                    break
+                fi
+                ${pkgs.coreutils}/bin/sleep 0.05
+            done
+            ${pkgs.coreutils}/bin/sleep 0.3
         fi
+
+        ${restoreBacklightScript}
     '';
 in
 {
@@ -139,7 +158,8 @@ in
         settings = {
             general = {
                 lock_cmd = "pidof hyprlock || hyprlock";
-                before_sleep_cmd = "loginctl lock-session && sleep 0.5";
+                inhibit_sleep = 1; # wait for before_sleep_cmd only (do NOT lock before sleep)
+                before_sleep_cmd = "${beforeSleepScript}";
                 after_sleep_cmd = "${afterSleepScript}";
             };
 
@@ -147,23 +167,19 @@ in
                 {
                     timeout = 150; # 2.5 min: dim backlight
                     on-timeout = "${brightnessctl} -s set 10";
-                    on-resume = "${brightnessctl} -r";
+                    on-resume = "${restoreBacklightScript}";
                 }
                 {
                     timeout = 300; # 5 min: lock
                     on-timeout = "loginctl lock-session";
                 }
                 {
-                    # Turn off the panel backlight instead of DPMS-off: on ThinkPad P1 Gen 5
-                    # (Intel i915 + Hyprland/Aquamarine), entering s2idle suspend while eDP-1
-                    # has DPMS=off wedges the CRTC black on wake even after dpms("on").
+                    # Turn off the panel backlight instead of DPMS-off, and do NOT auto-suspend
+                    # after locking: Hyprland 0.56.2 wedges eDP-1 on resume whenever s2idle runs
+                    # while ext_session_lock_v1 (hyprlock) is already active.
                     timeout = 330; # 5.5 min: screen backlight off (keep saved brightness from 150s)
                     on-timeout = "${brightnessctl} set 0";
-                    on-resume = "${brightnessctl} -r || ${brightnessctl} set 50%";
-                }
-                {
-                    timeout = 900; # 15 min: suspend
-                    on-timeout = "systemctl suspend";
+                    on-resume = "${restoreBacklightScript}";
                 }
             ];
         };
