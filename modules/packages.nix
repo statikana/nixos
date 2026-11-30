@@ -209,6 +209,7 @@ in
             # miraclecast
             gnome-network-displays
             qdirstat # my goat
+            ncurses
         ]
         ++ commonsPkgs;
 
