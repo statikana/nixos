@@ -2,6 +2,7 @@
 let
     lockscreen = import ../../modules/_lockscreen-theme.nix { inherit pkgs; };
     brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight";
+    hyprctl = "${pkgs.hyprland}/bin/hyprctl";
     restoreBacklightScript = pkgs.writeShellScript "hypridle-restore-backlight" ''
         cur="$(${brightnessctl} g 2>/dev/null || echo 0)"
         if [ "$cur" -le 10 ]; then
@@ -12,20 +13,60 @@ let
             ${brightnessctl} set 50% >/dev/null 2>&1 || true
         fi
     '';
-    # Hyprland 0.56.2 wedges DRM page-flips on eDP-1 (100% reproducible on this ThinkPad
-    # P1 Gen 5) whenever the system enters s2idle / nvidia-suspend's VT switch while an
-    # ext_session_lock_v1 surface (hyprlock) is active, whereas suspending unlocked succeeds
-    # 100% of the time. Keep the panel dark across sleep via backlight=0 and lock via
-    # hyprlock immediately after nvidia-resume finishes RestoreVT and Hyprland re-inits eDP-1.
+    # Hyprland 0.56.2 wedges DRM/input routing on eDP-1 whenever the system enters
+    # s2idle / nvidia-suspend's VT switch while an ext_session_lock_v1 surface (hyprlock)
+    # is active, whereas suspending unlocked succeeds 100% of the time. Keep the panel
+    # dark across sleep via backlight=0, tear down any pre-existing idle hyprlock via
+    # Hyprland's hl.clear_crashed_lockscreen() before suspend starts, and lock cleanly
+    # after nvidia-resume finishes RestoreVT and the lid is open.
     beforeSleepScript = pkgs.writeShellScript "hypridle-before-sleep" ''
+        pidfile="''${XDG_RUNTIME_DIR:-/tmp}/hypridle-after-sleep.pid"
+        if [ -f "$pidfile" ]; then
+            old_pid="$(${pkgs.coreutils}/bin/cat "$pidfile" 2>/dev/null || true)"
+            if [ -n "$old_pid" ]; then
+                kill "$old_pid" 2>/dev/null || true
+            fi
+            ${pkgs.coreutils}/bin/rm -f "$pidfile"
+        fi
+
         cur="$(${brightnessctl} g 2>/dev/null || echo 0)"
         if [ "$cur" -gt 10 ]; then
             ${brightnessctl} -s set 0 >/dev/null 2>&1 || true
         else
             ${brightnessctl} set 0 >/dev/null 2>&1 || true
         fi
+
+        if ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
+            echo "[before-sleep] clearing active idle hyprlock before suspend"
+            ${pkgs.procps}/bin/pkill -9 -x hyprlock || true
+            for _ in $(${pkgs.coreutils}/bin/seq 1 20); do
+                if ! ${pkgs.procps}/bin/pgrep -x hyprlock >/dev/null 2>&1; then
+                    break
+                fi
+                ${pkgs.coreutils}/bin/sleep 0.05
+            done
+            for _ in $(${pkgs.coreutils}/bin/seq 1 10); do
+                out="$(${hyprctl} eval 'hl.clear_crashed_lockscreen()' 2>&1 || true)"
+                case "$out" in
+                    ok|"error:"*"session is not locked"*)
+                        break
+                        ;;
+                esac
+                ${pkgs.coreutils}/bin/sleep 0.05
+            done
+        fi
     '';
     afterSleepScript = pkgs.writeShellScript "hypridle-after-sleep" ''
+        pidfile="''${XDG_RUNTIME_DIR:-/tmp}/hypridle-after-sleep.pid"
+        if [ -f "$pidfile" ]; then
+            old_pid="$(${pkgs.coreutils}/bin/cat "$pidfile" 2>/dev/null || true)"
+            if [ -n "$old_pid" ] && [ "$old_pid" != "$$" ]; then
+                kill "$old_pid" 2>/dev/null || true
+            fi
+        fi
+        echo "$$" > "$pidfile"
+        trap '${pkgs.coreutils}/bin/rm -f "$pidfile"' EXIT
+
         # Wait for nvidia-resume.service to finish RestoreVT (switching back from tty63
         # to Hyprland's VT). PrepareForSleep(false) fires ~750ms earlier when user.slice thaws.
         for _ in $(${pkgs.coreutils}/bin/seq 1 100); do
@@ -37,6 +78,22 @@ let
             fi
             ${pkgs.coreutils}/bin/sleep 0.1
         done
+
+        # If this was a spurious wakeup while the lid is still closed, do NOT launch
+        # hyprlock or turn on the backlight — stay dark and unlocked so systemd-logind
+        # re-suspends cleanly. If the user opens the lid before re-suspend, continue.
+        if ${pkgs.gnugrep}/bin/grep -qi closed /proc/acpi/button/lid/*/state 2>/dev/null; then
+            echo "[after-sleep] lid closed (spurious wakeup), waiting without locking"
+            for _ in $(${pkgs.coreutils}/bin/seq 1 120); do
+                if ! ${pkgs.gnugrep}/bin/grep -qi closed /proc/acpi/button/lid/*/state 2>/dev/null; then
+                    break
+                fi
+                ${pkgs.coreutils}/bin/sleep 0.25
+            done
+            if ${pkgs.gnugrep}/bin/grep -qi closed /proc/acpi/button/lid/*/state 2>/dev/null; then
+                exit 0
+            fi
+        fi
 
         # Give Hyprland/Aquamarine time to reclaim DRM master and re-initialize eDP-1
         # cleanly on its own (without calling dpms("on")).
