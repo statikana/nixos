@@ -8,7 +8,7 @@
         pks = "code ~/nixos/modules/packages.nix";
         f = "f(){ find ./**/$1; unset -f f; }; f";
 
-        nfm = "nixfmt --indent=4 ~/nixos && echo \"Done\"";
+        nfm = "find ~/nixos -name '*.nix' -exec nixfmt --indent=4 {} + && echo \"Done\"";
 
         # Other tools
         p3 = "python3";

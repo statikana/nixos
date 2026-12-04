@@ -85,6 +85,7 @@ in
 
             # Languages
             rustup
+            go
 
             gnumake
             libgcc
