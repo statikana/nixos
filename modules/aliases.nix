@@ -7,6 +7,7 @@
         gc = "nix-collect-garbage --delete-older-than 14d && sudo nix-collect-garbage --delete-older-than 14d";
         pks = "code ~/nixos/modules/packages.nix";
         f = "f(){ find ./**/$1; unset -f f; }; f";
+        t = "type -a";
 
         nfm = "find ~/nixos -name '*.nix' -exec nixfmt --indent=4 {} + && echo \"Done\"";
 
