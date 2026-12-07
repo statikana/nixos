@@ -22,14 +22,17 @@
     ],
 
     // ============ LEFT: WORKSPACES ISLAND ============
-    // Left-click: switch workspace  |  Right-click: compress occupied workspaces (1..N)
+    // Left-click: switch workspace  |  Compress button (or right-click): compress occupied workspaces (1..N)
     "group/workspaces": {
         "orientation": "horizontal",
         "modules": [
             "custom/workspace-1",
             "custom/workspace-2",
             "custom/workspace-3",
-            "custom/workspace-4"
+            "custom/workspace-4",
+            "custom/workspace-5",
+            "custom/workspace-6",
+            "custom/compress-workspaces"
         ]
     },
 
@@ -77,6 +80,35 @@
         "on-click-right": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-compress.sh"
     },
 
+    "custom/workspace-5": {
+        "interval": "once",
+        "signal": 8,
+        "exec": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-button-status.sh 5",
+        "return-type": "json",
+        "format": "{text}",
+        "tooltip": true,
+        "on-click": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-switch.sh 5",
+        "on-click-right": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-compress.sh"
+    },
+
+    "custom/workspace-6": {
+        "interval": "once",
+        "signal": 8,
+        "exec": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-button-status.sh 6",
+        "return-type": "json",
+        "format": "{text}",
+        "tooltip": true,
+        "on-click": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-switch.sh 6",
+        "on-click-right": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-compress.sh"
+    },
+
+    "custom/compress-workspaces": {
+        "tooltip": true,
+        "tooltip-format": "Compress occupied workspaces (1..N)",
+        "format": "󰡍",
+        "on-click": "/home/ryan/nixos/home-config/ryan/scripts/workspace/workspace-compress.sh"
+    },
+
     // ============ CENTER: CLOCK ISLAND ============
     "clock": {
         "interval": 60,
@@ -88,11 +120,11 @@
             "weeks-pos": "right",
             "on-scroll": 1,
             "format": {
-                "months": "<span color='#cdd6f4'><b>{}</b></span>",
-                "days": "<span color='#a6adc8'>{}</span>",
-                "weeks": "<span color='#6c7086'>[{}]</span>",
-                "weekdays": "<span color='#7f849c'><b>{}</b></span>",
-                "today": "<span color='#89b4fa'><b><u>{}</u></b></span>"
+                "months": "<span color='#fcfcfa'><b>{}</b></span>",
+                "days": "<span color='#e2e1de'>{}</span>",
+                "weeks": "<span color='#727072'>[{}]</span>",
+                "weekdays": "<span color='#939293'><b>{}</b></span>",
+                "today": "<span color='#ffd866'><b><u>{}</u></b></span>"
             }
         }
     },
@@ -103,8 +135,20 @@
         "modules": [
             "custom/hwmon",
             "group/quick",
+            "custom/inhibit",
             "battery"
         ]
+    },
+
+    // Conditional sleep/lid inhibit warning pill (hidden when normal sleep is active)
+    "custom/inhibit": {
+        "interval": 15,
+        "signal": 12,
+        "exec": "bash /home/ryan/nixos/home-config/ryan/scripts/power/inhibit-pill.sh",
+        "return-type": "json",
+        "format": "{text}",
+        "on-click": "bash /home/ryan/nixos/home-config/ryan/scripts/flyout/flyout-ctl.sh toggle power",
+        "on-click-right": "bash /home/ryan/nixos/home-config/ryan/scripts/power/restore-sleep.sh"
     },
 
     // All hardware monitoring (CPU, RAM, Temps, Fan) condensed into a single clickable icon
@@ -159,9 +203,9 @@
             "critical": 15
         },
         "events": {
-            "on-discharging-warning": "hyprctl notify 0 4000 'rgb(f9e2af)' 'Charge your damn computer'",
-            "on-discharging-critical": "hyprctl notify 1 10000 'rgb(f38ba8)' 'PLUG ME IN BEFORE YOU KILL ME'",
-            "on-charging-100": "hyprctl notify 0 2000 'rgb(a6e3a1)' 'ur good fam'"
+            "on-discharging-warning": "hyprctl notify 0 4000 'rgb(ffd866)' 'Charge your damn computer'",
+            "on-discharging-critical": "hyprctl notify 1 10000 'rgb(ff6188)' 'PLUG ME IN BEFORE YOU KILL ME'",
+            "on-charging-100": "hyprctl notify 0 2000 'rgb(a9dc76)' 'ur good fam'"
         },
         "format": "{icon} {capacity}%",
         "format-charging": "󰂄 {capacity}%",

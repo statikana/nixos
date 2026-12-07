@@ -1,23 +1,23 @@
 /* style.css, symlinked to ~/.config/waybar */
 
-/* ============ Catppuccin Mocha Palette ============ */
-@define-color crust    #11111b;
-@define-color mantle   #181825;
-@define-color base     #1e1e2e;
-@define-color surface0 #313244;
-@define-color surface1 #45475a;
-@define-color overlay0 #6c7086;
-@define-color subtext0 #a6adc8;
-@define-color text     #cdd6f4;
+/* ============ Monokai Pro Dark Palette ============ */
+@define-color crust    #19181a;
+@define-color mantle   #221f22;
+@define-color base     #2d2a2e;
+@define-color surface0 #3a373b;
+@define-color surface1 #524e53;
+@define-color overlay0 #727072;
+@define-color subtext0 #939293;
+@define-color text     #fcfcfa;
 
-@define-color blue     #89b4fa;
-@define-color sapphire #74c7ec;
-@define-color teal     #94e2d5;
-@define-color green    #a6e3a1;
-@define-color yellow   #f9e2af;
-@define-color peach    #fab387;
-@define-color mauve    #cba6f7;
-@define-color red      #f38ba8;
+@define-color blue     #ffd866;
+@define-color sapphire #78dce8;
+@define-color teal     #78dce8;
+@define-color green    #a9dc76;
+@define-color yellow   #ffd866;
+@define-color peach    #fc9867;
+@define-color mauve    #ab9df2;
+@define-color red      #ff6188;
 
 * {
   font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
@@ -97,6 +97,8 @@ menu menuitem:active {
 #custom-workspace-2,
 #custom-workspace-3,
 #custom-workspace-4,
+#custom-workspace-5,
+#custom-workspace-6,
 #custom-compress-workspaces {
   padding: 1px 8px;
   margin: 3px 1px;
@@ -110,6 +112,8 @@ menu menuitem:active {
 #custom-workspace-2:not(.active):hover,
 #custom-workspace-3:not(.active):hover,
 #custom-workspace-4:not(.active):hover,
+#custom-workspace-5:not(.active):hover,
+#custom-workspace-6:not(.active):hover,
 #custom-compress-workspaces:hover {
   background-color: alpha(@blue, 0.1);
   border: 1px solid alpha(@blue, 0.4);
@@ -119,7 +123,9 @@ menu menuitem:active {
 #custom-workspace-1.active,
 #custom-workspace-2.active,
 #custom-workspace-3.active,
-#custom-workspace-4.active {
+#custom-workspace-4.active,
+#custom-workspace-5.active,
+#custom-workspace-6.active {
   background-color: alpha(@blue, 0.16);
   border: 1px solid @blue;
   color: @blue;

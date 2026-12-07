@@ -16,6 +16,11 @@ hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("cd ~/nixos && code ."))
 hl.bind(mainMod .. " + O", hl.dsp.exec_cmd("obsidian"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 
+-- Cosmo quick-push & Mako Do-Not-Disturb
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(SCRIPTS .. "/cosmo/cosmo-send.sh clipboard"))
+hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd(SCRIPTS .. "/cosmo/cosmo-send.sh screenshot"))
+hl.bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd(SCRIPTS .. "/notify/dnd-toggle.sh"))
+
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot --mode region"))
 
 

@@ -51,6 +51,14 @@
                         options = [ "NOPASSWD" ];
                     }
                     {
+                        command = "/run/current-system/sw/bin/systemctl start charge-cap-conservation.service";
+                        options = [ "NOPASSWD" ];
+                    }
+                    {
+                        command = "/run/current-system/sw/bin/systemctl start charge-cap-full.service";
+                        options = [ "NOPASSWD" ];
+                    }
+                    {
                         command = "/run/current-system/sw/bin/systemctl start dns-proxy-off.service";
                         options = [ "NOPASSWD" ];
                     }

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Windows-11-inspired GTK4 Layer-Shell Flyout Center for Waybar.
+Monokai Pro Dark GTK4 Layer-Shell Flyout Center for Waybar.
 Provides 3 crisp, sharp-cornered tabs:
   - hwmon : Live CPU, RAM/Swap, Package/NVMe/dGPU thermals, ThinkFan mode switch, Top Procs
-  - quick : Wi-Fi, Bluetooth, Mic, Keep-Awake tiles, Volume & Brightness sliders, Screen Cast / Thunderbolt, DNS/WARP/Tor, Media
-  - power : Battery hero status, Power Profile switch, Lid Close behavior, BAT/AC hardware optimizations summary
+  - quick : Wi-Fi, Bluetooth, Mic & Night Light tiles, Volume/Mic/Brightness sliders + Sink/Source switch, Screen Cast, DNS/WARP/Tor, Media
+  - power : Battery hero + 85%/100% Charge Cap, Power Profile, unified Lid & Screen Behavior, Optimizations grid, Power Actions (Lock/Suspend/Reboot/Power Off)
 
 Runs as a lightweight warm daemon (0% CPU when hidden, <5ms popup on click)
 controlled via $XDG_RUNTIME_DIR/waybar-flyout.sock.
@@ -44,19 +44,19 @@ window.flyout-backdrop {
 }
 
 .flyout-card {
-    background-color: #161622;
-    border: 1px solid #2e3044;
+    background-color: #221f22;
+    border: 1px solid #3a373b;
     border-radius: 6px;
     padding: 15px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-    color: #cdd6f4;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    color: #fcfcfa;
     font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", sans-serif;
     font-size: 13.5px;
 }
 
 .tab-bar {
-    background-color: #11111b;
-    border: 1px solid #26283a;
+    background-color: #19181a;
+    border: 1px solid #353236;
     border-radius: 4px;
     padding: 3px;
     margin-bottom: 6px;
@@ -67,109 +67,109 @@ button.tab-btn {
     border: 1px solid transparent;
     border-radius: 3px;
     padding: 8px 12px;
-    color: #7f849c;
+    color: #939293;
     font-weight: 600;
     font-size: 13px;
     box-shadow: none;
 }
 
 button.tab-btn:hover {
-    color: #cdd6f4;
-    background-color: rgba(205, 214, 244, 0.06);
+    color: #fcfcfa;
+    background-color: rgba(252, 252, 250, 0.06);
 }
 
 button.tab-btn.active {
-    background-color: rgba(137, 180, 250, 0.15);
-    border: 1px solid rgba(137, 180, 250, 0.5);
-    color: #89b4fa;
+    background-color: rgba(255, 216, 102, 0.14);
+    border: 1px solid rgba(255, 216, 102, 0.55);
+    color: #ffd866;
 }
 
 .section-box {
-    background-color: #11111b;
-    border: 1px solid #252738;
+    background-color: #19181a;
+    border: 1px solid #353236;
     border-radius: 4px;
     padding: 12px 14px;
 }
 
 .section-title {
-    color: #cdd6f4;
+    color: #fcfcfa;
     font-weight: 600;
     font-size: 13.5px;
 }
 
 .section-value {
-    color: #a6adc8;
+    color: #e2e1de;
     font-weight: 600;
     font-size: 13px;
 }
 
 .dim-label {
-    color: #6c7086;
+    color: #727072;
     font-size: 12px;
 }
 
 .sub-label {
-    color: #9399b2;
+    color: #939293;
     font-size: 12.5px;
 }
 
 .stat-cell {
-    background-color: #161622;
-    border: 1px solid #242637;
+    background-color: #221f22;
+    border: 1px solid #353236;
     border-radius: 4px;
     padding: 8px 10px;
 }
 
 .stat-key {
-    color: #6c7086;
+    color: #727072;
     font-size: 11.5px;
 }
 
 .stat-val {
-    color: #cdd6f4;
+    color: #fcfcfa;
     font-weight: 600;
     font-size: 13px;
 }
 
 .stat-val.warn {
-    color: #f9e2af;
+    color: #fc9867;
 }
 
 .stat-val.crit {
-    color: #f38ba8;
+    color: #ff6188;
 }
 
 .stat-val.good {
-    color: #a6e3a1;
+    color: #a9dc76;
 }
 
 progressbar trough {
     min-height: 8px;
     border-radius: 3px;
-    background-color: #232536;
+    background-color: #2d2a2e;
 }
 
 progressbar progress {
     min-height: 8px;
     border-radius: 3px;
-    background-color: #89b4fa;
+    background-color: #ffd866;
 }
 
 progressbar.warn progress {
-    background-color: #f9e2af;
+    background-color: #fc9867;
 }
 
 progressbar.crit progress {
-    background-color: #f38ba8;
+    background-color: #ff6188;
 }
 
 progressbar.good progress {
-    background-color: #a6e3a1;
+    background-color: #a9dc76;
 }
 
 .seg-bar {
-    background-color: #161622;
-    border: 1px solid #26283a;
+    background-color: #221f22;
+    border: 1px solid #3a373b;
     border-radius: 4px;
     padding: 3px;
 }
@@ -179,33 +179,33 @@ button.seg-btn {
     border: 1px solid transparent;
     border-radius: 3px;
     padding: 7px 10px;
-    color: #7f849c;
+    color: #939293;
     font-size: 13px;
     font-weight: 500;
     box-shadow: none;
 }
 
 button.seg-btn:hover {
-    color: #cdd6f4;
-    background-color: rgba(205, 214, 244, 0.06);
+    color: #fcfcfa;
+    background-color: rgba(252, 252, 250, 0.06);
 }
 
 button.seg-btn.active {
-    background-color: rgba(137, 180, 250, 0.16);
-    border: 1px solid #89b4fa;
-    color: #89b4fa;
+    background-color: rgba(255, 216, 102, 0.15);
+    border: 1px solid #ffd866;
+    color: #ffd866;
     font-weight: 600;
 }
 
 .tile-wrap {
-    background-color: #11111b;
-    border: 1px solid #26283a;
+    background-color: #19181a;
+    border: 1px solid #353236;
     border-radius: 4px;
 }
 
 .tile-wrap.active {
-    background-color: rgba(137, 180, 250, 0.14);
-    border: 1px solid rgba(137, 180, 250, 0.55);
+    background-color: rgba(255, 216, 102, 0.13);
+    border: 1px solid rgba(255, 216, 102, 0.55);
 }
 
 button.tile-main {
@@ -213,32 +213,32 @@ button.tile-main {
     border: none;
     border-radius: 3px;
     padding: 10px 12px;
-    color: #cdd6f4;
+    color: #fcfcfa;
     box-shadow: none;
 }
 
 button.tile-main:hover {
-    background-color: rgba(205, 214, 244, 0.06);
+    background-color: rgba(252, 252, 250, 0.05);
 }
 
 .tile-wrap.active button.tile-main {
-    color: #89b4fa;
+    color: #ffd866;
 }
 
 button.tile-more {
     background: transparent;
     border: none;
-    border-left: 1px solid rgba(205, 214, 244, 0.09);
+    border-left: 1px solid rgba(252, 252, 250, 0.09);
     border-radius: 0 3px 3px 0;
-    padding: 0 12px;
+    padding: 0 11px;
     font-size: 15px;
-    color: #7f849c;
+    color: #939293;
     box-shadow: none;
 }
 
 button.tile-more:hover {
-    color: #cdd6f4;
-    background-color: rgba(205, 214, 244, 0.08);
+    color: #ffd866;
+    background-color: rgba(255, 216, 102, 0.08);
 }
 
 .tile-title {
@@ -247,75 +247,120 @@ button.tile-more:hover {
 }
 
 .tile-sub {
-    color: #7f849c;
+    color: #939293;
     font-size: 11.5px;
 }
 
 .tile-wrap.active .tile-sub {
-    color: #a6adc8;
+    color: #e2e1de;
 }
 
 button.icon-btn {
-    background-color: #161622;
-    border: 1px solid #26283a;
+    background-color: #221f22;
+    border: 1px solid #3a373b;
     border-radius: 4px;
     padding: 6px 11px;
     font-size: 16px;
-    color: #cdd6f4;
+    color: #fcfcfa;
     box-shadow: none;
 }
 
 button.icon-btn:hover {
-    border: 1px solid #89b4fa;
-    color: #89b4fa;
+    border: 1px solid #ffd866;
+    color: #ffd866;
 }
 
 button.icon-btn.muted {
-    color: #6c7086;
+    color: #727072;
 }
 
 button.mini-icon-btn {
-    background-color: #161622;
-    border: 1px solid #26283a;
+    background-color: #221f22;
+    border: 1px solid #3a373b;
     border-radius: 4px;
     padding: 2px 8px;
     font-size: 13px;
-    color: #9399b2;
+    color: #939293;
     box-shadow: none;
 }
 
 button.mini-icon-btn:hover {
-    border: 1px solid #89b4fa;
-    color: #89b4fa;
+    border: 1px solid #ffd866;
+    color: #ffd866;
+}
+
+button.dev-chip {
+    background-color: #221f22;
+    border: 1px solid #3a373b;
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    color: #939293;
+    box-shadow: none;
+}
+
+button.dev-chip:hover {
+    border: 1px solid rgba(255, 216, 102, 0.65);
+    color: #ffd866;
+    background-color: rgba(255, 216, 102, 0.08);
 }
 
 button.action-btn {
-    background-color: #11111b;
-    border: 1px solid #282a3d;
+    background-color: #19181a;
+    border: 1px solid #3a373b;
     border-radius: 4px;
     padding: 9px 14px;
-    color: #bac2de;
+    color: #e2e1de;
     font-size: 13px;
     font-weight: 500;
     box-shadow: none;
 }
 
 button.action-btn:hover {
-    background-color: rgba(137, 180, 250, 0.14);
-    border: 1px solid #89b4fa;
-    color: #89b4fa;
+    background-color: rgba(255, 216, 102, 0.14);
+    border: 1px solid #ffd866;
+    color: #ffd866;
+}
+
+button.power-act-btn {
+    background-color: #19181a;
+    border: 1px solid #353236;
+    border-radius: 4px;
+    padding: 7px 6px;
+    color: #e2e1de;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+button.power-act-btn:hover {
+    background-color: rgba(255, 216, 102, 0.14);
+    border: 1px solid #ffd866;
+    color: #ffd866;
+}
+
+button.power-act-btn.danger:hover {
+    background-color: rgba(255, 97, 136, 0.14);
+    border: 1px solid rgba(255, 97, 136, 0.65);
+    color: #ff6188;
+}
+
+button.power-act-btn.armed {
+    background-color: rgba(255, 97, 136, 0.22);
+    border: 1px solid #ff6188;
+    color: #ff6188;
 }
 
 scale trough {
     min-height: 8px;
     border-radius: 3px;
-    background-color: #232536;
+    background-color: #2d2a2e;
 }
 
 scale highlight {
     min-height: 8px;
     border-radius: 3px;
-    background-color: #89b4fa;
+    background-color: #ffd866;
 }
 
 scale slider {
@@ -323,14 +368,20 @@ scale slider {
     min-height: 16px;
     margin: -5px 0;
     border-radius: 4px;
-    background-color: #cdd6f4;
-    border: 1px solid #89b4fa;
+    background-color: #fcfcfa;
+    border: 1px solid #ffd866;
     box-shadow: none;
 }
 
 .proc-row {
     font-size: 12px;
-    color: #a6adc8;
+    color: #e2e1de;
+}
+
+.behavior-label {
+    color: #939293;
+    font-size: 12px;
+    font-weight: 600;
 }
 """
 
@@ -384,6 +435,30 @@ def spawn_detached(cmd):
         start_new_session=True,
         env=_ensure_hypr_env(CLEAN_ENV.copy()),
     )
+
+
+def _shorten_audio_name(name: str) -> str:
+    s = name.strip()
+    for prefix in (
+        "Alder Lake PCH-P High Definition Audio Controller ",
+        "Raptor Lake High Definition Audio Controller ",
+        "Built-in Audio ",
+        "Family 17h/19h HD Audio Controller ",
+    ):
+        if s.startswith(prefix):
+            s = s[len(prefix) :]
+    s = re.sub(r"\s*\[vol:[^\]]*\]\s*$", "", s)
+    s = s.replace(" Output (Stereo)", "").replace(" (Stereo)", "")
+    s = s.replace("HDMI / DisplayPort ", "HDMI/DP ")
+    s = s.replace("Digital Microphone", "Digital Mic")
+    s = s.replace("Stereo Microphone", "Stereo Mic")
+    s = s.replace("Analog Stereo", "Analog")
+    s = s.strip()
+    return s[:22] if len(s) > 22 else (s or "Audio")
+
+
+def _signal_waybar_inhibit():
+    run_out(["pkill", "-x", "-RTMIN+12", r"(\.waybar-wrapped|waybar)"], timeout=0.4)
 
 
 class TelemetryReader:
@@ -512,6 +587,20 @@ class TelemetryReader:
                 rows.append((comm[:20], f"{float(pcpu):4.1f}%", mem_s))
         return rows
 
+    def read_lid_screen_state(self):
+        out, _ = run_out(
+            ["systemctl", "--user", "is-active", "waybar-lid-inhibit.service", "hypridle.service"],
+            timeout=0.5,
+        )
+        lines = out.splitlines()
+        lid_active = len(lines) >= 1 and lines[0].strip() == "active"
+        idle_active = len(lines) >= 2 and lines[1].strip() == "active"
+        return {
+            "lid_mode": "keep" if lid_active else "suspend",
+            "screen_mode": "auto" if idle_active else "awake",
+            "awake_on": not idle_active,
+        }
+
     def read_power_fast(self):
         ac = read_int("/sys/class/power_supply/AC/online", 1)
         cap = read_int("/sys/class/power_supply/BAT0/capacity", 0)
@@ -544,8 +633,7 @@ class TelemetryReader:
         m_aspm = re.search(r"\[([^\]]+)\]", aspm_raw)
         aspm = m_aspm.group(1) if m_aspm else (aspm_raw or "?")
         dgpu = read_file("/sys/bus/pci/devices/0000:01:00.0/power_state", "?")
-        lid_out, _ = run_out(["systemctl", "--user", "is-active", "waybar-lid-inhibit.service"], timeout=0.4)
-        lid_mode = "keep" if lid_out == "active" else "suspend"
+        ls_state = self.read_lid_screen_state()
 
         return {
             "ac": ac,
@@ -557,7 +645,9 @@ class TelemetryReader:
             "stop_thr": stop_thr,
             "eta_str": eta_str,
             "mode": mode,
-            "lid_mode": lid_mode,
+            "lid_mode": ls_state["lid_mode"],
+            "screen_mode": ls_state["screen_mode"],
+            "awake_on": ls_state["awake_on"],
             "acpi_prof": acpi_prof,
             "turbo": "Off" if no_turbo == 1 else "On",
             "epp": epp,
@@ -566,6 +656,50 @@ class TelemetryReader:
             "dgpu": "D3cold Off" if dgpu == "D3cold" else dgpu,
             "hz": "60 Hz (BAT)" if ac == 0 else "165 Hz (AC)",
         }
+
+    def _parse_wpctl_audio(self):
+        out, rc = run_out(["wpctl", "status"], timeout=0.6)
+        sinks = []
+        sources = []
+        if rc != 0 or not out:
+            return sinks, sources
+
+        in_audio = False
+        section = None
+        for raw in out.splitlines():
+            stripped = raw.strip()
+            if stripped == "Audio":
+                in_audio = True
+                section = None
+                continue
+            if stripped in ("Video", "Settings"):
+                in_audio = False
+                section = None
+                continue
+            if not in_audio:
+                continue
+            if "Sinks:" in raw:
+                section = "sinks"
+                continue
+            if "Sources:" in raw:
+                section = "sources"
+                continue
+            if "Devices:" in raw or "Filters:" in raw or "Streams:" in raw:
+                section = None
+                continue
+            if section in ("sinks", "sources"):
+                m = re.match(r"^[\s│├└─]*(\*)?\s*(\d+)\.\s+(.+)$", raw)
+                if m:
+                    is_def = m.group(1) == "*"
+                    dev_id = m.group(2)
+                    full_name = re.sub(r"\s*\[vol:[^\]]*\]\s*$", "", m.group(3)).strip()
+                    short_name = _shorten_audio_name(full_name)
+                    item = (dev_id, full_name, short_name, is_def)
+                    if section == "sinks":
+                        sinks.append(item)
+                    else:
+                        sources.append(item)
+        return sinks, sources
 
     def read_quick_state(self):
         bri_cur = read_int("/sys/class/backlight/intel_backlight/brightness", 100)
@@ -626,9 +760,6 @@ class TelemetryReader:
                 else:
                     bt_sub = "On"
 
-        idle_out, _ = run_out(["systemctl", "--user", "is-active", "hypridle.service"], timeout=0.6)
-        awake_on = idle_out != "active"
-
         _, rc_tor = run_out(["systemctl", "is-active", "--quiet", "tor.service"], timeout=0.5)
         _, rc_dir = run_out(["systemctl", "is-active", "--quiet", "dnscrypt-proxy-direct.service"], timeout=0.5)
         _, rc_tdns = run_out(["systemctl", "is-active", "--quiet", "dnscrypt-proxy-tor.service"], timeout=0.5)
@@ -688,6 +819,15 @@ class TelemetryReader:
                 cast_mode = "extend"
                 cast_detail = f"Extended → {target_lbl}"
 
+        night_out, _ = run_out(["bash", f"{SCRIPTS_DIR}/display/nightlight.sh", "status"], timeout=0.5)
+        night_parts = night_out.split()
+        night_on = len(night_parts) >= 1 and night_parts[0] == "on"
+        night_temp = night_parts[1] if len(night_parts) >= 2 else "4000"
+
+        sinks, sources = self._parse_wpctl_audio()
+        active_sink = next((x[2] for x in sinks if x[3]), sinks[0][2] if sinks else "Speaker")
+        active_source = next((x[2] for x in sources if x[3]), sources[0][2] if sources else "Mic")
+
         return {
             "vol_pct": max(0, min(100, vol_pct)),
             "vol_muted": vol_muted,
@@ -698,7 +838,12 @@ class TelemetryReader:
             "wifi_ssid": wifi_ssid,
             "bt_on": bt_on,
             "bt_sub": bt_sub,
-            "awake_on": awake_on,
+            "night_on": night_on,
+            "night_temp": night_temp,
+            "sinks": sinks,
+            "sources": sources,
+            "active_sink": active_sink,
+            "active_source": active_source,
             "cast_mode": cast_mode,
             "cast_detail": cast_detail,
             "dns_mode": dns_mode,
@@ -727,6 +872,10 @@ class FlyoutWindow(Gtk.Window):
         self._pending_bri = None
         self._updating_sliders = False
         self._cast_busy = False
+        self._audio_sinks = []
+        self._audio_sources = []
+        self._armed_power_action = None
+        self._arm_timer_id = None
 
         self.add_css_class("flyout-backdrop")
         Gtk4LayerShell.init_for_window(self)
@@ -807,6 +956,9 @@ class FlyoutWindow(Gtk.Window):
         if self._timer_id:
             GLib.source_remove(self._timer_id)
             self._timer_id = None
+        if self._arm_timer_id:
+            GLib.source_remove(self._arm_timer_id)
+            self._arm_timer_id = None
         if self.app_ref.win is self:
             self.app_ref.win = None
         return False
@@ -1042,7 +1194,7 @@ class FlyoutWindow(Gtk.Window):
     def _build_quick_tab(self):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 
-        # 2x2 Windows-11-style Quick Toggle Grid
+        # Quick Toggle 2x2 Grid (Wi-Fi, Bluetooth, Microphone, Night Light)
         grid = Gtk.Grid(column_spacing=8, row_spacing=8)
         grid.set_column_homogeneous(True)
 
@@ -1067,16 +1219,18 @@ class FlyoutWindow(Gtk.Window):
             "Ready",
             on_toggle=self._toggle_mic,
         )
-        self.tile_awake = self._make_quick_tile(
-            "󰈈  Keep Awake",
-            "Normal sleep",
-            on_toggle=self._toggle_awake,
+        self.tile_night = self._make_quick_tile(
+            "󰖔  Night Light",
+            "Off",
+            on_toggle=self._toggle_nightlight,
+            on_more=self._step_nightlight,
+            more_tip="Cycle color temperature (4500K → 4000K → 3400K)",
         )
 
         grid.attach(self.tile_wifi["wrap"], 0, 0, 1, 1)
         grid.attach(self.tile_bt["wrap"], 1, 0, 1, 1)
         grid.attach(self.tile_mic["wrap"], 0, 1, 1, 1)
-        grid.attach(self.tile_awake["wrap"], 1, 1, 1, 1)
+        grid.attach(self.tile_night["wrap"], 1, 1, 1, 1)
         root.append(grid)
 
         # Volume & Brightness Sliders Section
@@ -1141,6 +1295,30 @@ class FlyoutWindow(Gtk.Window):
         bri_row.append(self.scale_bri)
         bri_row.append(self.lbl_bri)
         sliders_box.append(bri_row)
+
+        # Quick Audio Output / Input Device Switcher Row
+        route_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        route_row.set_homogeneous(True)
+        self.btn_sink_cycle = Gtk.Button()
+        self.btn_sink_cycle.add_css_class("dev-chip")
+        self.lbl_sink_chip = Gtk.Label(label="󰓃  Speaker", xalign=0)
+        self.lbl_sink_chip.set_ellipsize(Pango.EllipsizeMode.END)
+        self.btn_sink_cycle.set_child(self.lbl_sink_chip)
+        self.btn_sink_cycle.set_tooltip_text("Click to switch audio output device")
+        self.btn_sink_cycle.connect("clicked", lambda *_: self._cycle_audio_device("sink"))
+
+        self.btn_source_cycle = Gtk.Button()
+        self.btn_source_cycle.add_css_class("dev-chip")
+        self.lbl_source_chip = Gtk.Label(label="󰍬  Mic", xalign=0)
+        self.lbl_source_chip.set_ellipsize(Pango.EllipsizeMode.END)
+        self.btn_source_cycle.set_child(self.lbl_source_chip)
+        self.btn_source_cycle.set_tooltip_text("Click to switch audio input device")
+        self.btn_source_cycle.connect("clicked", lambda *_: self._cycle_audio_device("source"))
+
+        route_row.append(self.btn_sink_cycle)
+        route_row.append(self.btn_source_cycle)
+        sliders_box.append(route_row)
+
         root.append(sliders_box)
 
         # Screen Cast / Thunderbolt Projection Segmented Control
@@ -1232,7 +1410,7 @@ class FlyoutWindow(Gtk.Window):
 
         self.stack.add_named(root, "quick")
 
-    def _make_quick_tile(self, title: str, sub: str, on_toggle, on_more=None):
+    def _make_quick_tile(self, title: str, sub: str, on_toggle, on_more=None, more_tip=None):
         wrap = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         wrap.add_css_class("tile-wrap")
 
@@ -1254,6 +1432,8 @@ class FlyoutWindow(Gtk.Window):
         if on_more is not None:
             btn_more = Gtk.Button(label="›")
             btn_more.add_css_class("tile-more")
+            if more_tip:
+                btn_more.set_tooltip_text(more_tip)
             btn_more.connect("clicked", lambda *_: on_more())
             wrap.append(btn_more)
 
@@ -1284,11 +1464,22 @@ class FlyoutWindow(Gtk.Window):
             "󰍭  Microphone" if s["mic_muted"] else "󰍬  Microphone",
         )
         self._set_tile_state(
-            self.tile_awake,
-            s["awake_on"],
-            "Screen stays on" if s["awake_on"] else "Normal dim/lock",
-            "󰈈  Awake" if s["awake_on"] else "󰾪  Keep Awake",
+            self.tile_night,
+            s["night_on"],
+            f"{s['night_temp']}K warm" if s["night_on"] else f"Off ({s['night_temp']}K)",
+            "󰖔  Night Light",
         )
+
+        self._audio_sinks = s.get("sinks", [])
+        self._audio_sources = s.get("sources", [])
+        self.lbl_sink_chip.set_text(f"󰓃  {s.get('active_sink', 'Speaker')}")
+        if self._audio_sinks:
+            sink_lines = [f"{'★' if x[3] else '•'} {x[1]}" for x in self._audio_sinks]
+            self.btn_sink_cycle.set_tooltip_text("Click to cycle output:\n" + "\n".join(sink_lines))
+        self.lbl_source_chip.set_text(f"󰍬  {s.get('active_source', 'Mic')}")
+        if self._audio_sources:
+            src_lines = [f"{'★' if x[3] else '•'} {x[1]}" for x in self._audio_sources]
+            self.btn_source_cycle.set_tooltip_text("Click to cycle input:\n" + "\n".join(src_lines))
 
         self._updating_sliders = True
         now = time.monotonic()
@@ -1419,6 +1610,40 @@ class FlyoutWindow(Gtk.Window):
 
         threading.Thread(target=worker, daemon=True).start()
 
+    def _toggle_nightlight(self):
+        def worker():
+            run_out(["bash", f"{SCRIPTS_DIR}/display/nightlight.sh", "toggle"], 1.5)
+            self._bg_quick()
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _step_nightlight(self):
+        def worker():
+            run_out(["bash", f"{SCRIPTS_DIR}/display/nightlight.sh", "step"], 1.5)
+            self._bg_quick()
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _cycle_audio_device(self, kind: str):
+        devs = self._audio_sinks if kind == "sink" else self._audio_sources
+        if len(devs) < 2:
+            return
+        cur_idx = next((i for i, d in enumerate(devs) if d[3]), 0)
+        nxt = devs[(cur_idx + 1) % len(devs)]
+        nxt_id, _full, nxt_short, _ = nxt
+        if kind == "sink":
+            self.lbl_sink_chip.set_text(f"󰓃  {nxt_short}")
+        else:
+            self.lbl_source_chip.set_text(f"󰍬  {nxt_short}")
+
+        def worker():
+            run_out(["wpctl", "set-default", str(nxt_id)], 0.6)
+            lbl = "Audio Output" if kind == "sink" else "Audio Input"
+            run_out(["hyprctl", "notify", "1", "2000", "rgb(ffd866)", f"{lbl}: {nxt_short}"], 0.5)
+            self._bg_quick()
+
+        threading.Thread(target=worker, daemon=True).start()
+
     def _toggle_wifi(self):
         def worker():
             run_out(["rfkill", "toggle", "wifi"], 0.8)
@@ -1438,16 +1663,6 @@ class FlyoutWindow(Gtk.Window):
                 run_out(["rfkill", "unblock", "bluetooth"], 0.8)
                 time.sleep(0.2)
                 run_out(["bluetoothctl", "power", "on"], 1.2)
-            self._bg_quick()
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _toggle_awake(self):
-        is_awake = self.tile_awake["wrap"].has_css_class("active")
-
-        def worker():
-            action = "start" if is_awake else "stop"
-            run_out(["systemctl", "--user", action, "hypridle.service"], 1.0)
             self._bg_quick()
 
         threading.Thread(target=worker, daemon=True).start()
@@ -1530,6 +1745,29 @@ class FlyoutWindow(Gtk.Window):
         bat_box.append(rb)
         bat_box.append(self.bar_bat)
         bat_box.append(self.lbl_bat_sub)
+
+        # Battery Charge Cap Toggle (85% Conservation vs 100% Full)
+        cap_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        lbl_cap = Gtk.Label(label="Charge Cap", width_chars=9, xalign=0)
+        lbl_cap.add_css_class("behavior-label")
+        seg_cap = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
+        seg_cap.add_css_class("seg-bar")
+        seg_cap.set_homogeneous(True)
+        seg_cap.set_hexpand(True)
+        self.cap_btns = {}
+        for mode, label, tip in [
+            ("conservation", "󰌪  85% Eco", "Stop charging at 85% (starts at 75%) to protect battery lifespan"),
+            ("full", "󰚥  100% Full", "Charge to 100% before heading out for a long day"),
+        ]:
+            b = Gtk.Button(label=label)
+            b.add_css_class("seg-btn")
+            b.set_tooltip_text(tip)
+            b.connect("clicked", lambda _, m=mode: self._set_charge_cap(m))
+            seg_cap.append(b)
+            self.cap_btns[mode] = b
+        cap_row.append(lbl_cap)
+        cap_row.append(seg_cap)
+        bat_box.append(cap_row)
         root.append(bat_box)
 
         # Power Profile Segmented Box
@@ -1562,26 +1800,55 @@ class FlyoutWindow(Gtk.Window):
         prof_box.append(seg_pwr)
         root.append(prof_box)
 
-        # Lid Close Behavior Segmented Box
+        # Unified Lid & Screen Behavior Box (Screen Idle + Lid Close in one place)
         lid_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         lid_box.add_css_class("section-box")
-        rl = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        tl = Gtk.Label(label="󰌢  Lid Close", xalign=0)
+        rl = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        tl = Gtk.Label(label="󰌢  Lid & Screen Behavior", xalign=0)
         tl.add_css_class("section-title")
         tl.set_hexpand(True)
-        self.lbl_lid_sub = Gtk.Label(label="Suspends on close", xalign=1)
-        self.lbl_lid_sub.add_css_class("dim-label")
+        self.lbl_lid_screen_sub = Gtk.Label(label="Auto lock · Suspends", xalign=1)
+        self.lbl_lid_screen_sub.add_css_class("dim-label")
+        self.lbl_lid_screen_sub.set_ellipsize(Pango.EllipsizeMode.END)
         rl.append(tl)
-        rl.append(self.lbl_lid_sub)
+        rl.append(self.lbl_lid_screen_sub)
         lid_box.append(rl)
 
+        # Row 1: Screen Idle (hypridle.service)
+        scr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        lbl_scr = Gtk.Label(label="Screen", width_chars=9, xalign=0)
+        lbl_scr.add_css_class("behavior-label")
+        seg_scr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
+        seg_scr.add_css_class("seg-bar")
+        seg_scr.set_homogeneous(True)
+        seg_scr.set_hexpand(True)
+        self.screen_btns = {}
+        for mode, label, tip in [
+            ("auto", "󰾪  Auto Lock", "Normal idle behavior: dim 2.5m · lock 5m · screen off 5.5m"),
+            ("awake", "󰈈  Stay Awake", "Keep screen awake (stops hypridle dim/lock/screen-off)"),
+        ]:
+            b = Gtk.Button(label=label)
+            b.add_css_class("seg-btn")
+            b.set_tooltip_text(tip)
+            b.connect("clicked", lambda _, m=mode: self._set_screen_mode(m))
+            seg_scr.append(b)
+            self.screen_btns[mode] = b
+        scr_row.append(lbl_scr)
+        scr_row.append(seg_scr)
+        lid_box.append(scr_row)
+
+        # Row 2: Lid Close (waybar-lid-inhibit.service)
+        lid_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        lbl_lid = Gtk.Label(label="Lid Close", width_chars=9, xalign=0)
+        lbl_lid.add_css_class("behavior-label")
         seg_lid = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
         seg_lid.add_css_class("seg-bar")
         seg_lid.set_homogeneous(True)
+        seg_lid.set_hexpand(True)
         self.lid_btns = {}
         for mode, label, tip in [
             ("suspend", "󰤄  Suspend", "Normal behavior: suspend laptop when lid is closed"),
-            ("keep", "󰈈  Keep Running", "Keep laptop running when lid is closed (inhibits lid-switch & idle sleep)"),
+            ("keep", "󰌢  Keep On", "Keep laptop running when lid is closed (inhibits lid-switch & sleep)"),
         ]:
             b = Gtk.Button(label=label)
             b.add_css_class("seg-btn")
@@ -1589,7 +1856,9 @@ class FlyoutWindow(Gtk.Window):
             b.connect("clicked", lambda _, m=mode: self._set_lid_mode(m))
             seg_lid.append(b)
             self.lid_btns[mode] = b
-        lid_box.append(seg_lid)
+        lid_row.append(lbl_lid)
+        lid_row.append(seg_lid)
+        lid_box.append(lid_row)
         root.append(lid_box)
 
         # Active Optimizations Grid (reusing battery-changes.sh sysfs parameters)
@@ -1638,6 +1907,32 @@ class FlyoutWindow(Gtk.Window):
         )
         root.append(btn_ptui)
 
+        # Compact Power Actions Strip (Lock, Suspend, Reboot, Power Off with 2-click confirm)
+        act_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        act_row.set_homogeneous(True)
+        self.power_act_btns = {}
+        self.power_act_labels = {
+            "lock": "󰌾 Lock",
+            "suspend": "󰤄 Suspend",
+            "reboot": "󰜉 Reboot",
+            "poweroff": "󰐥 Power Off",
+        }
+        for act, tip, is_danger in [
+            ("lock", "Lock screen immediately", False),
+            ("suspend", "Suspend system to RAM", False),
+            ("reboot", "Click twice within 4s to reboot", True),
+            ("poweroff", "Click twice within 4s to power off", True),
+        ]:
+            b = Gtk.Button(label=self.power_act_labels[act])
+            b.add_css_class("power-act-btn")
+            if is_danger:
+                b.add_css_class("danger")
+            b.set_tooltip_text(tip)
+            b.connect("clicked", lambda _, a=act: self._on_power_action(a))
+            act_row.append(b)
+            self.power_act_btns[act] = b
+        root.append(act_row)
+
         self.stack.add_named(root, "power")
 
     def _update_power_ui(self, d):
@@ -1668,6 +1963,13 @@ class FlyoutWindow(Gtk.Window):
             parts.append(f"Cap {d['stop_thr']}%")
         self.lbl_bat_sub.set_text("  ·  ".join(parts))
 
+        cap_mode = "conservation" if d["stop_thr"] < 95 else "full"
+        for m, btn in self.cap_btns.items():
+            if m == cap_mode:
+                btn.add_css_class("active")
+            else:
+                btn.remove_css_class("active")
+
         self.lbl_acpi_prof.set_text(f"ACPI: {d['acpi_prof']}")
         for m, btn in self.pwr_btns.items():
             if m == d["mode"]:
@@ -1676,27 +1978,94 @@ class FlyoutWindow(Gtk.Window):
                 btn.remove_css_class("active")
 
         lid_mode = d.get("lid_mode", "suspend")
-        self.lbl_lid_sub.set_text(
-            "Inhibited · Stays running" if lid_mode == "keep" else "Suspends on close"
-        )
+        screen_mode = d.get("screen_mode", "auto")
+        self._apply_lid_screen_labels(screen_mode, lid_mode)
+
+        for k, lbl in self.opt_cells.items():
+            lbl.set_text(str(d.get(k, "--")))
+
+    def _apply_lid_screen_labels(self, screen_mode: str, lid_mode: str):
+        scr_txt = "Screen stays on" if screen_mode == "awake" else "Auto lock"
+        lid_txt = "Lid stays on" if lid_mode == "keep" else "Lid suspends"
+        self.lbl_lid_screen_sub.set_text(f"{scr_txt} · {lid_txt}")
+        for m, btn in self.screen_btns.items():
+            if m == screen_mode:
+                btn.add_css_class("active")
+            else:
+                btn.remove_css_class("active")
         for m, btn in self.lid_btns.items():
             if m == lid_mode:
                 btn.add_css_class("active")
             else:
                 btn.remove_css_class("active")
 
-        for k, lbl in self.opt_cells.items():
-            lbl.set_text(str(d.get(k, "--")))
+    def _set_screen_mode(self, mode: str):
+        cur_lid = "keep" if self.lid_btns["keep"].has_css_class("active") else "suspend"
+        self._apply_lid_screen_labels(mode, cur_lid)
 
-    def _set_lid_mode(self, mode: str):
-        for m, btn in self.lid_btns.items():
+        def worker():
+            action = "stop" if mode == "awake" else "start"
+            run_out(["systemctl", "--user", action, "hypridle.service"], 1.5)
+            _signal_waybar_inhibit()
+            msg = (
+                "Screen Idle: Staying awake (hypridle paused)"
+                if mode == "awake"
+                else "Screen Idle: Normal auto dim/lock restored"
+            )
+            color = "rgb(ffd866)" if mode == "awake" else "rgb(939293)"
+            run_out(["hyprctl", "notify", "1", "2500", color, msg], 0.8)
+            GLib.idle_add(self.refresh_active_tab)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _set_charge_cap(self, mode: str):
+        for m, btn in self.cap_btns.items():
             if m == mode:
                 btn.add_css_class("active")
             else:
                 btn.remove_css_class("active")
-        self.lbl_lid_sub.set_text(
-            "Inhibited · Stays running" if mode == "keep" else "Suspends on close"
-        )
+
+        def worker():
+            run_out(["bash", f"{SCRIPTS_DIR}/power/charge-cap.sh", mode], timeout=3.0)
+            GLib.idle_add(self.refresh_active_tab)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _disarm_power_action(self):
+        if self._arm_timer_id:
+            GLib.source_remove(self._arm_timer_id)
+            self._arm_timer_id = None
+        if self._armed_power_action and self._armed_power_action in self.power_act_btns:
+            btn = self.power_act_btns[self._armed_power_action]
+            btn.remove_css_class("armed")
+            btn.set_label(self.power_act_labels[self._armed_power_action])
+        self._armed_power_action = None
+        return False
+
+    def _on_power_action(self, action: str):
+        if action == "lock":
+            self._disarm_power_action()
+            self._launch_and_close(["loginctl", "lock-session"])
+            return
+        if action == "suspend":
+            self._disarm_power_action()
+            self._launch_and_close(["systemctl", "suspend"])
+            return
+        if action in ("reboot", "poweroff"):
+            if self._armed_power_action == action:
+                self._disarm_power_action()
+                self._launch_and_close(["systemctl", action])
+                return
+            self._disarm_power_action()
+            self._armed_power_action = action
+            btn = self.power_act_btns[action]
+            btn.add_css_class("armed")
+            btn.set_label("Confirm?")
+            self._arm_timer_id = GLib.timeout_add_seconds(4, self._disarm_power_action)
+
+    def _set_lid_mode(self, mode: str):
+        cur_scr = "awake" if self.screen_btns["awake"].has_css_class("active") else "auto"
+        self._apply_lid_screen_labels(cur_scr, mode)
 
         def worker():
             run_out(["bash", f"{SCRIPTS_DIR}/power/lid-inhibit.sh", mode], timeout=3.0)

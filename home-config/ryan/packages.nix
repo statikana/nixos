@@ -15,6 +15,11 @@
         iw
 
         hyprshade # idrk
+        hyprsunset # native Wayland blue-light / night-light filter
+        mako # lightweight Wayland notification daemon
+        libnotify # notify-send CLI
+        grim # Wayland screenshot grabber (used by cosmo-send.sh)
+        slurp # Wayland region selector (used by cosmo-send.sh)
         wev # wayland events
         playerctl # audio stuff
         pavucontrol # GUI audio fallback

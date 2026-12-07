@@ -49,8 +49,8 @@ elif [ "$cpu" -ge 75 ] || [ "$ram" -ge 80 ] || [ "$temp" -ge 70 ] 2>/dev/null; t
     cls="warning"
 fi
 
-tt="<span foreground='#cdd6f4' weight='bold'>Hardware Monitor</span>\n"
-tt+="<span foreground='#a6adc8'>CPU ${cpu}%  ·  RAM ${ram}% (${used_gib} GiB)  ·  ${temp}°C  ·  ${rpm} RPM</span>\n"
-tt+="<span foreground='#6c7086'>Left-click: Flyout  ·  Right-click: Per-Core TUI</span>"
+tt="<span foreground='#fcfcfa' weight='bold'>Hardware Monitor</span>\n"
+tt+="<span foreground='#e2e1de'>CPU ${cpu}%  ·  RAM ${ram}% (${used_gib} GiB)  ·  ${temp}°C  ·  ${rpm} RPM</span>\n"
+tt+="<span foreground='#939293'>Left-click: Flyout  ·  Right-click: Per-Core TUI</span>"
 
 printf '{"text":"󰘚","class":"%s","tooltip":"%s"}\n' "$cls" "$tt"

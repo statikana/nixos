@@ -48,7 +48,8 @@ enable_inhibit() {
             --why="Keep laptop running with lid closed" \
             --mode=block \
             "$sleep_bin" infinity >/dev/null 2>&1
-    notify "rgb(89b4fa)" "Lid Close: Laptop will stay running"
+    pkill -x -RTMIN+12 '(\.waybar-wrapped|waybar)' 2>/dev/null || true
+    notify "rgb(ffd866)" "Lid Close: Laptop will stay running"
 }
 
 disable_inhibit() {
@@ -58,8 +59,9 @@ disable_inhibit() {
         systemctl --user stop "$UNIT" >/dev/null 2>&1 || true
     fi
     systemctl --user reset-failed "$UNIT" >/dev/null 2>&1 || true
+    pkill -x -RTMIN+12 '(\.waybar-wrapped|waybar)' 2>/dev/null || true
     if [ "$was_active" -eq 1 ]; then
-        notify "rgb(a6adc8)" "Lid Close: Normal suspend restored"
+        notify "rgb(939293)" "Lid Close: Normal suspend restored"
     fi
 }
 

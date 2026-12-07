@@ -1,22 +1,25 @@
-/* Minimal Waybar stylesheet:
+/* Minimal Waybar stylesheet (Monokai Pro Dark):
  * - Flush top bar across full screen width (0 radius on outer bar)
  * - 3 restrained islands with sharp 4px corners
- * - Calm monochrome slate palette with a single steel-blue accent (#89b4fa)
+ * - Monokai Pro Dark surfaces (#19181a / #221f22 / #2d2a2e) with warm yellow (#ffd866) accent
  */
 
-@define-color crust    #11111b;
-@define-color mantle   #161622;
-@define-color surface0 #282a3d;
-@define-color surface1 #383b54;
-@define-color overlay0 #6c7086;
-@define-color subtext0 #a6adc8;
-@define-color subtext1 #bac2de;
-@define-color text     #cdd6f4;
+@define-color crust    #19181a;
+@define-color mantle   #221f22;
+@define-color surface0 #3a373b;
+@define-color surface1 #524e53;
+@define-color overlay0 #727072;
+@define-color subtext0 #939293;
+@define-color subtext1 #e2e1de;
+@define-color text     #fcfcfa;
 
-@define-color accent   #89b4fa;
-@define-color yellow   #f9e2af;
-@define-color red      #f38ba8;
-@define-color green    #a6e3a1;
+@define-color accent   #ffd866;
+@define-color yellow   #ffd866;
+@define-color orange   #fc9867;
+@define-color red      #ff6188;
+@define-color green    #a9dc76;
+@define-color cyan     #78dce8;
+@define-color purple   #ab9df2;
 
 * {
   font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
@@ -68,7 +71,9 @@ tooltip label {
 #custom-workspace-1,
 #custom-workspace-2,
 #custom-workspace-3,
-#custom-workspace-4 {
+#custom-workspace-4,
+#custom-workspace-5,
+#custom-workspace-6 {
   font-size: 14.5px;
   padding: 2px 12px;
   margin: 3px 2px;
@@ -81,7 +86,9 @@ tooltip label {
 #custom-workspace-1:not(.active):hover,
 #custom-workspace-2:not(.active):hover,
 #custom-workspace-3:not(.active):hover,
-#custom-workspace-4:not(.active):hover {
+#custom-workspace-4:not(.active):hover,
+#custom-workspace-5:not(.active):hover,
+#custom-workspace-6:not(.active):hover {
   background-color: alpha(@text, 0.06);
   color: @text;
 }
@@ -89,11 +96,35 @@ tooltip label {
 #custom-workspace-1.active,
 #custom-workspace-2.active,
 #custom-workspace-3.active,
-#custom-workspace-4.active {
+#custom-workspace-4.active,
+#custom-workspace-5.active,
+#custom-workspace-6.active {
   background-color: alpha(@accent, 0.14);
   border: 1px solid alpha(@accent, 0.55);
   color: @accent;
   font-weight: 600;
+}
+
+#custom-compress-workspaces {
+  font-size: 15.5px;
+  padding: 2px 10px;
+  margin: 3px 2px 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: @subtext0;
+  transition: all 0.12s ease;
+}
+
+#custom-compress-workspaces:hover {
+  background-color: alpha(@accent, 0.12);
+  border: 1px solid alpha(@accent, 0.45);
+  color: @accent;
+}
+
+#custom-compress-workspaces:active {
+  background-color: alpha(@accent, 0.22);
+  border: 1px solid @accent;
+  color: @accent;
 }
 
 /* ============ 2. Center Clock Island ============ */
@@ -113,12 +144,42 @@ tooltip label {
 /* ============ 3. Unified System Tray Island ============ */
 #custom-hwmon,
 #quick,
+#custom-inhibit,
 #battery {
   margin: 3px 2px;
   border: 1px solid transparent;
   border-radius: 3px;
   color: @subtext1;
   transition: all 0.12s ease;
+}
+
+#custom-inhibit {
+  font-size: 13px;
+  padding: 2px 9px;
+  color: @yellow;
+  background-color: alpha(@yellow, 0.13);
+  border: 1px solid alpha(@yellow, 0.5);
+  font-weight: 600;
+}
+
+#custom-inhibit.lid,
+#custom-inhibit.both {
+  color: @orange;
+  background-color: alpha(@orange, 0.15);
+  border: 1px solid alpha(@orange, 0.55);
+}
+
+#custom-inhibit.hidden {
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+}
+
+#custom-inhibit:hover {
+  background-color: alpha(@orange, 0.24);
+  border: 1px solid @orange;
+  color: @text;
 }
 
 #custom-hwmon {

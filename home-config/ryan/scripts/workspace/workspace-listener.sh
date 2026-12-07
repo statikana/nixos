@@ -19,7 +19,7 @@ fi
 
 socat -U - UNIX-CONNECT:"$socket" | while read -r line; do
     case "$line" in
-        workspace\>\>*|focusedmon\>\>*)
+        workspace\>\>*|focusedmon\>\>*|changeworkspaceid\>\>*)
             pkill -x -RTMIN+8 '(\.waybar-wrapped|waybar)' 2>/dev/null || true
             ;;
     esac

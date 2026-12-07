@@ -13,6 +13,7 @@
 
     home-manager.users."ryan" = import ./home-config/ryan;
     home-manager.useGlobalPkgs = true;
+    home-manager.backupFileExtension = "hm-bak";
     home-manager.extraSpecialArgs = { inherit inputs; };
 
     nixpkgs.config = {
