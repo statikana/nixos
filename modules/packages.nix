@@ -162,6 +162,7 @@ in
             atuin # commands
             lazygit
             jq # json
+            platformio
 
             ripgrep
             socat # workspace-listener.sh reads Hyprland's event socket
