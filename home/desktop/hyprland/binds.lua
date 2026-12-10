@@ -1,6 +1,9 @@
 print("binds.lua")
 
-local terminal = "wezterm"
+-- One process per window: spawning a window into an already-running wezterm
+-- retiles its existing window in the same process, which at 1.25 scale crashes
+-- the whole GUI ("Protocol error 2 on object wl_surface") and kills every window.
+local terminal = "wezterm start --always-new-process"
 local fileManager = "nautilus"
 local menu = "wofi --show drun"
 
