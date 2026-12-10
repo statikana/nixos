@@ -8,6 +8,6 @@ set -euo pipefail
 
 # Make scripts executable (e.g. the ones used in waybar)
 CONFIG_BASE="/home/ryan/nixos"
-SCRIPT_BASE="${CONFIG_BASE}/home-config/ryan/scripts"
+SCRIPT_BASE="${CONFIG_BASE}/home/scripts"
 find "${SCRIPT_BASE}" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} +
 chmod +x "${CONFIG_BASE}/rebuild.sh"
