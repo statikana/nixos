@@ -516,7 +516,7 @@ in
         };
 
         ollama = {
-            enable = false;
+            enable = true;
             package = pkgs.ollama-cuda;
             # acceleration = "cuda";  # depracated
         };

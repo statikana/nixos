@@ -90,6 +90,7 @@ in
             gnumake
             libgcc
             gcc
+            clang-tools
 
             (python3.withPackages (
                 ps: with ps; [
@@ -117,7 +118,7 @@ in
                 ]
             ))
 
-            rust-analyzer
+            (lib.hiPrio rust-analyzer)
             gdb
             lua51Packages.luarocks-nix
 
