@@ -20,13 +20,5 @@
             enable = true;
             enableSSHSupport = true;
         };
-
-        claude-desktop = {
-            enable = true;
-            cowork = {
-                enable = true;
-                users = [ "ryan" ];
-            };
-        };
     };
 }

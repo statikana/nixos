@@ -24,7 +24,7 @@ hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(SCRIPTS .. "/cosmo/cosmo-send
 hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd(SCRIPTS .. "/cosmo/cosmo-send.sh screenshot"))
 hl.bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd(SCRIPTS .. "/notify/dnd-toggle.sh"))
 
-hl.bind("Print", hl.dsp.exec_cmd("hyprshot --mode region"))
+hl.bind("Print", hl.dsp.exec_cmd("hyprshot --mode region -o $HOME/Pictures/Screenshots"))
 
 
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more

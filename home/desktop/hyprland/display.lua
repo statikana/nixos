@@ -15,7 +15,7 @@ hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
-    scale    = "1.25",
+    scale    = "1.5",
 })
 
 -- internal laptop panel only -- external monitors keep "preferred" above

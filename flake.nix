@@ -11,15 +11,12 @@
             url = "github:nix-community/home-manager/release-26.11";
             inputs.nixpkgs.follows = "nixpkgs";
         };
-
-        claude-desktop.url = "github:danielbodart/claude-desktop";
     };
 
     outputs =
         {
             nixpkgs,
             home-manager,
-            claude-desktop,
             ...
         }@inputs:
         {
@@ -28,7 +25,6 @@
                 modules = [
                     ./hosts/ryan-nixos
                     home-manager.nixosModules.home-manager
-                    claude-desktop.nixosModules.default
                 ];
             };
         };
