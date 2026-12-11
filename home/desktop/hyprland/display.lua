@@ -23,7 +23,7 @@ hl.monitor({
     output   = "eDP-1",
     mode     = onAC() and "2560x1600@165.02" or "2560x1600@60.01",
     position = "auto",
-    scale    = "1.5",
+    scale    = "1.4",
 })
 
 local suppressMaximizeRule = hl.window_rule({
