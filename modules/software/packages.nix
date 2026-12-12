@@ -15,7 +15,17 @@ in
     environment.systemPackages = with pkgs; [
         # Editors
         kdePackages.kate
-        vscode
+        # VS Code's bundled Electron picks Wayland on its own. With NIXOS_OZONE_WL set, the
+        # nixpkgs wrapper adds Chromium flags that VS Code's argument parser warns about,
+        # so unset it for this program only.
+        (symlinkJoin {
+            name = "vscode-${vscode.version}";
+            paths = [ vscode ];
+            nativeBuildInputs = [ makeWrapper ];
+            postBuild = ''
+                wrapProgram $out/bin/code --unset NIXOS_OZONE_WL
+            '';
+        })
         neovim
 
         # Nix

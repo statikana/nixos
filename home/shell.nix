@@ -13,6 +13,9 @@
         };
     };
 
+    # Editor-style selection / copy / paste keys on the command line.
+    xdg.configFile."fish/conf.d/editor-keys.fish".source = ./fish/editor-keys.fish;
+
     # Kept so scripts and the occasional `bash` session still get a sane setup.
     programs.bash.enable = true;
 
