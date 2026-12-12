@@ -31,6 +31,18 @@ in
         # Nix
         nixfmt
         nixd
+        nh # rebuild/gc wrapper (programs.nh in modules/core/nix.nix)
+        nix-output-monitor # nom: readable build progress (used by nh)
+        nvd # package diff between generations (used by nh)
+        statix # nix linter (anti-patterns)
+        deadnix # find unused nix bindings
+        config.programs.nix-index.package # nix-locate, prebuilt db (modules/core/nix-index.nix)
+        inputs.nix-index-database.packages.${pkgs.stdenv.hostPlatform.system}.comma-with-db # `, <program>` run without installing
+
+        # Secrets (modules/core/sops.nix)
+        sops
+        age
+        ssh-to-age
 
         # Version control
         git
@@ -106,6 +118,10 @@ in
         atuin # shell history
         tldr # man summary
         ripgrep
+        fd # faster find
+        bat # cat with syntax highlighting (home/git.nix sets theme)
+        delta # git diff pager (home/git.nix)
+        hyperfine # command benchmarking
         jq # json
         tree
         file

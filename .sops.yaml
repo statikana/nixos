@@ -1,0 +1,13 @@
+# sops recipients. Public keys only; private keys never go in this repo.
+#   ryan:       ~/.config/sops/age/keys.txt (back this up, e.g. in Bitwarden)
+#   ryan-nixos: derived from /etc/ssh/ssh_host_ed25519_key (ssh-to-age)
+# After changing recipients: sops updatekeys secrets/secrets.yaml
+keys:
+  - &ryan age18n7phzuj87tv7zcm6qv9pu682900whsjtqempscn7n3espxqju6q37t8q9
+  - &ryan-nixos age1qtkmy3rwqga85hueln38qhtnzvp2hwffshfuw2ccv8ye698f63zq57md8v
+creation_rules:
+  - path_regex: secrets/[^/]+\.(yaml|json|env|ini)$
+    key_groups:
+      - age:
+          - *ryan
+          - *ryan-nixos

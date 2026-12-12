@@ -11,6 +11,18 @@
             url = "github:nix-community/home-manager/release-26.11";
             inputs.nixpkgs.follows = "nixpkgs";
         };
+
+        # encrypted secrets (modules/core/sops.nix, secrets/)
+        sops-nix = {
+            url = "github:Mic92/sops-nix";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
+
+        # prebuilt nix-index database for `,` (comma) and command-not-found
+        nix-index-database = {
+            url = "github:nix-community/nix-index-database";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
     };
 
     outputs =

@@ -12,7 +12,13 @@ echo "dont forget you can use reb-offline or \"rebuild.sh offline\" if you dont 
 # Register any untracked files so Nix flakes include them, but only commit/push AFTER rebuild succeeds
 find "$CFG_DIR" -name '*.nix' -exec nixfmt --indent=4 {} +
 git add -N .
-sudo nixos-rebuild switch --flake "${CFG_DIR}#ryan-nixos"
+# nh: nom build output + nvd diff of what changed; asks for sudo itself.
+# Falls back to plain nixos-rebuild when nh isn't installed yet (first switch, fresh install).
+if command -v nh >/dev/null; then
+    nh os switch "$CFG_DIR" --hostname ryan-nixos
+else
+    sudo nixos-rebuild switch --flake "${CFG_DIR}#ryan-nixos"
+fi
 
 git add .
 if ! git diff --cached --quiet; then
