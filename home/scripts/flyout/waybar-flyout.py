@@ -1094,14 +1094,14 @@ class FlyoutWindow(Gtk.Window):
         btn_tui.connect(
             "clicked",
             lambda *_: self._launch_and_close(
-                ["wezterm", "start", "--class", "stats-tui", "--", "bash", f"{SCRIPTS_DIR}/stats/stats-tui.sh"]
+                ["kitty", "--class", "stats-tui", "bash", f"{SCRIPTS_DIR}/stats/stats-tui.sh"]
             ),
         )
         btn_btop = Gtk.Button(label="󰄨  Open btop")
         btn_btop.add_css_class("action-btn")
         btn_btop.connect(
             "clicked",
-            lambda *_: self._launch_and_close(["wezterm", "start", "--class", "btop", "--", "btop"]),
+            lambda *_: self._launch_and_close(["kitty", "--class", "btop", "btop"]),
         )
         foot.append(btn_tui)
         foot.append(btn_btop)
@@ -1203,7 +1203,7 @@ class FlyoutWindow(Gtk.Window):
             "Checking...",
             on_toggle=self._toggle_wifi,
             on_more=lambda: self._launch_and_close(
-                ["wezterm", "start", "--class", "nmtui", "--", "nmtui"]
+                ["kitty", "--class", "nmtui", "nmtui"]
             ),
         )
         self.tile_bt = self._make_quick_tile(
@@ -1211,7 +1211,7 @@ class FlyoutWindow(Gtk.Window):
             "Checking...",
             on_toggle=self._toggle_bt,
             on_more=lambda: self._launch_and_close(
-                ["wezterm", "start", "--class", "bluetuith", "--", "bluetuith"]
+                ["kitty", "--class", "bluetuith", "bluetuith"]
             ),
         )
         self.tile_mic = self._make_quick_tile(
@@ -1254,7 +1254,7 @@ class FlyoutWindow(Gtk.Window):
         btn_mixer.connect(
             "clicked",
             lambda *_: self._launch_and_close(
-                ["wezterm", "start", "--class", "wiremix", "--", "wiremix"]
+                ["kitty", "--class", "wiremix", "wiremix"]
             ),
         )
         vol_row.append(self.btn_mute)
@@ -1894,11 +1894,9 @@ class FlyoutWindow(Gtk.Window):
             "clicked",
             lambda *_: self._launch_and_close(
                 [
-                    "wezterm",
-                    "start",
+                    "kitty",
                     "--class",
                     "battery-changes",
-                    "--",
                     "bash",
                     f"{SCRIPTS_DIR}/power/battery-changes.sh",
                     "--interactive",

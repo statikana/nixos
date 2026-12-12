@@ -154,7 +154,6 @@ in
 
         # Desktop apps
         hyprland
-        wezterm
         nautilus
         google-chrome
         chromium

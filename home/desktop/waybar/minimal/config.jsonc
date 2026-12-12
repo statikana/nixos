@@ -158,7 +158,7 @@
         "return-type": "json",
         "format": "{text}",
         "on-click": "bash /home/ryan/nixos/home/scripts/flyout/flyout-ctl.sh toggle hwmon",
-        "on-click-right": "wezterm start --class stats-tui -- bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh"
+        "on-click-right": "kitty --class stats-tui bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh"
     },
 
     // Merged Windows-style Quick Settings cluster (Wi-Fi + Audio, click opens Quick Settings flyout)

@@ -1,7 +1,8 @@
-{ ... }:
+{ pkgs, ... }:
 {
     users.users.ryan = {
         isNormalUser = true;
+        shell = pkgs.fish;
         description = "Ryan Peckham";
         extraGroups = [
             "networkmanager"

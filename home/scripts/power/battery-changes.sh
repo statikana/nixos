@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Unified Battery & AC Power Optimizations TUI + Waybar Tooltip
 # - Default (no args): outputs Waybar JSON with Pango-highlighted BAT / AC states
-# - `--interactive`: runs a live-updating Catppuccin Mocha TUI in WezTerm
+# - `--interactive`: runs a live-updating Catppuccin Mocha TUI in kitty
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; then
@@ -82,7 +82,7 @@ collect_state() {
 }
 
 # ============================================================================
-# INTERACTIVE WEZTERM TUI (--interactive | --dump-once)
+# INTERACTIVE KITTY TUI (--interactive | --dump-once)
 # ============================================================================
 if [ "${1:-}" = "--interactive" ] || [ "${1:-}" = "--dump-once" ]; then
     # Catppuccin Mocha truecolor ANSI codes

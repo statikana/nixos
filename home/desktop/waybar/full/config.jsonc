@@ -125,7 +125,7 @@
             "default": ["󰕿", "󰖀", "󰕾"]
         },
         "scroll-step": 1,
-        "on-click": "wezterm start --class wiremix -- wiremix",
+        "on-click": "kitty --class wiremix wiremix",
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "tooltip-format": "{desc}\nSpeaker volume: {volume}%"
     },
@@ -135,7 +135,7 @@
         "min-length": 9,
         "format-source": "󰍬 ready",
         "format-source-muted": "󰍭 muted",
-        "on-click": "wezterm start --class wiremix -- wiremix",
+        "on-click": "kitty --class wiremix wiremix",
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
         "tooltip-format": "Microphone: {source_desc}\nInput level: {source_volume}%"
     },
@@ -195,7 +195,7 @@
         "tooltip-format-wifi": "󰤨  {essid} · {signalStrength}% ({signaldBm} dBm · {frequency} GHz)\nIP: {ipaddr}/{cidr} · GW: {gwaddr}\n↓ {bandwidthDownBits}   ↑ {bandwidthUpBits}",
         "tooltip-format-ethernet": "󰈀  {ifname}\nIP: {ipaddr}/{cidr}\n↓ {bandwidthDownBits}   ↑ {bandwidthUpBits}",
         "tooltip-format-disconnected": "Network disconnected",
-        "on-click": "wezterm start --class nmtui -- nmtui",
+        "on-click": "kitty --class nmtui nmtui",
         "on-click-right": "rfkill toggle wifi"
     },
 
@@ -210,7 +210,7 @@
         "tooltip-format": "󰂯  Bluetooth ({status})\nController: {controller_alias} ({controller_address})\nConnected: {num_connections}\n{device_enumerate}",
         "tooltip-format-enumerate-connected": "  · {device_alias} ({device_address})",
         "tooltip-format-enumerate-connected-battery": "  · {device_alias} ({device_address}) — {device_battery_percentage}%",
-        "on-click": "wezterm start --class bluetuith -- bluetuith",
+        "on-click": "kitty --class bluetuith bluetuith",
         "on-click-right": "rfkill toggle bluetooth"
     },
 
@@ -276,8 +276,8 @@
         "exec": "bash /home/ryan/nixos/home/scripts/stats/cpu-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "wezterm start --class stats-tui -- bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh",
-        "on-click-right": "wezterm start --class btop -- btop"
+        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh",
+        "on-click-right": "kitty --class btop btop"
     },
 
     "custom/memory": {
@@ -285,8 +285,8 @@
         "exec": "bash /home/ryan/nixos/home/scripts/stats/memory-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "wezterm start --class stats-tui -- bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh",
-        "on-click-right": "wezterm start --class btop -- btop"
+        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh",
+        "on-click-right": "kitty --class btop btop"
     },
 
     "custom/temperature": {
@@ -294,7 +294,7 @@
         "exec": "bash /home/ryan/nixos/home/scripts/stats/temperature-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "wezterm start --class stats-tui -- bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh"
+        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh"
     },
 
     "custom/fan-menu": {
@@ -346,7 +346,7 @@
         "exec": "bash /home/ryan/nixos/home/scripts/power/battery-changes.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "wezterm start --class battery-changes -- bash /home/ryan/nixos/home/scripts/power/battery-changes.sh --interactive",
+        "on-click": "kitty --class battery-changes bash /home/ryan/nixos/home/scripts/power/battery-changes.sh --interactive",
         "on-click-right": "bash /home/ryan/nixos/home/scripts/power/power-toggle.sh"
     },
 
@@ -377,7 +377,7 @@
             "󰂂",
             "󰁹"
         ],
-        "on-click": "wezterm start --class battery-changes -- bash /home/ryan/nixos/home/scripts/power/battery-changes.sh --interactive",
+        "on-click": "kitty --class battery-changes bash /home/ryan/nixos/home/scripts/power/battery-changes.sh --interactive",
         "on-click-right": "bash /home/ryan/nixos/home/scripts/power/power-toggle.sh",
         "tooltip-format": "Battery: {capacity}% ({time})\nPower draw: {power:.1f}W\nCycles: {cycles} · Health: {health}%\n(Left-click: Power Optimizations TUI)"
     }
