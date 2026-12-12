@@ -1,4 +1,5 @@
-# Programs that ship a NixOS module (prefer these over bare systemPackages).
+# Configuration for programs that ship a NixOS module. The packages themselves
+# are still listed explicitly in packages.nix.
 { ... }:
 {
     programs = {

@@ -31,7 +31,7 @@ Sudo rules for the Waybar toggles live next to the service they allow
 (e.g. `modules/power/thinkfan.nix`), via `lib/sudo.nix`.
 
 Where packages go:
-- has a NixOS/home-manager module (`programs.*`, `services.*`) → enable it there, don't also list it
+- every installed program is listed explicitly, even if a `programs.*` / `services.*` module would pull it in (configure it in the module, list it in a package list)
 - system-wide CLI tools and apps → `modules/software/packages.nix`
 - Wayland/Hyprland session tools → `home/packages.nix`
 - not in nixpkgs → new file in `pkgs/`, register it in `pkgs/default.nix`, then use it like any package

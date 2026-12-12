@@ -1,4 +1,6 @@
-# System-wide packages. Desktop-session tools (wofi, grim, mako, ...) live in home/packages.nix.
+# System-wide packages. Every installed program is listed here (or in
+# home/packages.nix), even if a programs.*/services.* module would also pull it in.
+# Desktop-session tools (wofi, grim, mako, ...) live in home/packages.nix.
 {
     config,
     pkgs,
@@ -68,7 +70,8 @@ in
             ]
         ))
 
-        # Dev tools / AI (docker CLI comes from virtualisation.docker)
+        # Dev tools / AI
+        docker
         playwright
         claude-code
         opencodePkgs.opencode
@@ -142,6 +145,7 @@ in
         librsvg
 
         # Desktop apps
+        hyprland
         wezterm
         nautilus
         google-chrome
@@ -155,7 +159,8 @@ in
         gnome-network-displays # miracast
         qgroundcontrol
 
-        # Games / Windows compat (steam is programs.steam in programs.nix)
+        # Games / Windows compat
+        steam
         vinegar
         wine
     ];

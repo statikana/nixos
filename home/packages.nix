@@ -22,6 +22,7 @@
         cliphist
         peazip
         wiremix # TUI pipewire mixer, replaces pavucontrol on waybar left-click
+        bibata-cursors # cursor theme (configured in home/desktop/hyprland)
         adwaita-icon-theme # Standard GTK icon/cursor fallback
     ];
 }
