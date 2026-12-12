@@ -15,6 +15,7 @@ modules/                   NixOS modules (auto-imported, see lib/import-tree.nix
   desktop/                 hyprland (system side), sddm login theme, fonts
   services/                docker, ollama, flatpak/avahi/ssh
   software/                system packages, overlays, programs, nix-ld
+pkgs/                      custom packages not in nixpkgs (callPackage, added via overlay)
 home/                      home-manager profile (auto-imported)
   desktop/                 hyprland (lua), waybar (full/minimal), hyprlock/hypridle, mako, ...
   scripts/                 waybar / keybind scripts (run in place from this repo)
@@ -28,6 +29,12 @@ imported as one unit.
 
 Sudo rules for the Waybar toggles live next to the service they allow
 (e.g. `modules/power/thinkfan.nix`), via `lib/sudo.nix`.
+
+Where packages go:
+- has a NixOS/home-manager module (`programs.*`, `services.*`) → enable it there, don't also list it
+- system-wide CLI tools and apps → `modules/software/packages.nix`
+- Wayland/Hyprland session tools → `home/packages.nix`
+- not in nixpkgs → new file in `pkgs/`, register it in `pkgs/default.nix`, then use it like any package
 
 `./rebuild.sh` (alias `reb`) formats, rebuilds, then commits + pushes on success;
 `reb-offline` skips the push.

@@ -1,6 +1,11 @@
+# Overlays: custom packages (../../pkgs) and tweaks to nixpkgs packages.
 { ... }:
 {
     nixpkgs.overlays = [
+        # Custom packages from ../../pkgs (things not in nixpkgs).
+        (final: prev: import ../../pkgs { inherit (final) callPackage; })
+
+        # Fixes / version bumps for packages that are in nixpkgs.
         (final: prev: {
             qgroundcontrol = prev.qgroundcontrol.overrideAttrs (old: {
                 NIX_CFLAGS_COMPILE = "-Wno-error";

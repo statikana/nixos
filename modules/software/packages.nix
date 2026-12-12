@@ -68,13 +68,13 @@ in
             ]
         ))
 
-        # Dev tools / AI
-        docker
+        # Dev tools / AI (docker CLI comes from virtualisation.docker)
         playwright
         claude-code
         opencodePkgs.opencode
         antigravity-cli
         harbor-cli
+        sleepytoken
 
         # CLI utilities
         btop
@@ -104,8 +104,12 @@ in
         dnscrypt-proxy # proxy utils
         wgcf # Cloudflare WARP account/profile generator
         wireguard-tools
+        iw
+        wirelesstools
 
         # Hardware / diagnostics
+        lm_sensors
+        fanctl # thinkpad fan control (fan_ctl group, modules/power/thinkfan.nix)
         pciutils
         usbutils
         psmisc
@@ -151,8 +155,7 @@ in
         gnome-network-displays # miracast
         qgroundcontrol
 
-        # Games / Windows compat
-        steam
+        # Games / Windows compat (steam is programs.steam in programs.nix)
         vinegar
         wine
     ];

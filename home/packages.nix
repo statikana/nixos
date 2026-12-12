@@ -1,18 +1,13 @@
+# Desktop-session tools for the Hyprland session. System-wide CLI/apps are in
+# modules/software/packages.nix.
 { pkgs, ... }:
 {
-    services.hyprpolkitagent.enable = true;
-
     home.packages = with pkgs; [
         wl-clipboard # CLI copy paste
         hyprshot # screenshots
         brightnessctl
         hyprpaper # wallpapers
         wofi # launcher
-
-        lm_sensors
-        fanctl
-        wirelesstools
-        iw
 
         hyprshade # idrk
         hyprsunset # native Wayland blue-light / night-light filter
@@ -27,7 +22,6 @@
         cliphist
         peazip
         wiremix # TUI pipewire mixer, replaces pavucontrol on waybar left-click
-        bibata-cursors # Complete XCursor + Hyprcursor theme with all cursor poses
         adwaita-icon-theme # Standard GTK icon/cursor fallback
     ];
 }

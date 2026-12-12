@@ -1,4 +1,7 @@
 { pkgs, ... }: {
+    # polkit auth prompts
+    services.hyprpolkitagent.enable = true;
+
     # Unified cursor theme across Hyprland (hyprcursor), GTK 2/3/4, Qt, and XWayland.
     # Replaces Hyprland's built-in fallback cursor (which is tiny and missing many poses)
     # with Bibata-Modern-Classic (high-contrast dark body + white outline, all poses).
