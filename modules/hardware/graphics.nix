@@ -85,20 +85,24 @@ in
 
         # Modesetting is required.
 
-        # Nvidia power management. Experimental, and can cause sleep/suspend to fail.
-        powerManagement.enable = true;
-        # Fine-grained power management. Turns off GPU when not in use.
-        # Experimental and only works on modern Nvidia GPUs (Turing or newer).
-        powerManagement.finegrained = true;
+        powerManagement = {
+            # Save/restore VRAM across suspend (NVreg_PreserveVideoMemoryAllocations).
+            enable = true;
+            # Fine-grained power management. Turns off GPU when not in use.
+            # Only works on modern Nvidia GPUs (Turing or newer).
+            finegrained = true;
+            # Let the kernel drive NVIDIA suspend/resume (NVreg_UseKernelSuspendNotifiers)
+            # instead of nvidia-suspend/resume.service, whose chvt to tty63 and back is
+            # what wedged Hyprland when suspending with hyprlock up (see home/desktop/lock.nix).
+            # Needs driver 595+ and the open kernel modules.
+            kernelSuspendNotifier = true;
+        };
 
         # Use the NVidia open source kernel module (not to be confused with the
-        # independent third-party "nouveau" open source driver).
-        # Support is limited to the Turing and later architectures. Full list of
-        # supported GPUs is at:
-        # https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus
-        # Only available from driver 515.43.04+
-        # Currently alpha-quality/buggy, so false is currently the recommended setting.
-        open = false;
+        # independent third-party "nouveau" open source driver). NVIDIA recommends
+        # it for Turing and newer (the RTX A2000 is Ampere), and kernelSuspendNotifier
+        # above requires it.
+        open = true;
 
         # Enable the Nvidia settings menu,
         # accessible via `nvidia-settings`.
