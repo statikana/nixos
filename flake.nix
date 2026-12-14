@@ -18,6 +18,13 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
+        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (home/rig-runner.nix)
+        # Update after runner commits: nix flake update rig-runner
+        rig-runner = {
+            url = "git+file:///home/ryan/statikana/rig-runner";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
+
         # prebuilt nix-index database for `,` (comma) and command-not-found
         nix-index-database = {
             url = "github:nix-community/nix-index-database";

@@ -14,6 +14,15 @@
         defaultSopsFile = ../../secrets/secrets.yaml;
         age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
-        secrets = { };
+        secrets = {
+            # peckhamr.com rig runner (home/rig-runner.nix): API token (pk_...) and the
+            # job-signing secret (same value as the Worker's RIG_RUNNER_SECRET).
+            rig-runner-token = {
+                owner = "ryan";
+            };
+            rig-runner-secret = {
+                owner = "ryan";
+            };
+        };
     };
 }

@@ -1,8 +1,9 @@
 # Desktop-session tools for the Hyprland session. System-wide CLI/apps are in
 # modules/software/packages.nix.
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 {
     home.packages = with pkgs; [
+        inputs.rig-runner.packages.${pkgs.stdenv.hostPlatform.system}.default # peckhamr.com rig runner CLI (check / once); service in home/rig-runner.nix
         wl-clipboard # CLI copy paste
         hyprshot # screenshots
         brightnessctl
