@@ -102,6 +102,7 @@ in
 
         # Dev tools / AI
         docker
+        godot
         playwright
         claude-code
         opencodePkgs.opencode
