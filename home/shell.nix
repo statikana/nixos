@@ -7,7 +7,7 @@
         '';
         functions = {
             # find files matching a name anywhere below the current directory
-            f = "find ./**/$argv[1]";
+            f = "find ./**/$argv[1]*";
             # make a directory (and parents) and cd into it
             mc = "mkdir -p $argv[1]; and cd $argv[1]";
         };
