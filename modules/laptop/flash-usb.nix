@@ -9,6 +9,8 @@ let
             coreutils
             util-linux
             gnugrep
+            gawk
+            diffutils
         ];
         text = ''
             iso=''${1:?usage: flash-usb <image.iso> <disk, e.g. /dev/sda>}
@@ -35,7 +37,7 @@ let
             for part in $(lsblk -lnpo NAME,TYPE "$dev" | awk '$2=="part"{print $1}'); do
                 if mount -o ro "$part" "$mnt" 2>/dev/null; then
                     echo "--- files on $part:"
-                    ls -la "$mnt" | head -25
+                    find "$mnt" -maxdepth 1 -mindepth 1 -printf '%M %10s  %f\n' | head -25
                     umount "$mnt"
                 fi
             done
