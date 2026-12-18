@@ -19,4 +19,4 @@ case "$mode" in
     *)      next="direct" ;;
 esac
 
-bash "/home/ryan/nixos/home/scripts/dns/dns-${next}.sh"
+bash "/home/ryan/nixos/home/laptop/scripts/dns/dns-${next}.sh"

@@ -36,7 +36,7 @@ from gi.repository import Gdk, GLib, Gtk, Gtk4LayerShell, Pango  # noqa: E402
 
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 SOCK_PATH = os.path.join(RUNTIME_DIR, "waybar-flyout.sock")
-SCRIPTS_DIR = "/home/ryan/nixos/home/scripts"
+SCRIPTS_DIR = "/home/ryan/nixos/home/laptop/scripts"
 
 CSS = """
 window.flyout-backdrop {

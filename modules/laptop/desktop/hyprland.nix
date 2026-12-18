@@ -1,4 +1,4 @@
-# System side of Hyprland (UWSM session). User config is in home/desktop/hyprland.
+# System side of Hyprland (UWSM session). User config is in home/laptop/desktop/hyprland.
 { ... }:
 {
     programs.hyprland = {

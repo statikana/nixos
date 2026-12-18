@@ -2,11 +2,11 @@
 # Stylized Catppuccin Mocha Fan status & Pango tooltip for Waybar (Accent: Teal)
 # - Reads /proc/acpi/ibm/thermal max sensor (exact same input thinkfan uses)
 # - Parses the active ThinkFan YAML profile (/run/thinkfan-active.yaml, or falls back to
-#   modules/power/thinkfan.nix pre-rebuild) and caches it in $XDG_RUNTIME_DIR/thinkfan-curve.cache
+#   modules/laptop/power/thinkfan.nix pre-rebuild) and caches it in $XDG_RUNTIME_DIR/thinkfan-curve.cache
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 ACTIVE_YAML="/run/thinkfan-active.yaml"
-THINKFAN_NIX="/home/ryan/nixos/modules/power/thinkfan.nix"
+THINKFAN_NIX="/home/ryan/nixos/modules/laptop/power/thinkfan.nix"
 CACHE_FILE="$XDG_RUNTIME_DIR/thinkfan-curve.cache"
 STAMP_FILE="$XDG_RUNTIME_DIR/thinkfan-curve.stamp"
 

@@ -3,7 +3,7 @@
 # Opened when left-clicking CPU, Memory, or Temperature in Waybar.
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-SCRIPTS_DIR="/home/ryan/nixos/home/scripts"
+SCRIPTS_DIR="/home/ryan/nixos/home/laptop/scripts"
 
 RST=$'\033[0m'
 EL=$'\033[K'

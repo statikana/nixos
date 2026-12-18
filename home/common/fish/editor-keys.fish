@@ -14,7 +14,7 @@
 #
 # Clicking in the prompt to move the cursor is handled by kitty + fish
 # shell integration; kitty's own ctrl+shift+arrow shortcuts are unmapped in
-# home/desktop/kitty.nix so they reach fish.
+# home/laptop/desktop/kitty.nix so they reach fish.
 
 function __ek_has_selection
     commandline --selection-start >/dev/null

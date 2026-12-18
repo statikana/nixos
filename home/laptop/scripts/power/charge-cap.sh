@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Toggle ThinkPad BAT0 charge threshold (Conservation 75/85% vs Full 95/100%)
-# Uses NOPASSWD systemd oneshots declared in modules/power/charge-cap.nix.
+# Uses NOPASSWD systemd oneshots declared in modules/laptop/power/charge-cap.nix.
 # Usage: charge-cap.sh <conservation|full|status>
 
 set -uo pipefail

@@ -11,8 +11,9 @@
         # Nix
         reb-offline = "~/nixos/rebuild.sh offline";
         reb = "~/nixos/rebuild.sh";
+        reb-rig = "~/nixos/rebuild.sh rig";
         gc = "nix-collect-garbage --delete-older-than 14d && sudo nix-collect-garbage --delete-older-than 14d";
-        pks = "code ~/nixos/modules/software/packages.nix";
+        pks = "code ~/nixos/modules/laptop/software/packages.nix";
         t = "type -a";
 
         nfm = "find ~/nixos -name '*.nix' -exec nixfmt --indent=4 {} + && echo \"Done\"";

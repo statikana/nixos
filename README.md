@@ -28,11 +28,11 @@ Files/dirs starting with `_` are skipped; a directory with a `default.nix` is
 imported as one unit.
 
 Sudo rules for the Waybar toggles live next to the service they allow
-(e.g. `modules/power/thinkfan.nix`), via `lib/sudo.nix`.
+(e.g. `modules/laptop/power/thinkfan.nix`), via `lib/sudo.nix`.
 
 Where packages go:
 - every installed program is listed explicitly, even if a `programs.*` / `services.*` module would pull it in (configure it in the module, list it in a package list)
-- system-wide CLI tools and apps → `modules/software/packages.nix`
+- system-wide CLI tools and apps → `modules/laptop/software/packages.nix`
 - Wayland/Hyprland session tools → `home/packages.nix`
 - not in nixpkgs → new file in `pkgs/`, register it in `pkgs/default.nix`, then use it like any package
 

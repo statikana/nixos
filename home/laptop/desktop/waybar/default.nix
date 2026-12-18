@@ -1,11 +1,11 @@
 # Waybar + the GTK4 flyout panel and the background listeners the bar relies on.
 #
 # ~/.config/waybar/{config.jsonc,style.css} are symlinks straight into this repo
-# (./full or ./minimal) so edits apply live; home/scripts/waybar-switch.sh swaps them.
+# (./full or ./minimal) so edits apply live; home/laptop/scripts/waybar-switch.sh swaps them.
 { pkgs, lib, ... }:
 let
-    waybarDir = "/home/ryan/nixos/home/desktop/waybar";
-    scriptsDir = "/home/ryan/nixos/home/scripts";
+    waybarDir = "/home/ryan/nixos/home/laptop/desktop/waybar";
+    scriptsDir = "/home/ryan/nixos/home/laptop/scripts";
 
     flyoutPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
     flyoutTypelibs = lib.makeSearchPath "lib/girepository-1.0" [

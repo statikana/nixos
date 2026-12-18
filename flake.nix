@@ -12,16 +12,22 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        # encrypted secrets (modules/core/sops.nix, secrets/)
+        # encrypted secrets (modules/common/core/sops.nix, secrets/)
         sops-nix = {
             url = "github:Mic92/sops-nix";
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (home/rig-runner.nix)
+        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (home/laptop/rig-runner.nix)
         # Update after runner commits: nix flake update rig-runner
         rig-runner = {
             url = "git+file:///home/ryan/statikana/rig-runner";
+            inputs.nixpkgs.follows = "nixpkgs";
+        };
+
+        # declarative disk layout (hosts/rig/disk.nix)
+        disko = {
+            url = "github:nix-community/disko";
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
@@ -45,6 +51,22 @@
                     ./hosts/ryan-nixos
                     home-manager.nixosModules.home-manager
                 ];
+            };
+
+            # the always-on home server (hosts/rig/README.md)
+            nixosConfigurations.rig = nixpkgs.lib.nixosSystem {
+                specialArgs = { inherit inputs; };
+                modules = [
+                    ./hosts/rig
+                    home-manager.nixosModules.home-manager
+                    inputs.disko.nixosModules.disko
+                ];
+            };
+
+            # USB installer for the rig (hosts/rig-installer); build its isoImage
+            nixosConfigurations.rig-installer = nixpkgs.lib.nixosSystem {
+                system = "x86_64-linux";
+                modules = [ ./hosts/rig-installer ];
             };
         };
 }

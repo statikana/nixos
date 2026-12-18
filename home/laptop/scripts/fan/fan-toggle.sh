@@ -11,4 +11,4 @@ case "$mode" in
     *)     next=auto ;;
 esac
 
-/home/ryan/nixos/home/scripts/fan/fan-"$next".sh
+/home/ryan/nixos/home/laptop/scripts/fan/fan-"$next".sh

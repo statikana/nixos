@@ -5,7 +5,7 @@ local fileManager = "nautilus"
 local menu = "wofi --show drun"
 
 local mainMod = "SUPER"
-local SCRIPTS = "~/nixos/home/scripts"
+local SCRIPTS = "~/nixos/home/laptop/scripts"
 
 hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("firefox"))
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))

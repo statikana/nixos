@@ -11,4 +11,4 @@ case "$mode" in
     *)           next=balanced ;;
 esac
 
-/home/ryan/nixos/home/scripts/power/power-"$next".sh
+/home/ryan/nixos/home/laptop/scripts/power/power-"$next".sh

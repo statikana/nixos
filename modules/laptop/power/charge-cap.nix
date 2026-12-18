@@ -1,5 +1,5 @@
 # Runtime ThinkPad BAT0 charge-threshold switchers (Waybar power flyout,
-# home/scripts/power/charge-cap.sh). TLP sets the 75-85% default at boot.
+# home/laptop/scripts/power/charge-cap.sh). TLP sets the 75-85% default at boot.
 { pkgs, ... }:
 let
     sudo = import ../../../lib/sudo.nix;

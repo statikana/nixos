@@ -43,68 +43,68 @@
     "custom/workspace-1": {
         "interval": "once",
         "signal": 8,
-        "exec": "/home/ryan/nixos/home/scripts/workspace/workspace-button-status.sh 1",
+        "exec": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-button-status.sh 1",
         "return-type": "json",
         "format": "{text}",
         "tooltip": false,
-        "on-click": "/home/ryan/nixos/home/scripts/workspace/workspace-switch.sh 1"
+        "on-click": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-switch.sh 1"
     },
 
     "custom/workspace-2": {
         "interval": "once",
         "signal": 8,
-        "exec": "/home/ryan/nixos/home/scripts/workspace/workspace-button-status.sh 2",
+        "exec": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-button-status.sh 2",
         "return-type": "json",
         "format": "{text}",
         "tooltip": false,
-        "on-click": "/home/ryan/nixos/home/scripts/workspace/workspace-switch.sh 2"
+        "on-click": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-switch.sh 2"
     },
 
     "custom/workspace-3": {
         "interval": "once",
         "signal": 8,
-        "exec": "/home/ryan/nixos/home/scripts/workspace/workspace-button-status.sh 3",
+        "exec": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-button-status.sh 3",
         "return-type": "json",
         "format": "{text}",
         "tooltip": false,
-        "on-click": "/home/ryan/nixos/home/scripts/workspace/workspace-switch.sh 3"
+        "on-click": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-switch.sh 3"
     },
 
     "custom/workspace-4": {
         "interval": "once",
         "signal": 8,
-        "exec": "/home/ryan/nixos/home/scripts/workspace/workspace-button-status.sh 4",
+        "exec": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-button-status.sh 4",
         "return-type": "json",
         "format": "{text}",
         "tooltip": false,
-        "on-click": "/home/ryan/nixos/home/scripts/workspace/workspace-switch.sh 4"
+        "on-click": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-switch.sh 4"
     },
 
     "custom/workspace-5": {
         "interval": "once",
         "signal": 8,
-        "exec": "/home/ryan/nixos/home/scripts/workspace/workspace-button-status.sh 5",
+        "exec": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-button-status.sh 5",
         "return-type": "json",
         "format": "{text}",
         "tooltip": false,
-        "on-click": "/home/ryan/nixos/home/scripts/workspace/workspace-switch.sh 5"
+        "on-click": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-switch.sh 5"
     },
 
     "custom/workspace-6": {
         "interval": "once",
         "signal": 8,
-        "exec": "/home/ryan/nixos/home/scripts/workspace/workspace-button-status.sh 6",
+        "exec": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-button-status.sh 6",
         "return-type": "json",
         "format": "{text}",
         "tooltip": false,
-        "on-click": "/home/ryan/nixos/home/scripts/workspace/workspace-switch.sh 6"
+        "on-click": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-switch.sh 6"
     },
 
     "custom/compress-workspaces": {
         "tooltip": true,
         "tooltip-format": "Compress occupied workspaces (1..N)",
         "format": "󰡍",
-        "on-click": "/home/ryan/nixos/home/scripts/workspace/workspace-compress.sh"
+        "on-click": "/home/ryan/nixos/home/laptop/scripts/workspace/workspace-compress.sh"
     },
 
     // ============ LEFT: MEDIA & AUDIO ISLAND (accent: mauve) ============
@@ -172,17 +172,17 @@
     "custom/dns-menu": {
         "interval": 10,
         "signal": 11,
-        "exec": "bash /home/ryan/nixos/home/scripts/dns/dns-status.sh",
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click-right": "bash /home/ryan/nixos/home/scripts/dns/dns-toggle.sh",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-toggle.sh",
         "menu": "on-click",
-        "menu-file": "/home/ryan/nixos/home/desktop/waybar/menus/dns-menu.xml",
+        "menu-file": "/home/ryan/nixos/home/laptop/desktop/waybar/menus/dns-menu.xml",
         "menu-actions": {
-            "off": "bash /home/ryan/nixos/home/scripts/dns/dns-off.sh",
-            "direct": "bash /home/ryan/nixos/home/scripts/dns/dns-direct.sh",
-            "warp": "bash /home/ryan/nixos/home/scripts/dns/dns-warp.sh",
-            "tor": "bash /home/ryan/nixos/home/scripts/dns/dns-tor.sh"
+            "off": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-off.sh",
+            "direct": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-direct.sh",
+            "warp": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-warp.sh",
+            "tor": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-tor.sh"
         }
     },
 
@@ -273,43 +273,43 @@
 
     "custom/cpu": {
         "interval": 5,
-        "exec": "bash /home/ryan/nixos/home/scripts/stats/cpu-status.sh",
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/stats/cpu-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh",
+        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/laptop/scripts/stats/stats-tui.sh",
         "on-click-right": "kitty --class btop btop"
     },
 
     "custom/memory": {
         "interval": 10,
-        "exec": "bash /home/ryan/nixos/home/scripts/stats/memory-status.sh",
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/stats/memory-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh",
+        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/laptop/scripts/stats/stats-tui.sh",
         "on-click-right": "kitty --class btop btop"
     },
 
     "custom/temperature": {
         "interval": 8,
-        "exec": "bash /home/ryan/nixos/home/scripts/stats/temperature-status.sh",
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/stats/temperature-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/scripts/stats/stats-tui.sh"
+        "on-click": "kitty --class stats-tui bash /home/ryan/nixos/home/laptop/scripts/stats/stats-tui.sh"
     },
 
     "custom/fan-menu": {
         "interval": 10,
         "signal": 10,
-        "exec": "bash /home/ryan/nixos/home/scripts/fan/fan-status.sh",
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/fan/fan-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click-right": "bash /home/ryan/nixos/home/scripts/fan/fan-toggle.sh",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/fan/fan-toggle.sh",
         "menu": "on-click",
-        "menu-file": "/home/ryan/nixos/home/desktop/waybar/menus/fan-menu.xml",
+        "menu-file": "/home/ryan/nixos/home/laptop/desktop/waybar/menus/fan-menu.xml",
         "menu-actions": {
-            "quiet": "/home/ryan/nixos/home/scripts/fan/fan-quiet.sh",
-            "auto": "/home/ryan/nixos/home/scripts/fan/fan-auto.sh",
-            "max": "/home/ryan/nixos/home/scripts/fan/fan-max.sh"
+            "quiet": "/home/ryan/nixos/home/laptop/scripts/fan/fan-quiet.sh",
+            "auto": "/home/ryan/nixos/home/laptop/scripts/fan/fan-auto.sh",
+            "max": "/home/ryan/nixos/home/laptop/scripts/fan/fan-max.sh"
         }
     },
 
@@ -326,16 +326,16 @@
     "custom/power-menu": {
         "interval": "once",
         "signal": 9,
-        "exec": "bash /home/ryan/nixos/home/scripts/power/power-status.sh",
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/power/power-status.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click-right": "bash /home/ryan/nixos/home/scripts/power/power-toggle.sh",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/power/power-toggle.sh",
         "menu": "on-click",
-        "menu-file": "/home/ryan/nixos/home/desktop/waybar/menus/power-menu.xml",
+        "menu-file": "/home/ryan/nixos/home/laptop/desktop/waybar/menus/power-menu.xml",
         "menu-actions": {
-            "performance": "/home/ryan/nixos/home/scripts/power/power-performance.sh",
-            "balanced": "/home/ryan/nixos/home/scripts/power/power-balanced.sh",
-            "saver": "/home/ryan/nixos/home/scripts/power/power-saver.sh"
+            "performance": "/home/ryan/nixos/home/laptop/scripts/power/power-performance.sh",
+            "balanced": "/home/ryan/nixos/home/laptop/scripts/power/power-balanced.sh",
+            "saver": "/home/ryan/nixos/home/laptop/scripts/power/power-saver.sh"
         }
     },
 
@@ -343,11 +343,11 @@
     "custom/battery-changes": {
         "interval": 15,
         "signal": 9,
-        "exec": "bash /home/ryan/nixos/home/scripts/power/battery-changes.sh",
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/power/battery-changes.sh",
         "return-type": "json",
         "format": "{text}",
-        "on-click": "kitty --class battery-changes bash /home/ryan/nixos/home/scripts/power/battery-changes.sh --interactive",
-        "on-click-right": "bash /home/ryan/nixos/home/scripts/power/power-toggle.sh"
+        "on-click": "kitty --class battery-changes bash /home/ryan/nixos/home/laptop/scripts/power/battery-changes.sh --interactive",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/power/power-toggle.sh"
     },
 
     "battery": {
@@ -377,8 +377,8 @@
             "󰂂",
             "󰁹"
         ],
-        "on-click": "kitty --class battery-changes bash /home/ryan/nixos/home/scripts/power/battery-changes.sh --interactive",
-        "on-click-right": "bash /home/ryan/nixos/home/scripts/power/power-toggle.sh",
+        "on-click": "kitty --class battery-changes bash /home/ryan/nixos/home/laptop/scripts/power/battery-changes.sh --interactive",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/power/power-toggle.sh",
         "tooltip-format": "Battery: {capacity}% ({time})\nPower draw: {power:.1f}W\nCycles: {cycles} · Health: {health}%\n(Left-click: Power Optimizations TUI)"
     }
 }

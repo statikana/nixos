@@ -22,16 +22,9 @@ let
         ''
     );
 
-    # Work around patchelf 0.19.2 overlapping LOAD segments on non-PIE nvidia-smi
-    # (which leaves .dynamic mapped read-only and segfaults in ld-linux-x86-64.so.2).
-    nvidia-smi-fixed = pkgs.lib.hiPrio (
-        pkgs.writeShellScriptBin "nvidia-smi" ''
-            exec ${pkgs.stdenv.cc.libc}/lib/ld-linux-x86-64.so.2 \
-                --argv0 "$0" \
-                --library-path "${config.hardware.nvidia.package.out}/lib:${pkgs.stdenv.cc.libc}/lib" \
-                "${config.hardware.nvidia.package.bin}/origBin/nvidia-smi" "$@"
-        ''
-    );
+    # Driver pin and nvidia-smi workaround, shared with the rig.
+    nv = import ../../../lib/nvidia.nix { inherit pkgs config; };
+    nvidia-smi-fixed = nv.smiFixed;
 in
 {
     # Enable OpenGL + Intel Iris Xe VA-API / QuickSync hardware video decoding
@@ -93,7 +86,7 @@ in
             finegrained = true;
             # Let the kernel drive NVIDIA suspend/resume (NVreg_UseKernelSuspendNotifiers)
             # instead of nvidia-suspend/resume.service, whose chvt to tty63 and back is
-            # what wedged Hyprland when suspending with hyprlock up (see home/desktop/lock.nix).
+            # what wedged Hyprland when suspending with hyprlock up (see home/laptop/desktop/lock.nix).
             # Needs driver 595+ and the open kernel modules.
             kernelSuspendNotifier = true;
         };
@@ -112,15 +105,7 @@ in
         # for a laptop dGPU you want fully powered off when idle on battery
         nvidiaPersistenced = false;
         modesetting.enable = true;
-        # Optionally, you may need to select the appropriate driver version for your specific GPU.
-        # package = config.boot.kernelPackages.nvidiaPackages.stable; # old stable package
-        package = config.boot.kernelPackages.nvidiaPackages.mkDriver {
-            version = "610.57.04";
-            sha256_64bit = "sha256-suk1xmuDuwDAyFe8jg7g/VLekoa0DJzB7sKafOfrEW0=";
-            openSha256 = "sha256-rQHOOOY4KL92Ww3KDwh+j4eGU7oNAH8LutZC5wmFnPo=";
-            settingsSha256 = "sha256-ZEMo8I8Zc2Tq6RVDNYpAH+f094dUaZiBqO+5f6lIjRI=";
-            persistencedSha256 = "sha256-aXmD2VY1RLlgAnlHhOUMWzvMyhI6JTClcFLm4imF/mA=";
-        };
+        package = nv.driver; # pinned in lib/nvidia.nix
 
         prime = {
             # lspci -k | grep "Class 0300"

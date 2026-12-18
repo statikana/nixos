@@ -9,7 +9,7 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; 
     HYPRLAND_INSTANCE_SIGNATURE=$(ls -1 "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n 1)
 fi
 
-SCRIPTS_DIR="/home/ryan/nixos/home/scripts"
+SCRIPTS_DIR="/home/ryan/nixos/home/laptop/scripts"
 
 collect_state() {
     ac=$(cat /sys/class/power_supply/AC/online 2>/dev/null || echo 1)

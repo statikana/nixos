@@ -18,8 +18,8 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; 
 fi
 
 CFG_DIR="$HOME/.config/waybar"
-BASE_DIR="/home/ryan/nixos/home/desktop/waybar"
-FLYOUT_CTL="/home/ryan/nixos/home/scripts/flyout/flyout-ctl.sh"
+BASE_DIR="/home/ryan/nixos/home/laptop/desktop/waybar"
+FLYOUT_CTL="/home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh"
 
 current_target=$(readlink "$CFG_DIR/config.jsonc" 2>/dev/null || echo "")
 if [[ "$current_target" == *"/minimal/"* ]]; then

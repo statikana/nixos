@@ -5,7 +5,7 @@
 # running in every mode stops the ThinkPad EC's 120s fan watchdog from resetting
 # manual overrides, while `quiet` still keeps an emergency ceiling.
 #
-# home/scripts/fan/fan-status.sh parses `levels = [ ... ]` below as a fallback
+# home/laptop/scripts/fan/fan-status.sh parses `levels = [ ... ]` below as a fallback
 # before the first rebuild, so keep it a literal list.
 {
     config,

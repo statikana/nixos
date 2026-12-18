@@ -1,6 +1,6 @@
 # Intel undervolt / RAPL power limits, plus runtime-switchable profiles that the
 # Waybar power menu triggers via `sudo systemctl start undervolt-<mode>.service`
-# (home/scripts/power/power-*.sh).
+# (home/laptop/scripts/power/power-*.sh).
 { pkgs, lib, ... }:
 let
     sudo = import ../../../lib/sudo.nix;

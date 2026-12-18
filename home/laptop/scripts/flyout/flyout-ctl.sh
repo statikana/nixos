@@ -15,7 +15,7 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; 
     export HYPRLAND_INSTANCE_SIGNATURE="$(ls -1 "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n 1)"
 fi
 
-FLYOUT_PY="/home/ryan/nixos/home/scripts/flyout/waybar-flyout.py"
+FLYOUT_PY="/home/ryan/nixos/home/laptop/scripts/flyout/waybar-flyout.py"
 SOCK_PATH="$XDG_RUNTIME_DIR/waybar-flyout.sock"
 STAMP_FILE="$XDG_RUNTIME_DIR/waybar-flyout.stamp"
 ENV_CACHE="$XDG_RUNTIME_DIR/waybar-flyout-env.sh"

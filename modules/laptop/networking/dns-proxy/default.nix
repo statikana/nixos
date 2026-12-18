@@ -1,5 +1,5 @@
 # Switchable DNS / routing modes, driven by the Waybar DNS menu
-# (home/scripts/dns/dns-*.sh -> `sudo systemctl start dns-proxy-<mode>.service`):
+# (home/laptop/scripts/dns/dns-*.sh -> `sudo systemctl start dns-proxy-<mode>.service`):
 #
 #   off     NetworkManager DHCP DNS, direct routing
 #   direct  dnscrypt-proxy (Cloudflare DoH) on 127.0.0.1

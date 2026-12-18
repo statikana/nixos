@@ -32,14 +32,14 @@ apply_if_changed() {
             edp_cmd=""
         fi
         hyprctl --batch "${edp_cmd}keyword decoration:blur:enabled true ; keyword decoration:shadow:enabled true ; keyword animations:enabled true" >/dev/null 2>&1
-        /home/ryan/nixos/home/scripts/power/power-balanced.sh >/dev/null 2>&1
+        /home/ryan/nixos/home/laptop/scripts/power/power-balanced.sh >/dev/null 2>&1
     else
         edp_cmd="keyword monitor eDP-1,2560x1600@60.01,auto,1.25 ; "
         if [ "$disp_mode" = "external" ] && hyprctl monitors -j 2>/dev/null | jq -e '[.[] | select((.name | startswith("eDP") | not) and (.disabled == false))] | length > 0' >/dev/null 2>&1; then
             edp_cmd=""
         fi
         hyprctl --batch "${edp_cmd}keyword decoration:blur:enabled false ; keyword decoration:shadow:enabled false ; keyword animations:enabled false" >/dev/null 2>&1
-        /home/ryan/nixos/home/scripts/power/power-saver.sh >/dev/null 2>&1
+        /home/ryan/nixos/home/laptop/scripts/power/power-saver.sh >/dev/null 2>&1
     fi
 }
 

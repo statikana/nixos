@@ -1,6 +1,6 @@
 # peckhamr.com rig runner (~/statikana/rig-runner): claims signed TeX-to-PDF jobs from
 # peckhamr.com and compiles each one in a bubblewrap sandbox (no network, only its own folder).
-# Secrets come from sops (modules/core/sops.nix): /run/secrets/rig-runner-{token,secret}.
+# Secrets come from sops (modules/common/core/sops.nix): /run/secrets/rig-runner-{token,secret}.
 # Logs: journalctl --user -u rig-runner. Self-test: rig-runner check (needs the same env).
 { inputs, pkgs, ... }:
 let

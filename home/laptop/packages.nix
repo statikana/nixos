@@ -1,5 +1,5 @@
 # Desktop-session tools for the Hyprland session. System-wide CLI/apps are in
-# modules/software/packages.nix.
+# modules/laptop/software/packages.nix.
 { pkgs, inputs, ... }:
 {
     home.packages = with pkgs; [
@@ -23,7 +23,7 @@
         cliphist
         peazip
         wiremix # TUI pipewire mixer, replaces pavucontrol on waybar left-click
-        bibata-cursors # cursor theme (configured in home/desktop/hyprland)
+        bibata-cursors # cursor theme (configured in home/laptop/desktop/hyprland)
         adwaita-icon-theme # Standard GTK icon/cursor fallback
     ];
 }
