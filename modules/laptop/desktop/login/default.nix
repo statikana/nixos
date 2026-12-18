@@ -1,7 +1,7 @@
 # Login screen (SDDM) + PAM keyring unlock for SDDM and Hyprlock.
 { pkgs, ... }:
 let
-    lockscreen = import ../../../lib/lockscreen-theme.nix { inherit pkgs; };
+    lockscreen = import ../../../../lib/lockscreen-theme.nix { inherit pkgs; };
     sddmTheme = import ./sddm-theme.nix { inherit pkgs lockscreen; };
 in
 {

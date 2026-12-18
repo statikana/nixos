@@ -2,7 +2,7 @@
 # and Hypridle (dim -> lock -> backlight off, plus sleep/resume handling).
 { pkgs, ... }:
 let
-    lockscreen = import ../../lib/lockscreen-theme.nix { inherit pkgs; };
+    lockscreen = import ../../../lib/lockscreen-theme.nix { inherit pkgs; };
     brightnessctl = "${pkgs.brightnessctl}/bin/brightnessctl -d intel_backlight";
     restoreBacklightScript = pkgs.writeShellScript "hypridle-restore-backlight" ''
         cur="$(${brightnessctl} g 2>/dev/null || echo 0)"

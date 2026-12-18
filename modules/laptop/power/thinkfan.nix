@@ -14,7 +14,7 @@
     ...
 }:
 let
-    sudo = import ../../lib/sudo.nix;
+    sudo = import ../../../lib/sudo.nix;
 
     # [fan level, step-down temperature, step-up temperature] list -> thinkfan YAML
     mkThinkfanYaml =

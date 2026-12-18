@@ -3,7 +3,7 @@
 {
     nixpkgs.overlays = [
         # Custom packages from ../../pkgs (things not in nixpkgs).
-        (final: prev: import ../../pkgs { inherit (final) callPackage; })
+        (final: prev: import ../../../pkgs { inherit (final) callPackage; })
 
         # Fixes / version bumps for packages that are in nixpkgs.
         (final: prev: {

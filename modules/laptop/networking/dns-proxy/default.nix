@@ -7,7 +7,7 @@
 #   tor     Tor transparent TCP proxy + DoH over Tor + .onion DNSPort
 { pkgs, lib, ... }:
 let
-    sudo = import ../../../lib/sudo.nix;
+    sudo = import ../../../../lib/sudo.nix;
     inherit (import ./scripts.nix { inherit pkgs; })
         dnscryptDirectConf
         dnscryptTorConf

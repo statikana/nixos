@@ -3,7 +3,7 @@
 # (home/scripts/power/power-*.sh).
 { pkgs, lib, ... }:
 let
-    sudo = import ../../lib/sudo.nix;
+    sudo = import ../../../lib/sudo.nix;
 
     # PL1 (sustained) / PL2 (boost) + PROCHOT + turbo per profile.
     # Note: undervolt's `--turbo 0` means turbo ENABLED.

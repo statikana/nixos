@@ -2,7 +2,7 @@
 # home/scripts/power/charge-cap.sh). TLP sets the 75-85% default at boot.
 { pkgs, ... }:
 let
-    sudo = import ../../lib/sudo.nix;
+    sudo = import ../../../lib/sudo.nix;
 in
 {
     systemd.services = {
