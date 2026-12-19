@@ -23,6 +23,11 @@ in
         };
     };
 
+    # The Ryzen's built-in GPU stays off. With it loaded, KWin renders the desktop on it and
+    # only scans out on the 4090: Sunshine then captures a buffer the 4090 can't read
+    # (black stream) and games take a slower path. Nothing on the rig needs it.
+    boot.blacklistedKernelModules = [ "amdgpu" ];
+
     users.users.gamer = {
         isNormalUser = true;
         description = "Game streaming session";
