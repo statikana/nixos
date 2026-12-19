@@ -106,7 +106,7 @@ The last 50 GiB of the free block stays unallocated (`KEEP_FREE_GIB` in `install
 
 Sunshine on the rig, Moonlight on the laptop (`moonlight-qt`) and phone, over Tailscale only
 (`modules/rig/gaming.nix`). The rig has no monitor: DP-1 on the 4090 is forced on with a
-virtual 2560x1600 at 120 Hz screen. A separate `gamer` user (no password) is logged into
+virtual screen that copies the laptop panel (2560x1600 at 60 or 165 Hz; each stream picks the mode closest to what Moonlight asks for). A separate `gamer` user (no password) is logged into
 KDE Plasma automatically; Steam and the games run as that user.
 
 Pair a new device once:

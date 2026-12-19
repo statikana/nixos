@@ -1,7 +1,8 @@
 # Game streaming: Sunshine on the rig, Moonlight on the laptop and phone, over Tailscale.
 #
-# The rig has no monitor, so the 4090 gets a virtual one: DP-1 is forced on with a
-# made-up EDID that offers 2560x1600 at 120 Hz (the laptop's screen). A separate
+# The rig has no monitor, so the 4090 gets a virtual one: DP-1 is forced on with a copy
+# of the laptop panel's EDID (2560x1600 at 60 and 165 Hz). Each stream switches it to the
+# client's size and frame rate when the EDID has that mode. A separate
 # `gamer` user is logged into KDE Plasma automatically; Sunshine runs in that session
 # and Steam games run as that user, away from ryan's files and the services.
 #
@@ -11,14 +12,41 @@
 let
     virtualOutput = "DP-1"; # an empty DisplayPort on the 4090 (card1)
     steam = config.programs.steam.package;
+
+    # The laptop panel's EDID (CSO 5643, from /sys/class/drm/card1-eDP-1/edid). Its 165 Hz
+    # mode needs a 777 MHz pixel clock, over the 655 MHz a plain EDID timing can hold, so
+    # it lives in a DisplayID block; a generated modeline can't express it.
+    virtualEdid = pkgs.runCommand "rig-virtual-edid" { } ''
+        install -Dm444 ${./laptop-panel.edid} $out/lib/firmware/edid/laptop-panel.bin
+    '';
+
+    # Before each stream: switch the virtual screen to the mode closest to what the client
+    # asked for. Same size if the screen has it (else any), then the lowest refresh rate at
+    # or above the client's, else the highest. A 120 fps client gets 165 Hz, a 60 fps phone
+    # gets 60 Hz. kscreen-doctor accepts unknown modes silently, so pick from its list.
+    displayMode = pkgs.writeShellScript "sunshine-display-mode" ''
+        kd=${pkgs.kdePackages.libkscreen}/bin/kscreen-doctor
+        id=$($kd -j | ${pkgs.jq}/bin/jq -r \
+            --arg o ${virtualOutput} \
+            --argjson w "''${SUNSHINE_CLIENT_WIDTH:-0}" \
+            --argjson h "''${SUNSHINE_CLIENT_HEIGHT:-0}" \
+            --argjson f "''${SUNSHINE_CLIENT_FPS:-0}" '
+            .outputs[] | select(.name == $o) | .modes as $all
+            | [$all[] | select(.size.width == $w and .size.height == $h)]
+            | (if length > 0 then . else $all end)
+            | (map(select(.refreshRate >= $f - 0.5)) | sort_by(.refreshRate) | first)
+              // (sort_by(.refreshRate) | last)
+            | .id')
+        [ -n "$id" ] && [ "$id" != null ] && $kd "output.${virtualOutput}.mode.$id"
+        exit 0 # never block the stream over this
+    '';
 in
 {
-    # Virtual display. `cvt -r 2560 1600 120`. The driver reads the EDID once at boot,
-    # so changing the mode needs a reboot.
+    # Virtual display. The driver reads the EDID once at boot, so a change needs a reboot.
     hardware.display = {
-        edid.modelines."rig1600p120" = "552.75  2560 2608 2640 2720  1600 1603 1609 1694 +hsync -vsync";
+        edid.packages = [ virtualEdid ];
         outputs.${virtualOutput} = {
-            edid = "rig1600p120.bin";
+            edid = "laptop-panel.bin";
             mode = "e"; # force it on although nothing is plugged in
         };
     };
@@ -90,6 +118,12 @@ in
             adapter_name = "/dev/dri/by-path/pci-0000:01:00.0-render"; # the 4090, not the iGPU
             # The settings page only trusts localhost; allow its Tailscale address too.
             csrf_allowed_origins = "https://100.101.139.22:47990";
+            global_prep_cmd = builtins.toJSON [
+                {
+                    do = "${displayMode}";
+                    undo = "";
+                }
+            ];
         };
         applications.apps = [
             {
