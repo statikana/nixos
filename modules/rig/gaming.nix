@@ -16,8 +16,7 @@ in
     # Virtual display. `cvt -r 2560 1600 120`. The driver reads the EDID once at boot,
     # so changing the mode needs a reboot.
     hardware.display = {
-        edid.modelines."rig1600p120" =
-            "552.75  2560 2608 2640 2720  1600 1603 1609 1694 +hsync -vsync";
+        edid.modelines."rig1600p120" = "552.75  2560 2608 2640 2720  1600 1603 1609 1694 +hsync -vsync";
         outputs.${virtualOutput} = {
             edid = "rig1600p120.bin";
             mode = "e"; # force it on although nothing is plugged in
