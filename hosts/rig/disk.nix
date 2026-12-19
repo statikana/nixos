@@ -79,4 +79,8 @@ in
             };
         };
     };
+
+    # NixOS creates users' home folders before systemd mounts the other filesystems, so
+    # without this a new user's home lands on @root and the @home mount hides it.
+    fileSystems."/home".neededForBoot = true;
 }

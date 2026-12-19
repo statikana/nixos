@@ -13,6 +13,8 @@ let
 in
 {
     environment.systemPackages = with pkgs; [
+        # Game streaming client for the rig (Sunshine, over Tailscale)
+        moonlight-qt
         # Editors
         kdePackages.kate
         # VS Code's bundled Electron picks Wayland on its own. With NIXOS_OZONE_WL set, the

@@ -13,7 +13,7 @@ Windows 11. The plan behind it is in Cosmo Drive, Homelab folder (`homelab-maste
 | `hardware-configuration.nix` | hand-written; check against the real one on install day |
 | `ssh_host_ed25519_key.pub` | the rig's host key, generated ahead of time |
 | `install.sh` | installs from the laptop over SSH to the installer USB |
-| `../../modules/rig/` | boot, NVIDIA, networking, SSH, Tailscale, users, storage, server |
+| `../../modules/rig/` | boot, NVIDIA, networking, SSH, Tailscale, users, storage, server, gaming (Sunshine) |
 | `../../secrets/rig.yaml` | rig secrets (ryan + rig can read) |
 | `../../secrets/rig-install.yaml` | the host's private key and ryan's first password (ryan only) |
 
@@ -101,6 +101,27 @@ The last 50 GiB of the free block stays unallocated (`KEEP_FREE_GIB` in `install
     and `ssh rig` still works. Plug it back in.
 21. Check the watchdog and quota: `systemctl show -p RuntimeWatchdogUSec`,
     `sudo btrfs qgroup show -re /`.
+
+## Game streaming
+
+Sunshine on the rig, Moonlight on the laptop (`moonlight-qt`) and phone, over Tailscale only
+(`modules/rig/gaming.nix`). The rig has no monitor: DP-1 on the 4090 is forced on with a
+virtual 2560x1600 at 120 Hz screen. A separate `gamer` user (no password) is logged into
+KDE Plasma automatically; Steam and the games run as that user.
+
+Pair a new device once:
+
+1. Open Sunshine's settings page over Tailscale: https://100.101.139.22:47990 (self-signed
+   certificate; the home network can't reach it). The first visit asks you to create the
+   Sunshine login.
+2. In Moonlight, add the host by the rig's Tailscale address (`100.101.139.22`). It shows
+   a PIN; enter it on the settings page's PIN tab.
+3. Pick "Desktop" or "Steam Big Picture". Log into Steam once in the desktop.
+
+If the stream is black or Sunshine finds no display, check `ssh rig cat
+/sys/class/drm/card1-DP-1/status` says `connected`. If NVIDIA ignored the virtual EDID,
+the fallback is an HDMI dummy plug in HDMI-A-1. Sunshine's log:
+`sudo machinectl shell gamer@ /run/current-system/sw/bin/journalctl --user -u sunshine`.
 
 ## Day to day
 
