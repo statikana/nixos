@@ -83,6 +83,8 @@ in
             capture = "kms";
             encoder = "nvenc";
             adapter_name = "/dev/dri/by-path/pci-0000:01:00.0-render"; # the 4090, not the iGPU
+            # The settings page only trusts localhost; allow its Tailscale address too.
+            csrf_allowed_origins = "https://100.101.139.22:47990";
         };
         applications.apps = [
             {
