@@ -24,8 +24,9 @@ in
     boot.supportedFilesystems.zfs = lib.mkForce false; # ZFS often lags the newest kernel
     hardware.enableRedistributableFirmware = true;
 
+    # NetworkManager drives Wi-Fi through wpa_supplicant (its module turns on
+    # networking.wireless in D-Bus mode). Don't force networking.wireless off.
     networking.networkmanager.enable = true;
-    networking.wireless.enable = lib.mkForce false; # NetworkManager runs Wi-Fi instead
 
     services.avahi = {
         enable = true;
