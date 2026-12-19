@@ -10,8 +10,9 @@
 #   3. checks root SSH (the custom installer already has the laptop's key; on a stock
 #      installer it adds the key through the nixos user, asking its password once)
 #   4. adds two partitions (rig-esp, rig-nixos) inside the largest free block of the
-#      NVMe, after showing the table and asking for "yes". Existing partitions
-#      (Windows, games, Windows' ESP) are never changed. Skipped if both labels exist.
+#      NVMe, leaving KEEP_FREE_GIB (50) unallocated at its end, after showing the table
+#      and asking for "yes" (PARTITION_YES=1 answers it). Existing partitions (Windows,
+#      games, Windows' ESP) are never changed. Skipped if both labels exist.
 #   5. formats and mounts them with disko (format only touches empty partitions)
 #   6. puts the pre-generated SSH host key in place, so sops-nix can decrypt on first boot
 #   7. copies the system straight into /mnt and runs nixos-install
@@ -21,6 +22,7 @@ IP=${1:-rig-installer.local}
 cd "$(dirname "$0")/../.."
 BUILD=.#nixosConfigurations.rig.config.system.build
 MIN_FREE_GIB=500
+KEEP_FREE_GIB=${KEEP_FREE_GIB:-50} # left unallocated at the end of the free block
 
 SSH_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
 export NIX_SSHOPTS="${SSH_OPTS[*]}"
@@ -75,14 +77,20 @@ else
     echo
     echo "Largest free block on $DISK: ${free_gib} GiB (sectors $first to $last)"
     ((free_gib >= MIN_FREE_GIB)) || die "need at least ${MIN_FREE_GIB} GiB free; is the unallocated space still there?"
-    echo "Plan: add rig-esp (1 GiB, EFI) and rig-nixos (the rest, ~$((free_gib - 1)) GiB) in that block."
+    echo "Plan: add rig-esp (1 GiB, EFI) and rig-nixos (~$((free_gib - 1 - KEEP_FREE_GIB)) GiB) in that block,"
+    echo "leaving ${KEEP_FREE_GIB} GiB unallocated at its end."
     echo "Nothing else on the disk changes."
-    read -r -p "Type yes to write the two new partitions: " answer
-    [[ "$answer" == "yes" ]] || die "stopped, nothing written"
+    if [[ "${PARTITION_YES:-}" == 1 ]]; then
+        echo "PARTITION_YES=1, going ahead"
+    else
+        read -r -p "Type yes to write the two new partitions: " answer
+        [[ "$answer" == "yes" ]] || die "stopped, nothing written"
+    fi
 
-    # partnum 0 = next free number; start/end 0 = the largest free block
+    # partnum 0 = next free number; start 0 = start of the largest free block;
+    # end -NG = N GiB before that block's end
     r "sgdisk -n 0:0:+1G -t 0:ef00 -c 0:rig-esp $DISK"
-    r "sgdisk -n 0:0:0 -t 0:8300 -c 0:rig-nixos $DISK"
+    r "sgdisk -n 0:0:-${KEEP_FREE_GIB}G -t 0:8300 -c 0:rig-nixos $DISK"
     r "partprobe $DISK; udevadm settle"
     r 'test -e /dev/disk/by-partlabel/rig-esp && test -e /dev/disk/by-partlabel/rig-nixos' ||
         die "partitions written but their labels didn't show up; reboot the installer and rerun"
@@ -90,7 +98,7 @@ else
 fi
 
 step "5/7 Formatting and mounting (disko)"
-nix copy --to "ssh-ng://root@$IP" "$DISKO"
+nix copy --no-check-sigs --to "ssh-ng://root@$IP" "$DISKO"
 r "$DISKO/bin/disko-format-mount"
 r 'findmnt -R /mnt -o TARGET,SOURCE,FSTYPE'
 
@@ -101,7 +109,7 @@ r 'install -D -m644 /dev/stdin /mnt/etc/ssh/ssh_host_ed25519_key.pub' <hosts/rig
 echo "ok"
 
 step "7/7 Copying the system to the rig's disk and installing"
-nix copy --to "ssh://root@$IP?remote-store=local%3Froot=%2Fmnt" "$SYSTEM"
+nix copy --no-check-sigs --to "ssh://root@$IP?remote-store=local%3Froot=%2Fmnt" "$SYSTEM"
 r "nixos-install --no-root-passwd --no-channel-copy --system $SYSTEM"
 
 step "Done"

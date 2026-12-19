@@ -18,11 +18,12 @@ Windows 11. The plan behind it is in Cosmo Drive, Homelab folder (`homelab-maste
 | `../../secrets/rig-install.yaml` | the host's private key and ryan's first password (ryan only) |
 
 Disk, inside the ~700 GB of free space. Windows, the games volume and Windows' ESP stay as they are.
+The last 50 GiB of the free block stays unallocated (`KEEP_FREE_GIB` in `install.sh`).
 
 | Partition | Size | Holds |
 | --- | --- | --- |
 | `rig-esp` | 1 GiB | vfat `/boot`: systemd-boot and NixOS kernels |
-| `rig-nixos` | rest | btrfs, zstd: `@root /`, `@nix`, `@home`, `@var-lib`, `@log`, `@srv-ml` (capped at 400 GiB), `@snapshots` |
+| `rig-nixos` | rest minus 50 GiB | btrfs, zstd: `@root /`, `@nix`, `@home`, `@var-lib`, `@log`, `@srv-ml` (capped at 400 GiB), `@snapshots` |
 
 ## Install day
 
