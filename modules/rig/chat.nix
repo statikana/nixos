@@ -5,10 +5,11 @@
 # password. Web search goes through a private SearXNG on the rig. The vault (classes,
 # backpack, career) is a knowledge base, `#vault` in a chat, kept in sync by the laptop
 # (Documents/auto/common/vault_kb.py).
-{ config, ... }:
+{ config, pkgs, ... }:
 let
     webuiPort = 8080;
     searxPort = 8888;
+    coursesPort = 8766;
     laptopIp = "100.125.70.51"; # ryan-nixos on the tailnet (fixed for the life of the node)
 in
 {
@@ -53,14 +54,17 @@ in
             ENABLE_AUTOMATIONS = "False";
             ENABLE_USER_STATUS = "False";
 
-            # Every model gets web search (on by default; the model decides when to search) and
-            # the vault tools: search, read and edit the real vault on the laptop
-            # (home/laptop/vault_mcp.py). When the laptop is asleep a chat just says it couldn't
-            # reach them.
+            # Every model gets web search (on by default; the model decides when to search), the
+            # vault tools (search, read and edit the real vault on the laptop,
+            # home/laptop/vault_mcp.py; when the laptop is asleep a chat just says it couldn't
+            # reach them) and the course planner tools (courses_mcp.py below).
             DEFAULT_MODEL_METADATA = builtins.toJSON {
                 capabilities.web_search = true;
                 defaultFeatureIds = [ "web_search" ];
-                toolIds = [ "server:mcp:vault" ];
+                toolIds = [
+                    "server:mcp:vault"
+                    "server:mcp:courses"
+                ];
             };
             TOOL_SERVER_CONNECTIONS = builtins.toJSON [
                 {
@@ -75,6 +79,18 @@ in
                         description = "Search, read and edit the Obsidian vault";
                     };
                 }
+                {
+                    type = "mcp";
+                    url = "http://127.0.0.1:${toString coursesPort}/mcp";
+                    auth_type = "none";
+                    key = "";
+                    config.enable = true;
+                    info = {
+                        id = "courses";
+                        name = "Course planner";
+                        description = "UMich catalog, prerequisites and plan checks (peckhamr.com/courses)";
+                    };
+                }
             ];
 
             ENABLE_VERSION_UPDATE_CHECK = "False";
@@ -82,6 +98,27 @@ in
             ANONYMIZED_TELEMETRY = "False";
             DO_NOT_TRACK = "True";
             SCARF_NO_ANALYTICS = "True";
+        };
+    };
+
+    # The course planner's public API (peckhamr.com/courses) as tools for the chat models.
+    systemd.services.courses-mcp = {
+        description = "Course planner tools for the chat models (MCP)";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+        before = [ "open-webui.service" ];
+        environment.COURSES_MCP_PORT = toString coursesPort;
+        serviceConfig = {
+            ExecStart = "${
+                pkgs.python3.withPackages (ps: [
+                    ps.mcp
+                    ps.uvicorn
+                ])
+            }/bin/python ${./courses_mcp.py}";
+            DynamicUser = true;
+            Restart = "always";
+            RestartSec = 5;
         };
     };
 
