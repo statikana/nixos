@@ -15,7 +15,7 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -d "$XDG_RUNTIME_DIR/hypr" ]; 
 fi
 
 PYTHON="/home/ryan/Documents/auto/lecture/.venv/bin/python"
-BRIDGE="/home/ryan/Documents/auto/icloud-notes/cosmo_bridge.py"
+BRIDGE="/home/ryan/Documents/auto/bridge/cosmo_bridge.py"
 
 notify() {
     local color="$1"
@@ -38,7 +38,7 @@ case "$ACTION" in
         fi
         "$PYTHON" -c '
 import sys
-sys.path.insert(0, "/home/ryan/Documents/auto/icloud-notes")
+sys.path.insert(0, "/home/ryan/Documents/auto/bridge")
 from cosmo_bridge import push_clipboard_to_cosmo
 res = push_clipboard_to_cosmo(sys.argv[1])
 if not res.get("ok"):
@@ -62,7 +62,7 @@ if not res.get("ok"):
         "$PYTHON" -c '
 import sys
 from pathlib import Path
-sys.path.insert(0, "/home/ryan/Documents/auto/icloud-notes")
+sys.path.insert(0, "/home/ryan/Documents/auto/bridge")
 from cosmo_bridge import push_file_to_cosmo
 res = push_file_to_cosmo(Path(sys.argv[1]), note_text="Screenshot from ryan-nixos")
 if not res.get("ok"):

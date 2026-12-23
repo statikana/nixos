@@ -9,7 +9,7 @@
             Service = {
                 Type = "simple";
                 WorkingDirectory = "/home/ryan/Documents/auto";
-                ExecStart = "/home/ryan/Documents/auto/lecture/.venv/bin/python /home/ryan/Documents/auto/icloud-notes/image_manager_gui.py --port 8766 --no-window";
+                ExecStart = "/home/ryan/Documents/auto/lecture/.venv/bin/python /home/ryan/Documents/auto/bridge/bridge_server.py --port 8766 --no-window";
                 Restart = "always";
                 RestartSec = 5;
             };
@@ -26,7 +26,7 @@
             Service = {
                 Type = "oneshot";
                 WorkingDirectory = "/home/ryan/obsidian/umich";
-                ExecStart = "/home/ryan/Documents/auto/lecture/.venv/bin/python /home/ryan/Documents/auto/icloud-notes/obsidian_git_sync.py timer";
+                ExecStart = "/home/ryan/Documents/auto/lecture/.venv/bin/python /home/ryan/Documents/auto/bridge/obsidian_git_sync.py timer";
             };
         };
     };
