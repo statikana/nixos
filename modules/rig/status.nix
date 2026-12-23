@@ -24,7 +24,7 @@ in
         environment = {
             RIG_STATUS_FILE = "/run/rig-status/status.json";
             RIG_STATUS_SERVICES = toString services;
-            RIG_STATUS_DISKS = "/ /var/lib/peckhamr";
+            RIG_STATUS_DISKS = "/"; # /var/lib/peckhamr is on the same disk
         };
         serviceConfig = {
             Type = "oneshot";
