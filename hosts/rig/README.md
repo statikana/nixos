@@ -10,7 +10,7 @@ Modules are in `modules/rig/`.
 
 | Service | Reach it at | Module | Logs |
 | --- | --- | --- | --- |
-| peckhamr.com | The public site, through a Cloudflare Tunnel | `website.nix` | `journalctl -u peckhamr` |
+| peckhamr.com | The public site, through a Cloudflare Tunnel. Its files are on the hard disk, its databases on the NVMe | `website.nix` | `journalctl -u peckhamr` |
 | rig-runner: sandboxed TeX builds for the site | Localhost only | `runner.nix` | `journalctl -u rig-runner` |
 | Ollama: `chat`, `coder`, `vault` models | `:11434` on the tailnet | `ml.nix` | `journalctl -u ollama` |
 | Open WebUI: chat, web search, `#vault` | https://rig.moose-hoki.ts.net (tailnet) | `chat.nix` | `journalctl -u open-webui` |

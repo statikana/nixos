@@ -24,7 +24,7 @@ in
         environment = {
             RIG_STATUS_FILE = "/run/rig-status/status.json";
             RIG_STATUS_SERVICES = toString services;
-            RIG_STATUS_DISKS = "/"; # /var/lib/peckhamr is on the same disk
+            RIG_STATUS_DISKS = "/ /var/lib/peckhamr/files"; # the NVMe, and the hard disk with Cosmo's files
         };
         serviceConfig = {
             Type = "oneshot";

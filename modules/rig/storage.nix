@@ -22,7 +22,10 @@
     services.btrfs.autoScrub = {
         enable = true;
         interval = "monthly";
-        fileSystems = [ "/" ];
+        fileSystems = [
+            "/"
+            "/var/lib/peckhamr/files" # the hard disk
+        ];
     };
     services.fstrim.enable = true;
     services.smartd.enable = true;

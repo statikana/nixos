@@ -7,9 +7,9 @@
 #   outbound only) -> peckhamr.service on 127.0.0.1:3000
 #
 # Data, all in /var/lib/peckhamr: db/{auth,drive,notes,magic}.sqlite (the former D1 databases;
-# migrations apply on start) and files/ (the former R2 bucket: Cosmo drive, note images,
-# uploads, and the nightly SQL dumps under _backups/; read one with the site's
-# scripts/fs-bucket-get.mjs). The laptop copies it all daily (home/laptop/peckhamr-backup.nix).
+# migrations apply on start), on the NVMe, and files/ (the former R2 bucket: Cosmo drive, note
+# images, uploads, and the nightly SQL dumps under _backups/; read one with the site's
+# scripts/fs-bucket-get.mjs), on the 4 TB hard disk (hosts/rig/disk.nix). The laptop copies it all daily (home/laptop/peckhamr-backup.nix).
 # The service only answers Cloudflare traffic that comes through the edge Worker.
 #
 # Deploy a new site version: push it, then `npm run deploy` in the site repo (it runs
@@ -59,6 +59,9 @@ in
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
+        # files/ is a separate disk. Without it the site must not run: every Cosmo file would
+        # look missing, and new ones would land on the wrong disk.
+        unitConfig.RequiresMountsFor = [ "/var/lib/peckhamr/files" ];
         environment = {
             PECKHAMR_DATA = "/var/lib/peckhamr";
             HOST = "127.0.0.1";

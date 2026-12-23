@@ -7,6 +7,14 @@
 #
 # disko formats a partition only if it has no filesystem yet, and destroy = false
 # keeps `disko --mode destroy` away from both. Windows' partitions aren't listed.
+#
+# The 4 TB hard disk (Seagate ST4000DM004) also holds two NTFS partitions from Windows,
+# `steam` and `code`. NixOS uses one it added in the free space after them:
+#
+#   rig-hdd    632 GiB  btrfs    one subvolume per use, mounted below
+#
+# It isn't in disko, so an install never touches it: what's on it survives a reinstall.
+# Created by hand on 2026-12-23 (sfdisk --append, mkfs.btrfs -L rig-hdd).
 { ... }:
 let
     opts = [
@@ -83,4 +91,17 @@ in
     # NixOS creates users' home folders before systemd mounts the other filesystems, so
     # without this a new user's home lands on @root and the @home mount hides it.
     fileSystems."/home".neededForBoot = true;
+
+    # peckhamr.com's file bucket: Cosmo Drive, note images, Studio files, nightly dumps. The
+    # databases stay on the NVMe (modules/rig/website.nix). nofail: the rig still boots without
+    # the disk, and the site stays stopped rather than start with an empty drive.
+    fileSystems."/var/lib/peckhamr/files" = {
+        device = "/dev/disk/by-partlabel/rig-hdd";
+        fsType = "btrfs";
+        options = opts ++ [
+            "subvol=@peckhamr-files"
+            "nofail"
+            "x-systemd.device-timeout=30s"
+        ];
+    };
 }
