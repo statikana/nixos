@@ -168,6 +168,7 @@ in
             done
             tailscale serve --bg --https=443 http://127.0.0.1:${toString webuiPort}
             tailscale serve --http=8081 off 2>/dev/null || true # removed 2026-12-23
+            tailscale serve --https=8443 off 2>/dev/null || true # peckhamr.com test copy, retired 2026-12-23
         '';
     };
 

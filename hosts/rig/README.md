@@ -13,7 +13,7 @@ Windows 11. The plan behind it is in Cosmo Drive, Homelab folder (`homelab-maste
 | `hardware-configuration.nix` | hand-written; check against the real one on install day |
 | `ssh_host_ed25519_key.pub` | the rig's host key, generated ahead of time |
 | `install.sh` | installs from the laptop over SSH to the installer USB |
-| `../../modules/rig/` | boot, NVIDIA, networking, SSH, Tailscale, users, storage, server, gaming (Sunshine) |
+| `../../modules/rig/` | boot, NVIDIA, networking, SSH, Tailscale, users, storage, server, gaming (Sunshine), local AI (`ml.nix`, `chat.nix`), peckhamr.com (`website.nix`) |
 | `../../secrets/rig.yaml` | rig secrets (ryan + rig can read) |
 | `../../secrets/rig-install.yaml` | the host's private key and ryan's first password (ryan only) |
 
@@ -102,6 +102,19 @@ The last 50 GiB of the free block stays unallocated (`KEEP_FREE_GIB` in `install
 21. Check the watchdog and quota: `systemctl show -p RuntimeWatchdogUSec`,
     `sudo btrfs qgroup show -re /`.
 
+## What runs on it
+
+| Service | Where | Module |
+| --- | --- | --- |
+| peckhamr.com | public, through the `peckhamr-edge` Worker and Cloudflare Tunnel `rig`; data in `/var/lib/peckhamr`, copied to the laptop daily | `website.nix` |
+| Ollama | `:11434` on the tailnet; models `chat`, `coder`, `vault` (aliases defined in the module) | `ml.nix` |
+| Open WebUI | https://rig.moose-hoki.ts.net (Tailscale Serve, sign-in by Tailscale identity); web search via SearXNG, `#vault` knowledge base, vault and course-planner tools | `chat.nix` |
+| Auto Suite GPU jobs | lecture notes, note checks etc., started from the laptop over SSH (`Documents/auto/common/rig.py`) | `ml.nix` |
+| Sunshine | game streaming over Tailscale (below); pauses Ollama while a stream runs | `gaming.nix`, `ml.nix` |
+
+The site's own docs are in its repo (`~/statikana/peckhamr.com`, README and `ops/edge/README.md`).
+Deploy a new site version from there with `npm run deploy`.
+
 ## Game streaming
 
 Sunshine on the rig, Moonlight on the laptop (`moonlight-qt`) and phone, over Tailscale only
@@ -126,8 +139,10 @@ the fallback is an HDMI dummy plug in HDMI-A-1. Sunshine's log:
 ## Day to day
 
 - **Deploy a change:** edit here on the laptop, then `reb-rig` (or `./rebuild.sh rig`). It
-  builds on the laptop, copies over SSH, asks for the rig's sudo password, then commits and
-  pushes like `reb`.
+  evaluates here, builds on the rig, switches it as root over Tailscale SSH (no password),
+  then commits and pushes like `reb`.
+- **When it's off or in Windows:** peckhamr.com shows its offline page, Open WebUI and Ollama
+  are unreachable, `opencode` falls back to the laptop's model, and Auto Suite jobs wait.
 - **Boot Windows:** pick it from the BIOS boot menu. Afterwards, check the BIOS boot order
   still has "Linux Boot Manager" first. Windows updates sometimes move their own entry
   back to the top, and the rig would then start Windows after a power cut.

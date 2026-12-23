@@ -1,14 +1,18 @@
-# peckhamr.com, self-hosted: the SvelteKit site under Node instead of a Cloudflare Worker
-# (github.com/statikana/peckhamr.com, server/site/main.ts). Its four databases are SQLite
-# files and its file bucket is a folder, all under /var/lib/peckhamr.
+# peckhamr.com runs here: the SvelteKit site under Node (github.com/statikana/peckhamr.com,
+# server/site/main.ts), since the 2026-12-23 move off Cloudflare Workers.
 #
-# Stage 1 (now): a test copy on the tailnet only, at https://rig.moose-hoki.ts.net:8443,
-# running on data copied from Cloudflare. The public site still runs on Cloudflare.
-# Stage 2: the Cloudflare Tunnel `rig` (below) is connected but carries no traffic until DNS
-# moves: peckhamr.com is still the Worker's custom domain. Left: offline page, cutover.
+#   visitor -> peckhamr.com: the `peckhamr-edge` Worker (site repo, ops/edge; offline page when
+#   the rig is down) -> origin.peckhamr.com -> Cloudflare Tunnel `rig` (cloudflared-rig below,
+#   outbound only) -> peckhamr.service on 127.0.0.1:3000
 #
-# Deploy a new version of the site: push it, then `nix flake update peckhamr --refresh` here
-# (--refresh: Nix caches GitHub heads for a while) and reb-rig.
+# Data, all in /var/lib/peckhamr: db/{auth,drive,notes,magic}.sqlite (the former D1 databases;
+# migrations apply on start) and files/ (the former R2 bucket: Cosmo drive, note images,
+# uploads, and the nightly SQL dumps under _backups/; read one with the site's
+# scripts/fs-bucket-get.mjs). The laptop copies it all daily (home/laptop/peckhamr-backup.nix).
+# The service only answers Cloudflare traffic that comes through the edge Worker.
+#
+# Deploy a new site version: push it, then `npm run deploy` in the site repo (it runs
+# `nix flake update peckhamr --refresh` here and reb-rig).
 {
     inputs,
     pkgs,
@@ -17,7 +21,6 @@
 }:
 let
     port = 3000;
-    testPort = 8443; # Tailscale Serve HTTPS port for the test copy
     nodejs = pkgs.nodejs_24;
 
     site = pkgs.buildNpmPackage {
@@ -93,32 +96,9 @@ in
         };
     };
 
-    # The test copy: https://rig.moose-hoki.ts.net:8443 (tailnet only).
-    systemd.services.tailscale-serve-peckhamr = {
-        description = "Serve the peckhamr.com test copy on the tailnet";
-        wantedBy = [ "multi-user.target" ];
-        wants = [ "tailscaled.service" ];
-        after = [
-            "tailscaled.service"
-            "peckhamr.service"
-        ];
-        path = [ config.services.tailscale.package ];
-        serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-        };
-        script = ''
-            for _ in $(seq 60); do
-                tailscale status >/dev/null 2>&1 && break
-                sleep 2
-            done
-            tailscale serve --bg --https=${toString testPort} http://127.0.0.1:${toString port}
-        '';
-    };
-
     # Cloudflare Tunnel `rig` (d226d665-582a-4675-a719-d8eb575c7556), outbound only: no ports
-    # open at home. It's managed in Cloudflare (Zero Trust > Networks > Tunnels); its routing,
-    # set through the API: peckhamr.com -> http://127.0.0.1:3000, anything else -> 404.
+    # open at home. Its routing lives in Cloudflare (Zero Trust > Networks > Tunnels > rig):
+    # origin.peckhamr.com -> http://127.0.0.1:3000, anything else -> 404.
     # Token: secrets/rig.yaml, cloudflared-token.
     sops.secrets.cloudflared-token.restartUnits = [ "cloudflared-rig.service" ];
     systemd.services.cloudflared-rig = {
