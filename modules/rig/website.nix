@@ -4,7 +4,7 @@
 #
 # Stage 1 (now): a test copy on the tailnet only, at https://rig.moose-hoki.ts.net:8443,
 # running on data copied from Cloudflare. The public site still runs on Cloudflare.
-# Stage 2: Cloudflare Tunnel for peckhamr.com, an offline page, the site's secrets, cutover.
+# Stage 2: Cloudflare Tunnel for peckhamr.com, an offline page, the rest of the secrets, cutover.
 #
 # Deploy a new version of the site: push it, then `nix flake update peckhamr` here and reb-rig.
 {
@@ -38,6 +38,8 @@ let
     };
 in
 {
+    sops.secrets.peckhamr-env.restartUnits = [ "peckhamr.service" ];
+
     users.users.peckhamr = {
         isSystemUser = true;
         group = "peckhamr";
@@ -65,6 +67,8 @@ in
         };
         serviceConfig = {
             ExecStart = "${nodejs}/bin/node ${site}/lib/peckhamr/build/server.mjs";
+            # GOOGLE_/GITHUB_CLIENT_ID and _SECRET, NOTES_SYNC_KEY (secrets/rig.yaml, peckhamr-env)
+            EnvironmentFile = config.sops.secrets.peckhamr-env.path;
             WorkingDirectory = "${site}/lib/peckhamr";
             User = "peckhamr";
             Group = "peckhamr";
