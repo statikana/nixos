@@ -1,7 +1,7 @@
 # The laptop's side of the rig's local AI (modules/rig/ml.nix, modules/rig/chat.nix):
 #   - `chat` / the "Rig Chat" launcher entry open Open WebUI on the rig.
 #   - `opencode` uses the rig's `coder` model, or the laptop's own Ollama when the rig is
-#     off (the fallback is picked by the opencode wrapper in modules/laptop/software/packages.nix).
+#     off (the fallback is picked by the opencode wrapper below).
 #   - The rig's copy of the vault, and the `#vault` knowledge base in Open WebUI, follow the
 #     vault every 15 minutes (Documents/auto/common/rig.py vault-sync).
 {
@@ -27,15 +27,22 @@ in
             fi
             exec ${opencodePkgs.opencode}/bin/opencode "$@"
         '')
-    ];
 
-    home.shellAliases.chat = "xdg-open ${chatUrl}";
+        # Open WebUI: the HTTPS name when this machine can resolve it (the /etc/hosts entry in
+        # modules/laptop/networking/tailscale.nix), else plain HTTP on the rig's Tailscale IP.
+        (pkgs.writeShellScriptBin "chat" ''
+            if ${pkgs.glibc.bin}/bin/getent hosts rig.moose-hoki.ts.net >/dev/null; then
+                exec ${pkgs.xdg-utils}/bin/xdg-open ${chatUrl}
+            fi
+            exec ${pkgs.xdg-utils}/bin/xdg-open http://100.101.139.22:8081
+        '')
+    ];
 
     xdg.desktopEntries.rig-chat = {
         name = "Rig Chat";
         genericName = "Local AI chat";
         comment = "Open WebUI on the rig (Tailscale)";
-        exec = "xdg-open ${chatUrl}";
+        exec = "chat";
         icon = "internet-chat";
         categories = [ "Network" ];
     };
