@@ -24,5 +24,10 @@
         sops
         age
         ssh-to-age
+        # Auto Suite GPU jobs (modules/rig/ml.nix)
+        rsync
+        uv
+        ffmpeg
+        ollama-cuda
     ];
 }
