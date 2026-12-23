@@ -71,6 +71,7 @@ in
             ADDRESS_HEADER = "x-peckhamr-client-ip";
             BODY_SIZE_LIMIT = "110M"; # Cloudflare's own request limit is 100 MB
             NODE_ENV = "production";
+            PECKHAMR_VERSION = inputs.peckhamr.shortRev or "dirty"; # shown on /status
         };
         serviceConfig = {
             ExecStart = "${nodejs}/bin/node ${site}/lib/peckhamr/build/server.mjs";
