@@ -1,40 +1,49 @@
 # nixos
 
-my nixos config files, for both the public reference and so I don't lose them when I inevitably and irreversable mess up my system.
+My NixOS and home-manager config, one flake for two machines. Public for reference, and so I don't lose it when I inevitably break something.
+
+| Host | What |
+| --- | --- |
+| `ryan-nixos` | ThinkPad P1 Gen 5 laptop: i7-12700H, RTX A2000, Hyprland |
+| `rig` | Always-on home server: Ryzen 7 9850X3D, RTX 4090, headless. [What it runs](hosts/rig/README.md), [how it was installed](hosts/rig/INSTALL.md) |
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `reb` | Format, build and switch the laptop, then commit and push |
+| `reb-rig` | Same for the rig: evaluates here, builds there |
+| `reb-offline` | `reb` without the push |
+| `nix build .#nixosConfigurations.<host>.config.system.build.toplevel --no-link` | Check that a host builds, without switching |
+| `statix check .` and `deadnix .` | Lint |
+| `sops secrets/<file>.yaml` | Edit secrets |
+
+`reb*` are aliases for [`rebuild.sh`](rebuild.sh). Neither asks for a password.
 
 ## Layout
 
-```
-flake.nix                  inputs + the ryan-nixos system
-hosts/ryan-nixos/          host entry point, hardware config, home-manager wiring
-modules/                   NixOS modules (auto-imported, see lib/import-tree.nix)
-  core/                    boot, nix, locale, users/groups, memory, shell aliases
-  hardware/                graphics (intel + nvidia prime), audio, bluetooth, input/udev
-  power/                   tlp, undervolt profiles, thinkfan profiles, charge cap
-  networking/              networkmanager/firewall, dns-proxy (direct/warp/tor), cloudflared
-  desktop/                 hyprland (system side), sddm login theme, fonts
-  services/                docker, ollama, flatpak/avahi/ssh
-  software/                system packages, overlays, programs, nix-ld
-pkgs/                      custom packages not in nixpkgs (callPackage, added via overlay)
-home/                      home-manager profile (auto-imported)
-  desktop/                 hyprland (lua), waybar (full/minimal), hyprlock/hypridle, mako, ...
-  scripts/                 waybar / keybind scripts (run in place from this repo)
-lib/                       shared helpers: import-tree, sudo rules, lockscreen theme
-assets/                    wallpaper
-```
+| Path | Holds |
+| --- | --- |
+| `hosts/<host>/` | Each machine's entry point and hardware config |
+| `modules/common/` | System config for both machines |
+| `modules/laptop/`, `modules/rig/` | System config for one |
+| `home/common/`, `home/laptop/` | home-manager config, same split |
+| `home/laptop/scripts/` | Waybar, power, fan, DNS and keybind scripts |
+| `pkgs/` | Packages that aren't in nixpkgs |
+| `lib/` | Helpers: auto-import, sudo rules, the shared NVIDIA driver pin |
+| `secrets/` | sops-encrypted; `.sops.yaml` says who can read what |
 
-Any new `.nix` file under `modules/` or `home/` is picked up automatically.
-Files/dirs starting with `_` are skipped; a directory with a `default.nix` is
-imported as one unit.
+Any `.nix` file under `modules/` or `home/` is imported automatically ([`lib/import-tree.nix`](lib/import-tree.nix)). A folder with a `default.nix` is imported as one unit, and names starting with `_` are skipped.
 
-Sudo rules for the Waybar toggles live next to the service they allow
-(e.g. `modules/laptop/power/thinkfan.nix`), via `lib/sudo.nix`.
+## Where things go
 
-Where packages go:
-- every installed program is listed explicitly, even if a `programs.*` / `services.*` module would pull it in (configure it in the module, list it in a package list)
-- system-wide CLI tools and apps → `modules/laptop/software/packages.nix`
-- Wayland/Hyprland session tools → `home/packages.nix`
-- not in nixpkgs → new file in `pkgs/`, register it in `pkgs/default.nix`, then use it like any package
+| Adding | Put it in |
+| --- | --- |
+| A system tool or app (laptop) | `modules/laptop/software/packages.nix` |
+| A desktop-session tool | `home/laptop/packages.nix` |
+| A rig package | `modules/rig/server.nix` |
+| Something not in nixpkgs | A file in `pkgs/`, registered in `pkgs/default.nix` |
+| A service | A new file in that machine's `modules/` folder |
+| A secret | The right `secrets/*.yaml`, then `sops.secrets.<name>` in the module that uses it |
 
-`./rebuild.sh` (alias `reb`) formats, rebuilds, then commits + pushes on success;
-`reb-offline` skips the push.
+List every installed program explicitly, even when a `programs.*` module would pull it in.

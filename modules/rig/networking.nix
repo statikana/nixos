@@ -42,7 +42,7 @@
         };
     };
 
-    # One-time login after the first boot: `sudo tailscale up --ssh` (see hosts/rig/README.md).
+    # One-time login after the first boot: `sudo tailscale up --ssh` (see hosts/rig/INSTALL.md).
     services.tailscale = {
         enable = true;
         openFirewall = true; # UDP 41641, for direct (not relayed) links

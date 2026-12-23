@@ -2,7 +2,7 @@
 # Installs NixOS on the rig from the laptop, over SSH to the NixOS installer USB.
 # Usage (from ~/nixos, laptop and rig on the same network): hosts/rig/install.sh [installer address]
 # The address defaults to rig-installer.local (the custom installer USB, hosts/rig-installer).
-# Full runbook: hosts/rig/README.md.
+# Full runbook: hosts/rig/INSTALL.md.
 #
 # What it does, in order:
 #   1. checks the secrets (home Wi-Fi filled in, host key decryptable)
@@ -114,4 +114,4 @@ r "nixos-install --no-root-passwd --no-channel-copy --system $SYSTEM"
 
 step "Done"
 echo "Next: take out the USB stick and reboot (ssh root@$IP reboot)."
-echo "Then follow 'After the first boot' in hosts/rig/README.md."
+echo "Then follow 'After the first boot' in hosts/rig/INSTALL.md."

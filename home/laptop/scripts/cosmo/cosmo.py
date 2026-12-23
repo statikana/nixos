@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cosmo: manage files in Cosmo Drive (peckhamr.com/cosmo) from the terminal.
 
-Paths are folder paths from the top of My Drive, like `Homelab/rig-setup-todo.md`
+Paths are folder paths from the top of My Drive, like `Homelab/todo.md`
 (case-insensitive). Anything that takes a file path also takes a file id (`fil_...`).
 
   cosmo ls [PATH] [-l]            list a folder (default: My Drive)

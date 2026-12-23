@@ -3,7 +3,7 @@
 # added in the free space (see disk.nix). Plan: Cosmo Drive > Homelab.
 #
 # Shared modules: ../../modules/common and ../../home/common.
-# Rig-only modules: ../../modules/rig. Install: ./README.md.
+# Rig-only modules: ../../modules/rig. Install: ./INSTALL.md.
 { inputs, ... }:
 {
     imports = [
