@@ -99,50 +99,54 @@ in
         };
     };
 
-    # http://127.0.0.1:8081 -> Open WebUI over HTTPS by the rig's IP, checking the certificate
-    # against its real name. For when this machine can't resolve rig.moose-hoki.ts.net.
-    # Tailscale still sees the laptop as the client, so sign-in works the same.
-    systemd.user.services.rig-chat-proxy = {
-        Unit.Description = "Local proxy to Open WebUI on the rig";
-        Service = {
-            ExecStart = "${pkgs.caddy}/bin/caddy run --adapter caddyfile --config ${pkgs.writeText "Caddyfile" ''
-                {
-                    admin off
-                    auto_https off
-                }
-                http://127.0.0.1:8081 {
-                    bind 127.0.0.1
-                    reverse_proxy https://100.101.139.22 {
-                        header_up Host rig.moose-hoki.ts.net
-                        transport http {
-                            tls_server_name rig.moose-hoki.ts.net
+    systemd.user = {
+        services = {
+            # http://127.0.0.1:8081 -> Open WebUI over HTTPS by the rig's IP, checking the certificate
+            # against its real name. For when this machine can't resolve rig.moose-hoki.ts.net.
+            # Tailscale still sees the laptop as the client, so sign-in works the same.
+            rig-chat-proxy = {
+                Unit.Description = "Local proxy to Open WebUI on the rig";
+                Service = {
+                    ExecStart = "${pkgs.caddy}/bin/caddy run --adapter caddyfile --config ${pkgs.writeText "Caddyfile" ''
+                        {
+                            admin off
+                            auto_https off
                         }
-                    }
-                }
-            ''}";
-            Restart = "on-failure";
-        };
-        Install.WantedBy = [ "default.target" ];
-    };
+                        http://127.0.0.1:8081 {
+                            bind 127.0.0.1
+                            reverse_proxy https://100.101.139.22 {
+                                header_up Host rig.moose-hoki.ts.net
+                                transport http {
+                                    tls_server_name rig.moose-hoki.ts.net
+                                }
+                            }
+                        }
+                    ''}";
+                    Restart = "on-failure";
+                };
+                Install.WantedBy = [ "default.target" ];
+            };
 
-    systemd.user.services.auto-rig-vault-sync = {
-        Unit = {
-            Description = "Sync the vault to the rig and refresh its #vault knowledge base";
-            After = [ "network-online.target" ];
+            auto-rig-vault-sync = {
+                Unit = {
+                    Description = "Sync the vault to the rig and refresh its #vault knowledge base";
+                    After = [ "network-online.target" ];
+                };
+                Service = {
+                    Type = "oneshot";
+                    WorkingDirectory = "/home/ryan/Documents/auto";
+                    ExecStart = "${autoPython} /home/ryan/Documents/auto/common/rig.py vault-sync";
+                };
+            };
         };
-        Service = {
-            Type = "oneshot";
-            WorkingDirectory = "/home/ryan/Documents/auto";
-            ExecStart = "${autoPython} /home/ryan/Documents/auto/common/rig.py vault-sync";
+        timers.auto-rig-vault-sync = {
+            Unit.Description = "Sync the vault to the rig every 15 minutes";
+            Timer = {
+                OnBootSec = "5min";
+                OnUnitActiveSec = "15min";
+                Persistent = true;
+            };
+            Install.WantedBy = [ "timers.target" ];
         };
-    };
-    systemd.user.timers.auto-rig-vault-sync = {
-        Unit.Description = "Sync the vault to the rig every 15 minutes";
-        Timer = {
-            OnBootSec = "5min";
-            OnUnitActiveSec = "15min";
-            Persistent = true;
-        };
-        Install.WantedBy = [ "timers.target" ];
     };
 }
