@@ -23,8 +23,8 @@ The last 50 GiB of the free block stays unallocated (`KEEP_FREE_GIB` in `install
 | `rig-nixos` | rest minus 50 GiB | btrfs, zstd: `@root /`, `@nix`, `@home`, `@var-lib`, `@log`, `@srv-ml` (capped at 400 GiB), `@snapshots` |
 
 The 4 TB hard disk isn't part of the install: `install.sh` and disko never touch it, so it survives a
-reinstall. Next to Windows' `steam` and `code` partitions it has `rig-hdd` (632 GiB, btrfs), with one
-subvolume: `@peckhamr-files`, mounted at `/var/lib/peckhamr/files`. After a reinstall, only the site's
+reinstall. Next to Windows' `code` partition it has `rig-hdd` and `rig-hdd-2`, together one btrfs volume
+(3.4 TiB) with one subvolume: `@peckhamr-files`, mounted at `/var/lib/peckhamr/files`. After a reinstall, only the site's
 databases need restoring.
 
 ## Before you go (laptop)

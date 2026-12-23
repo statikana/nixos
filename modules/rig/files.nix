@@ -24,18 +24,12 @@ let
 
     # Windows' own partitions, by the names they get under /mnt.
     windowsDisks = {
-        steam = "66F756BA007D1F17"; # hard disk
         code = "E1D626CCCC59B343"; # hard disk
         games = "1A22B08F22B0717D"; # NVMe
         windows = "5C0E313D0E31118E"; # NVMe, C:
     };
     socket = "/run/rig-files/sock";
     places = [
-        {
-            label = "Hard disk: steam";
-            path = "/mnt/steam";
-            note = "Old Windows games";
-        }
         {
             label = "Hard disk: code";
             path = "/mnt/code";

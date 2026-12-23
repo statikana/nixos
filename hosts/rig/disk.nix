@@ -8,13 +8,16 @@
 # disko formats a partition only if it has no filesystem yet, and destroy = false
 # keeps `disko --mode destroy` away from both. Windows' partitions aren't listed.
 #
-# The 4 TB hard disk (Seagate ST4000DM004) also holds two NTFS partitions from Windows,
-# `steam` and `code`. NixOS uses one it added in the free space after them:
+# The 4 TB hard disk (Seagate ST4000DM004) holds one btrfs volume, `rig-hdd`, over the two
+# partitions on either side of Windows' old `code` partition (NTFS, 300 GiB):
 #
+#   rig-hdd-2  2.7 TiB  btrfs    was Windows' `steam` until 2026-12-23
+#   (code)     300 GiB  ntfs     Windows', mounted read-only by modules/rig/files.nix
 #   rig-hdd    632 GiB  btrfs    one subvolume per use, mounted below
 #
 # It isn't in disko, so an install never touches it: what's on it survives a reinstall.
-# Created by hand on 2026-12-23 (sfdisk --append, mkfs.btrfs -L rig-hdd).
+# Made by hand (sfdisk --append, mkfs.btrfs -L rig-hdd, later `btrfs device add` for rig-hdd-2).
+# Mounting either partition mounts the whole volume, once udev has seen both.
 { ... }:
 let
     opts = [
