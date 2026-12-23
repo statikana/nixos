@@ -45,6 +45,9 @@ let
     };
 in
 {
+    # modules/rig/files.nix runs another program from the same build
+    _module.args.peckhamrSite = site;
+
     sops.secrets.peckhamr-env.restartUnits = [ "peckhamr.service" ];
 
     users.users.peckhamr = {

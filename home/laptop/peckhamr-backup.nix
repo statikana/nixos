@@ -27,6 +27,13 @@
                             exit 1
                         fi
                         mkdir -p "$HOME/backups/peckhamr"
+                        # Cosmo can hold far more than this laptop. Stop while there's still room to work.
+                        new=$(${pkgs.rsync}/bin/rsync -an --delete --stats root@rig:/var/lib/peckhamr/ "$HOME/backups/peckhamr/" | ${pkgs.gnused}/bin/sed -n 's/^Total transferred file size: \([0-9,]*\).*/\1/p' | tr -d ,)
+                        free=$(df -B1 --output=avail "$HOME/backups" | tail -1)
+                        if [ "$((free - new))" -lt 16106127360 ]; then
+                            echo "not copying: $((new / 1048576)) MB of new files would leave this laptop under 15 GB free" >&2
+                            exit 1
+                        fi
                         ${pkgs.rsync}/bin/rsync -a --delete root@rig:/var/lib/peckhamr/ "$HOME/backups/peckhamr/"
                         du -sh "$HOME/backups/peckhamr"
                     ''
