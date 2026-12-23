@@ -1,5 +1,6 @@
 # peckhamr.com runs here: the SvelteKit site under Node (github.com/statikana/peckhamr.com,
-# server/site/main.ts), since the 2026-12-23 move off Cloudflare Workers.
+# server/site/main.ts), since the 2026-12-23 move off Cloudflare Workers (the Cloudflare build was
+# removed from the site repo the same day).
 #
 #   visitor -> peckhamr.com: the `peckhamr-edge` Worker (site repo, ops/edge; offline page when
 #   the rig is down) -> origin.peckhamr.com -> Cloudflare Tunnel `rig` (cloudflared-rig below,
@@ -30,14 +31,15 @@ let
         inherit nodejs;
         npmDeps = pkgs.importNpmLock { npmRoot = inputs.peckhamr; };
         inherit (pkgs.importNpmLock) npmConfigHook;
-        # no postinstall downloads (wrangler's workerd isn't needed for the Node build)
+        # no postinstall downloads
         npmFlags = [ "--ignore-scripts" ];
-        npmBuildScript = "build:node";
+        npmBuildScript = "build";
         installPhase = ''
             runHook preInstall
             npm prune --omit=dev --ignore-scripts
             mkdir -p $out/lib/peckhamr
-            cp -r build package.json node_modules $out/lib/peckhamr/
+            # migrations/: read at startup (src/lib/server/migrations.ts, relative to WorkingDirectory)
+            cp -r build migrations package.json node_modules $out/lib/peckhamr/
             runHook postInstall
         '';
     };
@@ -68,7 +70,6 @@ in
             HOST_HEADER = "x-peckhamr-host";
             ADDRESS_HEADER = "x-peckhamr-client-ip";
             BODY_SIZE_LIMIT = "110M"; # Cloudflare's own request limit is 100 MB
-            MAGIC_MODE = "cloudflare"; # Magic runs in-process here (no separate magic-backend)
             NODE_ENV = "production";
         };
         serviceConfig = {
