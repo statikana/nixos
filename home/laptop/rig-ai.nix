@@ -4,6 +4,8 @@
 #     off (the fallback is picked by the opencode wrapper below).
 #   - The rig's copy of the vault, and the `#vault` knowledge base in Open WebUI, follow the
 #     vault every 15 minutes (Documents/auto/common/rig.py vault-sync).
+#   - vault-mcp: tools that let the chat models search, read and edit the real vault here
+#     (vault_mcp.py); Open WebUI on the rig connects to it over Tailscale.
 {
     inputs,
     lib,
@@ -14,6 +16,10 @@ let
     chatUrl = "https://rig.moose-hoki.ts.net";
     autoPython = "/home/ryan/Documents/auto/lecture/.venv/bin/python";
     opencodePkgs = inputs.nixpkgs-opencode.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+    vaultMcpPython = pkgs.python3.withPackages (ps: [
+        ps.mcp
+        ps.uvicorn
+    ]);
 in
 {
     # `opencode` on the rig's `coder` model; when the rig is off or streaming a game, the
@@ -123,6 +129,18 @@ in
                         }
                     ''}";
                     Restart = "on-failure";
+                };
+                Install.WantedBy = [ "default.target" ];
+            };
+
+            # The chat models' vault tools (port 8765, open on tailscale0 only; the server itself
+            # also refuses anyone but the rig). Backups and an edit log: ~/.local/state/vault-mcp.
+            vault-mcp = {
+                Unit.Description = "Vault tools for the rig's chat models (MCP)";
+                Service = {
+                    ExecStart = "${vaultMcpPython}/bin/python ${./vault_mcp.py}";
+                    Restart = "always";
+                    RestartSec = 5;
                 };
                 Install.WantedBy = [ "default.target" ];
             };

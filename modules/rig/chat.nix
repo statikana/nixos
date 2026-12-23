@@ -9,6 +9,7 @@
 let
     webuiPort = 8080;
     searxPort = 8888;
+    laptopIp = "100.125.70.51"; # ryan-nixos on the tailnet (fixed for the life of the node)
 in
 {
     services.open-webui = {
@@ -51,6 +52,30 @@ in
             ENABLE_CALENDAR = "False";
             ENABLE_AUTOMATIONS = "False";
             ENABLE_USER_STATUS = "False";
+
+            # Every model gets web search (on by default; the model decides when to search) and
+            # the vault tools: search, read and edit the real vault on the laptop
+            # (home/laptop/vault_mcp.py). When the laptop is asleep a chat just says it couldn't
+            # reach them.
+            DEFAULT_MODEL_METADATA = builtins.toJSON {
+                capabilities.web_search = true;
+                defaultFeatureIds = [ "web_search" ];
+                toolIds = [ "server:mcp:vault" ];
+            };
+            TOOL_SERVER_CONNECTIONS = builtins.toJSON [
+                {
+                    type = "mcp";
+                    url = "http://${laptopIp}:8765/mcp";
+                    auth_type = "none";
+                    key = "";
+                    config.enable = true;
+                    info = {
+                        id = "vault";
+                        name = "Vault";
+                        description = "Search, read and edit the Obsidian vault";
+                    };
+                }
+            ];
 
             ENABLE_VERSION_UPDATE_CHECK = "False";
             ENABLE_COMMUNITY_SHARING = "False";

@@ -23,9 +23,11 @@ let
         # General chat: strongest abliterated model that runs well here. Benchmarked 2026-12-23
         # against huihui_ai/Qwen3.8-abliterated:27b-q5_K: 120-200 tok/s vs 75-125 (MoE, ~12 GB
         # offloaded to RAM) and deeper answers. Needs Ollama 0.40.21+.
+        # 256K context costs almost no extra memory on this model: a 242K-token prompt read in
+        # at ~1500 tok/s (2.7 min, later turns reuse it) and still generated at 100 tok/s.
         chat = {
             from = "huihui_ai/Qwen4-abliterated:35b-a3b-UD-Q4_K_S";
-            ctx = 32768;
+            ctx = 262144;
         };
         # Coding agent (opencode): Meta Muse Glimmer 1.5, tool calling, 64K for agent loops.
         coder = {

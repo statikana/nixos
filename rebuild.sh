@@ -23,7 +23,7 @@ echo "dont forget you can use reb-offline or \"rebuild.sh offline\" if you dont 
 find "$CFG_DIR" -name '*.nix' -exec nixfmt --indent=4 {} +
 git add -N .
 # No password prompts, so non-interactive tools (Claude Code) can deploy too:
-#   rig:    builds here, deploys as root over Tailscale SSH (the tailnet policy allows root).
+#   rig:    builds on the rig (it keeps its own Ollama build; faster CPU) and deploys as root over Tailscale SSH (the tailnet policy allows root).
 #   laptop: builds as ryan (nh: nom output + nvd diff), then switches with
 #           nixos-deploy-system, which sudo allows without a password
 #           (modules/common/core/deploy.nix). Before that command exists (the first deploy
@@ -31,7 +31,7 @@ git add -N .
 DEPLOY=/run/current-system/sw/bin/nixos-deploy-system
 LINK="${XDG_RUNTIME_DIR:-/tmp}/nixos-system-${HOST}"
 if [[ -n "$REMOTE" ]]; then
-    nixos-rebuild switch --flake "${CFG_DIR}#${HOST}" --target-host "root@${HOST}"
+    nixos-rebuild switch --flake "${CFG_DIR}#${HOST}" --build-host "root@${HOST}" --target-host "root@${HOST}"
 elif command -v nh >/dev/null; then
     nh os build "$CFG_DIR" --hostname "$HOST" --out-link "$LINK"
     SYS=$(readlink -f "$LINK")
