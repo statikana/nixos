@@ -4,7 +4,8 @@
 #
 # Stage 1 (now): a test copy on the tailnet only, at https://rig.moose-hoki.ts.net:8443,
 # running on data copied from Cloudflare. The public site still runs on Cloudflare.
-# Stage 2: Cloudflare Tunnel for peckhamr.com, an offline page, the rest of the secrets, cutover.
+# Stage 2: the Cloudflare Tunnel `rig` (below) is connected but carries no traffic until DNS
+# moves: peckhamr.com is still the Worker's custom domain. Left: offline page, cutover.
 #
 # Deploy a new version of the site: push it, then `nix flake update peckhamr` here and reb-rig.
 {
@@ -110,5 +111,31 @@ in
             done
             tailscale serve --bg --https=${toString testPort} http://127.0.0.1:${toString port}
         '';
+    };
+
+    # Cloudflare Tunnel `rig` (d226d665-582a-4675-a719-d8eb575c7556), outbound only: no ports
+    # open at home. It's managed in Cloudflare (Zero Trust > Networks > Tunnels); its routing,
+    # set through the API: peckhamr.com -> http://127.0.0.1:3000, anything else -> 404.
+    # Token: secrets/rig.yaml, cloudflared-token.
+    sops.secrets.cloudflared-token.restartUnits = [ "cloudflared-rig.service" ];
+    systemd.services.cloudflared-rig = {
+        description = "Cloudflare Tunnel for peckhamr.com";
+        wantedBy = [ "multi-user.target" ];
+        after = [
+            "network-online.target"
+            "peckhamr.service"
+        ];
+        wants = [ "network-online.target" ];
+        serviceConfig = {
+            ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 run --token-file \${CREDENTIALS_DIRECTORY}/token";
+            LoadCredential = "token:${config.sops.secrets.cloudflared-token.path}";
+            DynamicUser = true;
+            Restart = "always";
+            RestartSec = 5;
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+        };
     };
 }
