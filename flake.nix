@@ -22,7 +22,7 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (home/laptop/rig-runner.nix)
+        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (modules/rig/runner.nix)
         # Update after runner commits: nix flake update rig-runner
         rig-runner = {
             url = "git+file:///home/ryan/statikana/rig-runner";

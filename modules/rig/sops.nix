@@ -1,7 +1,8 @@
 # The rig's secrets (secrets/rig.yaml, readable by ryan and the rig only). Shared sops
-# setup: modules/common/core/sops.nix. Also in rig.yaml, declared when their services
-# arrive: restic-password (offsite backups), magic-proxy-secret (Magic backend; set the
-# same value on the Worker with `wrangler secret put MAGIC_PROXY_SECRET` at rollout step 7).
+# setup: modules/common/core/sops.nix. Also in rig.yaml, not used yet: restic-password
+# (offsite backups). magic-proxy-secret is left over from the old Magic-only backend and can
+# be deleted (`sops edit secrets/rig.yaml`). The rig runner's secrets are in the shared
+# secrets/secrets.yaml (modules/rig/runner.nix).
 { ... }:
 {
     sops = {

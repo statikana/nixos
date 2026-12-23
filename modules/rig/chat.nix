@@ -106,9 +106,16 @@ in
         description = "Course planner tools for the chat models (MCP)";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
-        after = [ "network-online.target" ];
+        after = [
+            "network-online.target"
+            "peckhamr.service"
+        ];
         before = [ "open-webui.service" ];
-        environment.COURSES_MCP_PORT = toString coursesPort;
+        environment = {
+            COURSES_MCP_PORT = toString coursesPort;
+            # The site runs on this machine (website.nix): skip the trip out through Cloudflare.
+            COURSES_API = "http://127.0.0.1:3000/courses/api";
+        };
         serviceConfig = {
             ExecStart = "${
                 pkgs.python3.withPackages (ps: [

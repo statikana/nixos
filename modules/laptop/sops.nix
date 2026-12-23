@@ -5,8 +5,9 @@
         defaultSopsFile = ../../secrets/secrets.yaml;
 
         secrets = {
-            # peckhamr.com rig runner (home/laptop/rig-runner.nix): API token (pk_...) and the
-            # job-signing secret (same value as the Worker's RIG_RUNNER_SECRET).
+            # peckhamr.com rig runner: API token (pk_...) and the job-signing secret (same value
+            # as the site's RIG_RUNNER_SECRET). The service runs on the rig (modules/rig/runner.nix);
+            # these copies are for running `rig-runner check` / `once` here by hand.
             rig-runner-token = {
                 owner = "ryan";
             };
