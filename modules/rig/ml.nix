@@ -29,10 +29,14 @@ let
             from = "huihui_ai/Qwen4-abliterated:35b-a3b-UD-Q4_K_S";
             ctx = 262144;
         };
-        # Coding agent (opencode): Meta Muse Glimmer 1.5, tool calling, 64K for agent loops.
+        # Coding agent (opencode): Meta Muse Glimmer 1.5, tool calling. 256K costs little here:
+        # only 13 of its 52 layers keep the full context (the rest use a 2048-token window),
+        # so KV is ~7 KB/token. Measured 2026-12-23: 21.7 GB VRAM with a 212K-token prompt
+        # (vs 20.2 GB at 64K), all on the GPU, prefill ~2400 tok/s, and it still recalled
+        # facts from the start and middle of that prompt. 512K would leave no headroom.
         coder = {
             from = "muse-glimmer-1.5:30b";
-            ctx = 65536;
+            ctx = 262144;
         };
         # Auto Suite vault tools: vision + tools + thinking in one model.
         vault = {

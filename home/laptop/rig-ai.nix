@@ -65,8 +65,31 @@ in
         ];
         autoupdate = false;
         share = "disabled";
-        # Everything is allowed: no approval prompts for edits, commands or fetches.
-        permission = "allow";
+        # No prompts for edits, reads or ordinary commands, but ask before anything that
+        # ships, rewrites history or touches the system. Last matching rule wins, and toJSON
+        # sorts keys, so "*" lands first. (In peckhamr.com, "commit" means push + deploy.)
+        permission = {
+            "*" = "allow";
+            bash = {
+                "*" = "allow";
+                "git push*" = "ask";
+                "git reset*" = "ask";
+                "git stash*" = "ask";
+                "git clean*" = "ask";
+                "git rebase*" = "ask";
+                "git checkout -- *" = "ask";
+                "npm run deploy*" = "ask";
+                "*deploy-rig.sh*" = "ask";
+                "*rebuild.sh*" = "ask";
+                "nixos-rebuild*" = "ask";
+                "reb-rig*" = "ask";
+                "sudo *" = "ask";
+                "rm -rf *" = "ask";
+                "wrangler deploy*" = "ask";
+                "wrangler secret*" = "ask";
+                "sops *" = "ask";
+            };
+        };
         provider = {
             rig = {
                 npm = "@ai-sdk/openai-compatible";
@@ -83,7 +106,7 @@ in
                     reasoning = true;
                     attachment = true;
                     limit = {
-                        context = 65536;
+                        context = 262144; # modules/rig/ml.nix: the coder alias's num_ctx
                         output = 16384;
                     };
                 };
