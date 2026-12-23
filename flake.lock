@@ -112,11 +112,11 @@
     "peckhamr": {
       "flake": false,
       "locked": {
-        "lastModified": 1798046378,
-        "narHash": "sha256-8vQ0iP0NBny/myVlqL8c4ZQr1+9xRqmsXNohq/5PEsA=",
+        "lastModified": 1798049239,
+        "narHash": "sha256-I/UqE0fetya+HLrFeQIiTs/zVZvFp9I6Kaer4x/hTGg=",
         "owner": "statikana",
         "repo": "peckhamr.com",
-        "rev": "2470177568c28a139ab30e654f8636170bf51541",
+        "rev": "971c36f58fe8a75b176ee59b219ffa49ea8f1946",
         "type": "github"
       },
       "original": {
