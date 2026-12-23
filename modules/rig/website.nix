@@ -57,18 +57,20 @@ in
             PECKHAMR_DATA = "/var/lib/peckhamr";
             HOST = "127.0.0.1";
             PORT = toString port;
-            # adapter-node: trust the proxy in front (Tailscale Serve now, Cloudflare Tunnel later)
+            # adapter-node reads the visitor's host and IP from headers the server sets itself,
+            # or takes from the edge Worker once it has proven itself with ORIGIN_SECRET
+            # (server/site/main.ts, ops/edge in the site repo).
             PROTOCOL_HEADER = "x-forwarded-proto";
-            HOST_HEADER = "x-forwarded-host";
-            ADDRESS_HEADER = "x-forwarded-for";
-            XFF_DEPTH = "1";
+            HOST_HEADER = "x-peckhamr-host";
+            ADDRESS_HEADER = "x-peckhamr-client-ip";
             BODY_SIZE_LIMIT = "110M"; # Cloudflare's own request limit is 100 MB
             MAGIC_MODE = "cloudflare"; # Magic runs in-process here (no separate magic-backend)
             NODE_ENV = "production";
         };
         serviceConfig = {
             ExecStart = "${nodejs}/bin/node ${site}/lib/peckhamr/build/server.mjs";
-            # GOOGLE_/GITHUB_CLIENT_ID and _SECRET, NOTES_SYNC_KEY (secrets/rig.yaml, peckhamr-env)
+            # GOOGLE_/GITHUB_CLIENT_ID and _SECRET, NOTES_SYNC_KEY, RIG_RUNNER_SECRET and ORIGIN_SECRET
+            # (shared with the edge Worker): secrets/rig.yaml, peckhamr-env
             EnvironmentFile = config.sops.secrets.peckhamr-env.path;
             WorkingDirectory = "${site}/lib/peckhamr";
             User = "peckhamr";
