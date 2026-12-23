@@ -42,6 +42,16 @@ in
             CHUNK_MIN_SIZE_TARGET = "400";
             RAG_TOP_K = "8";
 
+            # A plain chat screen: no starter prompts, follow-up suggestions, rating buttons or
+            # side features (notes, calendar, automations, status).
+            DEFAULT_PROMPT_SUGGESTIONS = "[]";
+            ENABLE_FOLLOW_UP_GENERATION = "False";
+            ENABLE_MESSAGE_RATING = "False";
+            ENABLE_NOTES = "False";
+            ENABLE_CALENDAR = "False";
+            ENABLE_AUTOMATIONS = "False";
+            ENABLE_USER_STATUS = "False";
+
             ENABLE_VERSION_UPDATE_CHECK = "False";
             ENABLE_COMMUNITY_SHARING = "False";
             ANONYMIZED_TELEMETRY = "False";
