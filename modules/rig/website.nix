@@ -7,7 +7,8 @@
 # Stage 2: the Cloudflare Tunnel `rig` (below) is connected but carries no traffic until DNS
 # moves: peckhamr.com is still the Worker's custom domain. Left: offline page, cutover.
 #
-# Deploy a new version of the site: push it, then `nix flake update peckhamr` here and reb-rig.
+# Deploy a new version of the site: push it, then `nix flake update peckhamr --refresh` here
+# (--refresh: Nix caches GitHub heads for a while) and reb-rig.
 {
     inputs,
     pkgs,

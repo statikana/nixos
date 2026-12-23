@@ -30,7 +30,7 @@
         };
 
         # peckhamr.com, self-hosted on the rig (modules/rig/website.nix).
-        # Deploy a new site version: nix flake update peckhamr, then reb-rig.
+        # Deploy a new site version: nix flake update peckhamr --refresh, then reb-rig.
         peckhamr = {
             url = "github:statikana/peckhamr.com";
             flake = false;
