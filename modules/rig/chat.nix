@@ -1,0 +1,98 @@
+# Chat with the rig's models from the laptop or phone: https://rig.moose-hoki.ts.net
+#
+# Open WebUI listens on localhost only; Tailscale Serve puts it on the tailnet with HTTPS
+# and tells it who is asking (Tailscale-User-Login), so there's no separate account or
+# password. Web search goes through a private SearXNG on the rig. The vault (classes,
+# backpack, career) is a knowledge base, `#vault` in a chat, kept in sync by the laptop
+# (Documents/auto/common/vault_kb.py).
+{ config, ... }:
+let
+    webuiPort = 8080;
+    searxPort = 8888;
+in
+{
+    services.open-webui = {
+        enable = true;
+        host = "127.0.0.1";
+        port = webuiPort;
+        environment = {
+            WEBUI_NAME = "Rig";
+            WEBUI_URL = "https://rig.moose-hoki.ts.net";
+            # Settings come from here on every start; changes made in the admin panel don't stick.
+            ENABLE_PERSISTENT_CONFIG = "False";
+
+            # Sign-in is the Tailscale identity. Only Tailscale Serve can reach the port, so the
+            # header can't be forged from the network. The first user becomes the admin.
+            WEBUI_AUTH_TRUSTED_EMAIL_HEADER = "Tailscale-User-Login";
+            WEBUI_AUTH_TRUSTED_NAME_HEADER = "Tailscale-User-Name";
+
+            OLLAMA_BASE_URL = "http://127.0.0.1:${toString config.services.ollama.port}";
+            ENABLE_OPENAI_API = "False";
+            DEFAULT_MODELS = "chat";
+
+            ENABLE_WEB_SEARCH = "True";
+            WEB_SEARCH_ENGINE = "searxng";
+            SEARXNG_QUERY_URL = "http://127.0.0.1:${toString searxPort}/search?q=<query>";
+            WEB_SEARCH_RESULT_COUNT = "5";
+
+            # Knowledge base embeddings on the GPU through Ollama (no Hugging Face download).
+            RAG_EMBEDDING_ENGINE = "ollama";
+            RAG_EMBEDDING_MODEL = "qwen3-embedding:0.6b";
+
+            ENABLE_VERSION_UPDATE_CHECK = "False";
+            ENABLE_COMMUNITY_SHARING = "False";
+            ANONYMIZED_TELEMETRY = "False";
+            DO_NOT_TRACK = "True";
+            SCARF_NO_ANALYTICS = "True";
+        };
+    };
+
+    services.searx = {
+        enable = true;
+        redisCreateLocally = true; # rate-limit and cache storage
+        # SEARX_SECRET_KEY=... (secrets/rig.yaml, searxng-env)
+        environmentFile = config.sops.secrets.searxng-env.path;
+        settings = {
+            general.instance_name = "rig search";
+            server = {
+                bind_address = "127.0.0.1";
+                port = searxPort;
+                secret_key = "$SEARX_SECRET_KEY";
+                limiter = false; # only Open WebUI uses it
+                public_instance = false;
+                image_proxy = false;
+            };
+            # Open WebUI reads JSON results.
+            search.formats = [
+                "html"
+                "json"
+            ];
+        };
+    };
+    sops.secrets.searxng-env = { };
+
+    # https://rig.<tailnet>.ts.net -> Open WebUI. Serve config lives in tailscaled's state;
+    # this makes sure it's there after a reset.
+    systemd.services.tailscale-serve-webui = {
+        description = "Serve Open WebUI on the tailnet over HTTPS";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "tailscaled.service" ];
+        after = [
+            "tailscaled.service"
+            "open-webui.service"
+        ];
+        path = [ config.services.tailscale.package ];
+        serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+        };
+        script = ''
+            for _ in $(seq 60); do
+                tailscale status >/dev/null 2>&1 && break
+                sleep 2
+            done
+            tailscale serve --bg --https=443 http://127.0.0.1:${toString webuiPort}
+        '';
+    };
+
+}

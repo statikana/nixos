@@ -7,6 +7,10 @@
         # pinned nixpkgs revision that ships opencode 1.18.x
         nixpkgs-opencode.url = "github:NixOS/nixpkgs/c27cdad491a991b11ed731760aa2ef8db0cb0410";
 
+        # pinned nixpkgs revision that ships Ollama 0.40.25 (Qwen4 support starts at 0.40.21);
+        # rig only, modules/rig/ml.nix
+        nixpkgs-ollama.url = "github:NixOS/nixpkgs/958358e88db4a2bb86f4a9459acc1f4097193ada";
+
         home-manager = {
             url = "github:nix-community/home-manager/release-26.11";
             inputs.nixpkgs.follows = "nixpkgs";

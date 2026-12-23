@@ -1,0 +1,95 @@
+# The laptop's side of the rig's local AI (modules/rig/ml.nix, modules/rig/chat.nix):
+#   - `chat` / the "Rig Chat" launcher entry open Open WebUI on the rig.
+#   - `opencode` uses the rig's `coder` model, or the laptop's own Ollama when the rig is
+#     off (the fallback is picked by the opencode wrapper in modules/laptop/software/packages.nix).
+#   - The rig's copy of the vault, and the `#vault` knowledge base in Open WebUI, follow the
+#     vault every 15 minutes (Documents/auto/common/rig.py vault-sync).
+{ ... }:
+let
+    chatUrl = "https://rig.moose-hoki.ts.net";
+    autoPython = "/home/ryan/Documents/auto/lecture/.venv/bin/python";
+in
+{
+    home.shellAliases.chat = "xdg-open ${chatUrl}";
+
+    xdg.desktopEntries.rig-chat = {
+        name = "Rig Chat";
+        genericName = "Local AI chat";
+        comment = "Open WebUI on the rig (Tailscale)";
+        exec = "xdg-open ${chatUrl}";
+        icon = "internet-chat";
+        categories = [ "Network" ];
+    };
+
+    xdg.configFile."opencode/opencode.jsonc".text = builtins.toJSON {
+        "$schema" = "https://opencode.ai/config.json";
+        model = "rig/coder";
+        small_model = "rig/coder";
+        # Local models only; nothing leaves the tailnet.
+        enabled_providers = [
+            "rig"
+            "laptop"
+        ];
+        autoupdate = false;
+        share = "disabled";
+        # Everything is allowed: no approval prompts for edits, commands or fetches.
+        permission = "allow";
+        provider = {
+            rig = {
+                npm = "@ai-sdk/openai-compatible";
+                name = "Rig (RTX 4090)";
+                options = {
+                    baseURL = "http://rig:11434/v1";
+                    # big prompts on a cold model take a while to start streaming
+                    headerTimeout = 600000;
+                    chunkTimeout = 600000;
+                };
+                models.coder = {
+                    name = "Muse Glimmer 1.5 30B (rig)";
+                    tool_call = true;
+                    reasoning = true;
+                    attachment = true;
+                    limit = {
+                        context = 65536;
+                        output = 16384;
+                    };
+                };
+            };
+            laptop = {
+                npm = "@ai-sdk/openai-compatible";
+                name = "Laptop (RTX A2000)";
+                options.baseURL = "http://127.0.0.1:11434/v1";
+                models.coder-lite = {
+                    name = "Qwen3 8B (laptop fallback)";
+                    tool_call = true;
+                    reasoning = true;
+                    limit = {
+                        context = 32768;
+                        output = 8192;
+                    };
+                };
+            };
+        };
+    };
+
+    systemd.user.services.auto-rig-vault-sync = {
+        Unit = {
+            Description = "Sync the vault to the rig and refresh its #vault knowledge base";
+            After = [ "network-online.target" ];
+        };
+        Service = {
+            Type = "oneshot";
+            WorkingDirectory = "/home/ryan/Documents/auto";
+            ExecStart = "${autoPython} /home/ryan/Documents/auto/common/rig.py vault-sync";
+        };
+    };
+    systemd.user.timers.auto-rig-vault-sync = {
+        Unit.Description = "Sync the vault to the rig every 15 minutes";
+        Timer = {
+            OnBootSec = "5min";
+            OnUnitActiveSec = "15min";
+            Persistent = true;
+        };
+        Install.WantedBy = [ "timers.target" ];
+    };
+}

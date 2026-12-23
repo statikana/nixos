@@ -22,14 +22,27 @@ echo "dont forget you can use reb-offline or \"rebuild.sh offline\" if you dont 
 # Register any untracked files so Nix flakes include them, but only commit/push AFTER rebuild succeeds
 find "$CFG_DIR" -name '*.nix' -exec nixfmt --indent=4 {} +
 git add -N .
-# nh: nom build output + nvd diff of what changed; asks for sudo itself.
-# Falls back to plain nixos-rebuild when nh isn't installed yet (first switch, fresh install).
+# No password prompts, so non-interactive tools (Claude Code) can deploy too:
+#   rig:    builds here, deploys as root over Tailscale SSH (the tailnet policy allows root).
+#   laptop: builds as ryan (nh: nom output + nvd diff), then switches with
+#           nixos-deploy-system, which sudo allows without a password
+#           (modules/common/core/deploy.nix). Before that command exists (the first deploy
+#           after it was added), the switch asks for the sudo password once.
+DEPLOY=/run/current-system/sw/bin/nixos-deploy-system
+LINK="${XDG_RUNTIME_DIR:-/tmp}/nixos-system-${HOST}"
 if [[ -n "$REMOTE" ]]; then
-    # builds on the laptop, copies to the rig, asks for ryan's sudo password on the rig
-    nixos-rebuild switch --flake "${CFG_DIR}#${HOST}" --target-host "ryan@${HOST}" --sudo --ask-sudo-password
+    nixos-rebuild switch --flake "${CFG_DIR}#${HOST}" --target-host "root@${HOST}"
 elif command -v nh >/dev/null; then
-    nh os switch "$CFG_DIR" --hostname "$HOST"
+    nh os build "$CFG_DIR" --hostname "$HOST" --out-link "$LINK"
+    SYS=$(readlink -f "$LINK")
+    if [[ -x "$DEPLOY" ]]; then
+        sudo "$DEPLOY" "$SYS"
+    else
+        sudo nix-env -p /nix/var/nix/profiles/system --set "$SYS"
+        sudo "$SYS/bin/switch-to-configuration" switch
+    fi
 else
+    # first switch on a fresh install, before nh exists
     sudo nixos-rebuild switch --flake "${CFG_DIR}#${HOST}"
 fi
 

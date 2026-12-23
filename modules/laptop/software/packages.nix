@@ -10,6 +10,15 @@
 }:
 let
     opencodePkgs = inputs.nixpkgs-opencode.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+    # opencode on the rig's `coder` model (home/laptop/rig-ai.nix); when the rig is off or
+    # streaming a game, the laptop's own `coder-lite` instead.
+    opencode = pkgs.writeShellScriptBin "opencode" ''
+        if ! ${lib.getExe pkgs.curl} -sf -m 2 http://rig:11434/api/version >/dev/null; then
+            echo "opencode: rig unavailable, using the laptop's coder-lite model" >&2
+            export OPENCODE_CONFIG_CONTENT='{"model":"laptop/coder-lite","small_model":"laptop/coder-lite"}'
+        fi
+        exec ${opencodePkgs.opencode}/bin/opencode "$@"
+    '';
 in
 {
     environment.systemPackages = with pkgs; [
@@ -107,7 +116,7 @@ in
         godot
         playwright
         claude-code
-        opencodePkgs.opencode
+        opencode # wrapper around opencodePkgs.opencode, see the let block
         antigravity-cli
         harbor-cli
         sleepytoken

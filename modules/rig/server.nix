@@ -1,5 +1,5 @@
 # Always-on server behavior: never sleep, keep logs bounded, admin tools on hand.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
     systemd.targets = {
         sleep.enable = false;
@@ -28,6 +28,6 @@
         rsync
         uv
         ffmpeg
-        ollama-cuda
+        config.services.ollama.package # the CLI, same build as the service (modules/rig/ml.nix)
     ];
 }

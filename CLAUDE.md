@@ -5,11 +5,11 @@ Flake-based NixOS + home-manager config for two machines:
 - `rig`: the always-on home server (Ryzen 7 9850X3D, RTX 4090), headless, dual-boots with Windows. See `hosts/rig/README.md`.
 
 ## Rebuild
-- `reb` (alias for `./rebuild.sh`): nixfmt all `.nix` files, `nh os switch` (nom build view + nvd diff), then auto-commit and push. `reb-offline` skips the push.
-- It needs sudo, so I run `reb` myself in a normal terminal. Don't suggest `! reb` or `! ~/nixos/rebuild.sh`: `!` has no TTY, so sudo can't prompt for a password. To check that something evaluates and builds without switching:
+- `reb` (alias for `./rebuild.sh`): nixfmt all `.nix` files, `nh os build` (nom build view + nvd diff), switch through `nixos-deploy-system` (passwordless sudo, modules/common/core/deploy.nix), then auto-commit and push. `reb-offline` skips the push.
+- Claude may run `reb` and `reb-rig` itself; neither prompts for a password. To check that something evaluates and builds without switching:
   `nix build .#nixosConfigurations.ryan-nixos.config.system.build.toplevel --no-link`
   (and `.#nixosConfigurations.rig...` for the rig). Build both after touching anything shared.
-- `reb-rig` (`./rebuild.sh rig`): build the rig here and deploy it over SSH (asks for the rig's sudo password).
+- `reb-rig` (`./rebuild.sh rig`): build the rig here and deploy it as root over Tailscale SSH (no password).
 - New files must be git-tracked (or `git add -N`) for the flake to see them.
 
 ## Layout
