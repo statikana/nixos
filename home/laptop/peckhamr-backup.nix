@@ -1,4 +1,4 @@
-# Offsite copy of peckhamr.com's data (it lives only on the rig: modules/rig/website.nix).
+# The only other copy of peckhamr.com's data (it lives only on the rig: modules/rig/website.nix).
 # Once a day, when both machines are up, the laptop mirrors the rig's /var/lib/peckhamr to
 # ~/backups/peckhamr. The files/ part includes the site's nightly SQL dumps of every database
 # (_backups/d1/<date>/, 30 days), which are the consistent restore points; the live db/*.sqlite
@@ -27,15 +27,22 @@
                             exit 1
                         fi
                         mkdir -p "$HOME/backups/peckhamr"
-                        # Cosmo can hold far more than this laptop. Stop while there's still room to work.
-                        new=$(${pkgs.rsync}/bin/rsync -an --delete --stats root@rig:/var/lib/peckhamr/ "$HOME/backups/peckhamr/" | ${pkgs.gnused}/bin/sed -n 's/^Total transferred file size: \([0-9,]*\).*/\1/p' | tr -d ,)
-                        free=$(df -B1 --output=avail "$HOME/backups" | tail -1)
-                        if [ "$((free - new))" -lt 16106127360 ]; then
-                            echo "not copying: $((new / 1048576)) MB of new files would leave this laptop under 15 GB free" >&2
-                            exit 1
-                        fi
-                        ${pkgs.rsync}/bin/rsync -a --delete root@rig:/var/lib/peckhamr/ "$HOME/backups/peckhamr/"
-                        du -sh "$HOME/backups/peckhamr"
+                        # Cosmo can hold far more than this laptop, and there is no other backup (Ryan's
+                        # choice, 2026-12-23). Copy everything if that leaves 15 GB free here, else leave
+                        # out the big files so the databases, notes and documents are always covered.
+                        for max in "" 100M 10M; do
+                            opts="-a --delete ''${max:+--max-size=$max}"
+                            new=$(${pkgs.rsync}/bin/rsync $opts -n --stats root@rig:/var/lib/peckhamr/ "$HOME/backups/peckhamr/" | ${pkgs.gnused}/bin/sed -n 's/^Total transferred file size: \([0-9,]*\).*/\1/p' | tr -d ,)
+                            free=$(df -B1 --output=avail "$HOME/backups" | tail -1)
+                            if [ "$((free - new))" -ge 16106127360 ]; then
+                                ${pkgs.rsync}/bin/rsync $opts root@rig:/var/lib/peckhamr/ "$HOME/backups/peckhamr/"
+                                [ -z "$max" ] || echo "files over $max were left out: not enough room on this laptop"
+                                du -sh "$HOME/backups/peckhamr"
+                                exit 0
+                            fi
+                        done
+                        echo "not copying: even the small files would leave this laptop under 15 GB free" >&2
+                        exit 1
                     ''
                 );
             };
