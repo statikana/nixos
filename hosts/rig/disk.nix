@@ -95,7 +95,27 @@ in
     # without this a new user's home lands on @root and the @home mount hides it.
     fileSystems."/home".neededForBoot = true;
 
-    # peckhamr.com's file bucket: Cosmo Drive, note images, Studio files, nightly dumps. The
+    # Cosmo Drive's files (modules/rig/cosmo.nix), and the volume itself for its snapshots.
+    fileSystems."/srv/cosmo" = {
+        device = "/dev/disk/by-partlabel/rig-hdd";
+        fsType = "btrfs";
+        options = opts ++ [
+            "subvol=@cosmo"
+            "nofail"
+            "x-systemd.device-timeout=30s"
+        ];
+    };
+    fileSystems."/srv/hdd" = {
+        device = "/dev/disk/by-partlabel/rig-hdd";
+        fsType = "btrfs";
+        options = opts ++ [
+            "subvolid=5"
+            "nofail"
+            "x-systemd.device-timeout=30s"
+        ];
+    };
+
+    # peckhamr.com's file bucket: note images, uploads, Studio files, nightly dumps. The
     # databases stay on the NVMe (modules/rig/website.nix). nofail: the rig still boots without
     # the disk, and the site stays stopped rather than start with an empty drive.
     fileSystems."/var/lib/peckhamr/files" = {
