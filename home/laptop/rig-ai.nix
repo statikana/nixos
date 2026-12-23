@@ -1,7 +1,7 @@
 # The laptop's side of the rig's local AI (modules/rig/ml.nix, modules/rig/chat.nix):
 #   - `chat` / the "Rig Chat" launcher entry open Open WebUI on the rig.
-#   - `opencode` uses the rig's `coder` model, or the laptop's own Ollama when the rig is
-#     off (the fallback is picked by the opencode wrapper below).
+#   - `opencode` uses the rig's `coder` model only, and waits for the rig when it's off (no
+#     laptop fallback: the laptop's A2000 does no real work).
 #   - The rig's copy of the vault, and the `#vault` knowledge base in Open WebUI, follow the
 #     vault every 15 minutes (Documents/auto/common/rig.py vault-sync).
 #   - vault-mcp: tools that let the chat models search, read and edit the real vault here
@@ -22,14 +22,15 @@ let
     ]);
 in
 {
-    # `opencode` on the rig's `coder` model; when the rig is off or streaming a game, the
-    # laptop's own `coder-lite` (modules/laptop/services/ollama.nix). Ahead of the system's
-    # plain opencode on PATH.
+    # `opencode` on the rig's `coder` model, ahead of the system's plain opencode on PATH. When
+    # the rig's Ollama isn't answering (rig off, in Windows, or streaming a game), it waits.
     home.packages = [
         (pkgs.writeShellScriptBin "opencode" ''
-            if ! ${lib.getExe pkgs.curl} -sf -m 2 http://100.101.139.22:11434/api/version >/dev/null; then
-                echo "opencode: rig unavailable, using the laptop's coder-lite model" >&2
-                export OPENCODE_CONFIG_CONTENT='{"model":"laptop/coder-lite","small_model":"laptop/coder-lite"}'
+            up() { ${lib.getExe pkgs.curl} -sf -m 2 http://100.101.139.22:11434/api/version >/dev/null; }
+            if ! up; then
+                echo "opencode: waiting for the rig (its Ollama isn't answering; Ctrl-C to stop)" >&2
+                until up; do sleep 5; done
+                echo "opencode: the rig is back" >&2
             fi
             exec ${opencodePkgs.opencode}/bin/opencode "$@"
         '')
@@ -58,11 +59,8 @@ in
         "$schema" = "https://opencode.ai/config.json";
         model = "rig/coder";
         small_model = "rig/coder";
-        # Local models only; nothing leaves the tailnet.
-        enabled_providers = [
-            "rig"
-            "laptop"
-        ];
+        # The rig's models only; nothing leaves the tailnet.
+        enabled_providers = [ "rig" ];
         autoupdate = false;
         share = "disabled";
         # No prompts for edits, reads or ordinary commands, but ask before anything that
@@ -108,20 +106,6 @@ in
                     limit = {
                         context = 262144; # modules/rig/ml.nix: the coder alias's num_ctx
                         output = 16384;
-                    };
-                };
-            };
-            laptop = {
-                npm = "@ai-sdk/openai-compatible";
-                name = "Laptop (RTX A2000)";
-                options.baseURL = "http://127.0.0.1:11434/v1";
-                models.coder-lite = {
-                    name = "Qwen3 8B (laptop fallback)";
-                    tool_call = true;
-                    reasoning = true;
-                    limit = {
-                        context = 32768;
-                        output = 8192;
                     };
                 };
             };
