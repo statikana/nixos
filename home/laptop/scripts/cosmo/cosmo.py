@@ -6,7 +6,8 @@ Paths are folder paths from the top of My Drive, like `Homelab/rig-setup-todo.md
 
   cosmo ls [PATH] [-l]            list a folder (default: My Drive)
   cosmo tree [PATH]               folders and files below PATH
-  cosmo find QUERY                search names, descriptions and extracted text
+  cosmo find QUERY                search names, descriptions and browser-extracted text (OCR/PDF)
+  cosmo grep [-i] PATTERN [PATH]  regex search inside text files (md, txt, json...) below PATH
   cosmo cat PATH                  print a file
   cosmo get PATH [DEST]           download a file (DEST: file or folder, default: here)
   cosmo put LOCAL [PATH] [--new]  upload; an existing file of that name is updated in place
@@ -256,6 +257,42 @@ def cmd_find(args: list[str]) -> None:
         print(line + (f"\n    …{snippet}…" if snippet else ""))
 
 
+TEXT_EXT = (".md", ".txt", ".json", ".csv", ".tex", ".py", ".ts", ".js", ".yaml", ".yml", ".toml", ".nix", ".sh", ".html", ".css", ".svg", ".xml")
+
+
+def cmd_grep(args: list[str]) -> None:
+    ignore_case = "-i" in args
+    args = [a for a in args if a != "-i"]
+    if not args:
+        raise CosmoError("usage: cosmo grep [-i] PATTERN [PATH]")
+    import re
+
+    pattern = re.compile(args[0], re.IGNORECASE if ignore_case else 0)
+    d = Drive()
+    kind, rec = d.resolve(args[1] if len(args) > 1 else "")
+    targets: list[tuple[str, dict]] = []
+    if kind == "file":
+        targets.append((d.folder_path(rec.get("folder_id") or ""), rec))
+    else:
+        stack = [rec["id"]]
+        while stack:
+            fid = stack.pop()
+            stack.extend(f["id"] for f in d.children(fid))
+            targets.extend((d.folder_path(fid), f) for f in d.files(fid))
+    hits = 0
+    for folder, f in targets:
+        mime = f.get("mime_type") or ""
+        if not (mime.startswith("text/") or f["name"].lower().endswith(TEXT_EXT)) or f.get("size_bytes", 0) > 5_000_000:
+            continue
+        path = "/".join(p for p in (folder, f["name"]) if p)
+        for n, line in enumerate(download(f).decode("utf-8", errors="replace").splitlines(), 1):
+            if pattern.search(line):
+                hits += 1
+                print(f"{path}:{n}: {line.strip()[:200]}")
+    if not hits:
+        sys.exit(1)
+
+
 def download(rec: dict) -> bytes:
     return request("GET", {"action": "download", "id": rec["id"]}, raw=True)
 
@@ -444,7 +481,7 @@ def cmd_info(args: list[str]) -> None:
 
 
 COMMANDS = {
-    "ls": cmd_ls, "tree": cmd_tree, "find": cmd_find, "cat": cmd_cat, "get": cmd_get,
+    "ls": cmd_ls, "tree": cmd_tree, "find": cmd_find, "grep": cmd_grep, "cat": cmd_cat, "get": cmd_get,
     "put": cmd_put, "write": cmd_write, "edit": cmd_edit, "mkdir": cmd_mkdir, "mv": cmd_mv,
     "rm": cmd_rm, "restore": cmd_restore, "trash": cmd_trash, "info": cmd_info,
 }
