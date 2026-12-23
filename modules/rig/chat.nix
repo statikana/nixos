@@ -95,9 +95,7 @@ in
                 sleep 2
             done
             tailscale serve --bg --https=443 http://127.0.0.1:${toString webuiPort}
-            # Plain HTTP on the tailnet too (still WireGuard-encrypted), for devices that can't
-            # resolve the ts.net name: http://100.101.139.22:8081
-            tailscale serve --bg --http=8081 http://127.0.0.1:${toString webuiPort}
+            tailscale serve --http=8081 off 2>/dev/null || true # removed 2026-12-23
         '';
     };
 

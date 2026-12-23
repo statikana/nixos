@@ -29,13 +29,14 @@ in
         '')
 
         # Open WebUI: the HTTPS name when this machine can resolve it (the /etc/hosts entry in
-        # modules/laptop/networking/tailscale.nix), else plain HTTP on the rig's Tailscale IP.
+        # modules/laptop/networking/tailscale.nix), else the local rig-chat-proxy below.
         (pkgs.writeShellScriptBin "chat" ''
             if ${pkgs.glibc.bin}/bin/getent hosts rig.moose-hoki.ts.net >/dev/null; then
                 exec ${pkgs.xdg-utils}/bin/xdg-open ${chatUrl}
             fi
-            exec ${pkgs.xdg-utils}/bin/xdg-open http://100.101.139.22:8081
+            exec ${pkgs.xdg-utils}/bin/xdg-open http://127.0.0.1:8081
         '')
+        pkgs.caddy # rig-chat-proxy
     ];
 
     xdg.desktopEntries.rig-chat = {
@@ -96,6 +97,32 @@ in
                 };
             };
         };
+    };
+
+    # http://127.0.0.1:8081 -> Open WebUI over HTTPS by the rig's IP, checking the certificate
+    # against its real name. For when this machine can't resolve rig.moose-hoki.ts.net.
+    # Tailscale still sees the laptop as the client, so sign-in works the same.
+    systemd.user.services.rig-chat-proxy = {
+        Unit.Description = "Local proxy to Open WebUI on the rig";
+        Service = {
+            ExecStart = "${pkgs.caddy}/bin/caddy run --adapter caddyfile --config ${pkgs.writeText "Caddyfile" ''
+                {
+                    admin off
+                    auto_https off
+                }
+                http://127.0.0.1:8081 {
+                    bind 127.0.0.1
+                    reverse_proxy https://100.101.139.22 {
+                        header_up Host rig.moose-hoki.ts.net
+                        transport http {
+                            tls_server_name rig.moose-hoki.ts.net
+                        }
+                    }
+                }
+            ''}";
+            Restart = "on-failure";
+        };
+        Install.WantedBy = [ "default.target" ];
     };
 
     systemd.user.services.auto-rig-vault-sync = {
