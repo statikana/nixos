@@ -28,7 +28,7 @@ in
 
             OLLAMA_BASE_URL = "http://127.0.0.1:${toString config.services.ollama.port}";
             ENABLE_OPENAI_API = "False";
-            DEFAULT_MODELS = "chat";
+            DEFAULT_MODELS = "chat:latest"; # Ollama names carry the tag
 
             ENABLE_WEB_SEARCH = "True";
             WEB_SEARCH_ENGINE = "searxng";
@@ -38,6 +38,9 @@ in
             # Knowledge base embeddings on the GPU through Ollama (no Hugging Face download).
             RAG_EMBEDDING_ENGINE = "ollama";
             RAG_EMBEDDING_MODEL = "qwen3-embedding:0.6b";
+            # merge tiny Markdown sections into real chunks (else lone "> " lines win searches)
+            CHUNK_MIN_SIZE_TARGET = "400";
+            RAG_TOP_K = "8";
 
             ENABLE_VERSION_UPDATE_CHECK = "False";
             ENABLE_COMMUNITY_SHARING = "False";
