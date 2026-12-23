@@ -4,12 +4,31 @@
 #     off (the fallback is picked by the opencode wrapper in modules/laptop/software/packages.nix).
 #   - The rig's copy of the vault, and the `#vault` knowledge base in Open WebUI, follow the
 #     vault every 15 minutes (Documents/auto/common/rig.py vault-sync).
-{ ... }:
+{
+    inputs,
+    lib,
+    pkgs,
+    ...
+}:
 let
     chatUrl = "https://rig.moose-hoki.ts.net";
     autoPython = "/home/ryan/Documents/auto/lecture/.venv/bin/python";
+    opencodePkgs = inputs.nixpkgs-opencode.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 in
 {
+    # `opencode` on the rig's `coder` model; when the rig is off or streaming a game, the
+    # laptop's own `coder-lite` (modules/laptop/services/ollama.nix). Ahead of the system's
+    # plain opencode on PATH.
+    home.packages = [
+        (pkgs.writeShellScriptBin "opencode" ''
+            if ! ${lib.getExe pkgs.curl} -sf -m 2 http://100.101.139.22:11434/api/version >/dev/null; then
+                echo "opencode: rig unavailable, using the laptop's coder-lite model" >&2
+                export OPENCODE_CONFIG_CONTENT='{"model":"laptop/coder-lite","small_model":"laptop/coder-lite"}'
+            fi
+            exec ${opencodePkgs.opencode}/bin/opencode "$@"
+        '')
+    ];
+
     home.shellAliases.chat = "xdg-open ${chatUrl}";
 
     xdg.desktopEntries.rig-chat = {
