@@ -13,7 +13,7 @@ let
     # opencode on the rig's `coder` model (home/laptop/rig-ai.nix); when the rig is off or
     # streaming a game, the laptop's own `coder-lite` instead.
     opencode = pkgs.writeShellScriptBin "opencode" ''
-        if ! ${lib.getExe pkgs.curl} -sf -m 2 http://rig:11434/api/version >/dev/null; then
+        if ! ${lib.getExe pkgs.curl} -sf -m 2 http://100.101.139.22:11434/api/version >/dev/null; then
             echo "opencode: rig unavailable, using the laptop's coder-lite model" >&2
             export OPENCODE_CONFIG_CONTENT='{"model":"laptop/coder-lite","small_model":"laptop/coder-lite"}'
         fi

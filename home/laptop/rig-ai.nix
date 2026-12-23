@@ -39,7 +39,7 @@ in
                 npm = "@ai-sdk/openai-compatible";
                 name = "Rig (RTX 4090)";
                 options = {
-                    baseURL = "http://rig:11434/v1";
+                    baseURL = "http://100.101.139.22:11434/v1"; # the rig's fixed Tailscale address
                     # big prompts on a cold model take a while to start streaming
                     headerTimeout = 600000;
                     chunkTimeout = 600000;
