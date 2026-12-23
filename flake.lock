@@ -109,6 +109,22 @@
         "type": "github"
       }
     },
+    "peckhamr": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798035608,
+        "narHash": "sha256-k9rjBdbn9fztz6Nlfkbr8OWXdlSJHPEnv4BlQqmh9wE=",
+        "owner": "statikana",
+        "repo": "peckhamr.com",
+        "rev": "539b27a93fd8240884df20c27239cd97ee8e00e3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "statikana",
+        "repo": "peckhamr.com",
+        "type": "github"
+      }
+    },
     "rig-runner": {
       "inputs": {
         "nixpkgs": [
@@ -137,6 +153,7 @@
         "nixpkgs": "nixpkgs",
         "nixpkgs-ollama": "nixpkgs-ollama",
         "nixpkgs-opencode": "nixpkgs-opencode",
+        "peckhamr": "peckhamr",
         "rig-runner": "rig-runner",
         "sops-nix": "sops-nix"
       }
