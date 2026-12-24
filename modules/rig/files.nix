@@ -1,4 +1,4 @@
-# The rig's files in the browser: peckhamr.com/cosmo/rig (site repo: server/files/main.ts).
+# The rig's files in the browser: in Cosmo at peckhamr.com/cosmo (site repo: server/files/main.ts).
 #
 #   browser -> peckhamr.service (who is asking? src/lib/server/rigFiles.ts)
 #           -> /run/rig-files/sock -> rig-files.service (what may be read? .../node/rigFs.ts)
@@ -90,7 +90,7 @@ in
     systemd.tmpfiles.rules = [ "a+ /home/ryan - - - - u:rig-files:r-x" ];
 
     systemd.services.rig-files = {
-        description = "Read-only file browser backend for peckhamr.com/cosmo/rig";
+        description = "Read-only file browser backend for the rig in Cosmo";
         wantedBy = [ "multi-user.target" ];
         environment = {
             RIG_FILES_SOCKET = socket;
