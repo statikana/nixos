@@ -6,6 +6,7 @@ see the GPU or other services. The page reads this file (src/lib/server/status.t
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import shutil
@@ -14,6 +15,8 @@ import subprocess
 import time
 
 OUT = os.environ.get("RIG_STATUS_FILE", "/run/rig-status/status.json")
+HEALTH = os.path.join(os.path.dirname(OUT), "health.json")  # asked for less often, see drives()
+HEALTH_EVERY = 1800
 SERVICES = os.environ.get("RIG_STATUS_SERVICES", "").split()
 DISKS = os.environ.get("RIG_STATUS_DISKS", "/").split()
 
@@ -80,9 +83,97 @@ def services() -> dict:
     return dict(zip(SERVICES, states + ["unknown"] * (len(SERVICES) - len(states))))
 
 
+def sensors() -> dict:
+    """The hottest reading of the processor and the NVMe disk, in whole degrees."""
+    chips = {"k10temp": "cpu", "nvme": "nvme"}
+    out: dict = {"cpu": None, "nvme": None}
+    for name_file in glob.glob("/sys/class/hwmon/hwmon*/name"):
+        try:
+            with open(name_file) as f:
+                key = chips.get(f.read().strip())
+            if not key:
+                continue
+            for path in glob.glob(os.path.join(os.path.dirname(name_file), "temp*_input")):
+                with open(path) as f:
+                    out[key] = max(out[key] or 0, round(int(f.read()) / 1000))
+        except (OSError, ValueError):
+            continue
+    return out
+
+
+def failed_units() -> list[str]:
+    lines = run("systemctl", "list-units", "--state=failed", "--plain", "--no-legend", "--full").splitlines()
+    return [line.split()[0].removesuffix(".service") for line in lines if line.strip()]
+
+
+def smart(dev: str) -> dict | None:
+    """What smartctl knows about a drive, or None (asleep: it isn't woken for this)."""
+    try:
+        d = json.loads(run("smartctl", "-n", "standby", "-H", "-A", "-j", dev))
+    except ValueError:
+        return None
+    return d if "smart_status" in d else None
+
+
+def smart_faults(d: dict) -> list[str]:
+    bad = []
+    if not d["smart_status"].get("passed", True):
+        bad.append("the drive says it is failing")
+    nv = d.get("nvme_smart_health_information_log")
+    if nv:
+        # Bit 1 of the warning is heat, which the temperature alert covers.
+        if nv.get("critical_warning", 0) & ~2:
+            bad.append("the drive raised a warning")
+        if nv.get("media_errors", 0):
+            bad.append(f"{nv['media_errors']} read or write errors")
+        if nv.get("percentage_used", 0) >= 90:
+            bad.append(f"{nv['percentage_used']}% worn out")
+    names = {5: "replaced sectors", 187: "read errors", 197: "sectors it can't read", 198: "lost sectors"}
+    for a in d.get("ata_smart_attributes", {}).get("table", []):
+        if a["id"] in names and a["raw"]["value"]:
+            bad.append(f"{a['raw']['value']} {names[a['id']]}")
+    return bad
+
+
+def btrfs_errors(mount: str) -> int:
+    return sum(int(line.split()[-1]) for line in run("btrfs", "device", "stats", mount).splitlines() if line.split()[-1].isdigit())
+
+
+def drives() -> dict:
+    """Drive health, asked for every half hour: {"at", "hdd_temp", "drives": [{name, ok, detail}]}."""
+    try:
+        with open(HEALTH) as f:
+            old = json.load(f)
+        if time.time() - old["at"] < HEALTH_EVERY:
+            return old
+    except (OSError, ValueError, KeyError):
+        old = {}
+    before = {d["name"]: d for d in old.get("drives", [])}
+    new = {"at": time.time(), "hdd_temp": None, "drives": []}
+    # name=device=mount
+    for name, dev, mount in (d.split("=") for d in os.environ.get("RIG_STATUS_DRIVES", "").split(";") if d):
+        info = smart(dev)
+        if info is None:
+            if name in before:
+                new["drives"].append(before[name])
+            continue
+        faults = smart_faults(info)
+        errors = btrfs_errors(mount)
+        if errors:
+            faults.append(f"{errors} file system errors")
+        if "ata_smart_attributes" in info:
+            new["hdd_temp"] = info.get("temperature", {}).get("current")
+        new["drives"].append({"name": name, "ok": not faults, "detail": ", ".join(faults)})
+    with open(HEALTH + ".tmp", "w") as f:
+        json.dump(new, f)
+    os.replace(HEALTH + ".tmp", HEALTH)
+    return new
+
+
 def main() -> None:
     with open("/proc/uptime") as f:
         uptime = float(f.read().split()[0])
+    health = drives()
     status = {
         "updated_at": int(time.time() * 1000),
         "hostname": socket.gethostname(),
@@ -93,6 +184,9 @@ def main() -> None:
         "disks": disks(),
         "streaming": os.path.exists("/run/rig-stream/active"),
         "services": services(),
+        "temps": {**sensors(), "hdd": health["hdd_temp"]},
+        "failed_units": failed_units(),
+        "disk_health": health["drives"],
     }
     tmp = OUT + ".tmp"
     with open(tmp, "w") as f:

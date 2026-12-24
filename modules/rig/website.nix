@@ -78,6 +78,7 @@ in
             # For results from the rig runner, on this machine. From outside, Cloudflare stops at 100 MB,
             # and the site has its own limits for everything else.
             BODY_SIZE_LIMIT = "5G";
+            RIG_ALERTS = "1"; # tell the owner's phone when something is wrong (status.nix gathers it)
             NODE_ENV = "production";
             PECKHAMR_VERSION = inputs.peckhamr.shortRev or "dirty"; # shown on /status
         };
