@@ -26,7 +26,7 @@ in
                 "${pkgs.sshfs}/bin/sshfs -f -p 2222 peckhamr@100.101.139.22:/cosmo %h/Cosmo"
                 "-o HostKeyAlias=rig,UserKnownHostsFile=${knownHosts},GlobalKnownHostsFile=/dev/null,StrictHostKeyChecking=yes"
                 "-o BatchMode=yes,ConnectTimeout=10,ServerAliveInterval=5,ServerAliveCountMax=3"
-                "-o idmap=user,dir_cache=yes,dcache_timeout=5,fsname=Cosmo"
+                "-o uid=%U,gid=%G,dir_cache=yes,dcache_timeout=5,fsname=Cosmo"
             ];
             ExecStopPost = toString (
                 pkgs.writeShellScript "cosmo-folder-post" ''
