@@ -44,11 +44,11 @@
     "magic-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1798141304,
-        "narHash": "sha256-9Sgz7ucUnMw0Yjr8hmjtICBp/mq+FUm9AuNBfPgjDp0=",
+        "lastModified": 1798149819,
+        "narHash": "sha256-Xbss4zb1D8lSqn+WpwEZRy0kYNM5s64q2agsl8/pymM=",
         "ref": "refs/heads/main",
-        "rev": "f1bf6df95757a57f94eba9faa94998ed49a9088e",
-        "revCount": 21,
+        "rev": "e54dee7dda54c55fa939eac795e5018094df68b4",
+        "revCount": 22,
         "type": "git",
         "url": "file:///home/ryan/statikana/magic-web"
       },
@@ -60,11 +60,11 @@
     "mtg-engine": {
       "flake": false,
       "locked": {
-        "lastModified": 1798139663,
-        "narHash": "sha256-ZT/dA1PeAMwqJiMl3xNLT21ykQePBxDiwb2yVs9Y8m8=",
+        "lastModified": 1798149819,
+        "narHash": "sha256-6wMv4p1Ea4YgqE98IHw4y8PChjBMbSnGcalIX7QYYAU=",
         "ref": "refs/heads/master",
-        "rev": "4143d80ce793628453251f14e7a45de266ca7edd",
-        "revCount": 15,
+        "rev": "57698e70f0d98b0cee74d03021c2b1575fd3899a",
+        "revCount": 16,
         "type": "git",
         "url": "file:///home/ryan/statikana/mtg-engine"
       },
