@@ -18,7 +18,7 @@ in
                 pkgs.writeShellScript "cosmo-folder-pre" ''
                     /run/wrappers/bin/fusermount3 -uzq "$HOME/Cosmo" 2>/dev/null || true
                     mkdir -p "$HOME/Cosmo"
-                    chmod 500 "$HOME/Cosmo"
+                    chmod 700 "$HOME/Cosmo" # mounting needs it; locked again below
                 ''
             );
             Environment = "PATH=/run/wrappers/bin:${pkgs.openssh}/bin:${pkgs.coreutils}/bin";
@@ -28,7 +28,12 @@ in
                 "-o BatchMode=yes,ConnectTimeout=10,ServerAliveInterval=5,ServerAliveCountMax=3"
                 "-o idmap=user,dir_cache=yes,dcache_timeout=5,fsname=Cosmo"
             ];
-            ExecStopPost = "-/run/wrappers/bin/fusermount3 -uzq %h/Cosmo";
+            ExecStopPost = toString (
+                pkgs.writeShellScript "cosmo-folder-post" ''
+                    /run/wrappers/bin/fusermount3 -uzq "$HOME/Cosmo" 2>/dev/null || true
+                    chmod 500 "$HOME/Cosmo"
+                ''
+            );
             Restart = "always";
             RestartSec = 20;
         };
