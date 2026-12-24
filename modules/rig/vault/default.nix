@@ -5,13 +5,15 @@
 #            (home/laptop/vault.nix)
 #   iPhone   Obsidian's Remotely Save plugin, over WebDAV at https://rig.moose-hoki.ts.net:8444
 #   GitHub   vault-git, every 15 minutes (statikana/obsidian, private)
-#   chat     vault-search keeps Open WebUI's #vault in step
+#   chat     vault-search keeps Open WebUI's #vault in step; vault-service has its tools
+#   photos and lectures   vault-service files what the rig's jobs wrote (~/statikana/rig-runner/vault)
 #   website  reads classes/ and "Lecture Data"/ and nothing else (below)
 #
 # All of it is tailnet only and runs as the user `vault`. Its group may read. Undo: old versions in
 # /var/lib/vault/versions (90 days), snapshots in /srv/vault-snapshots, git history on GitHub.
 {
     config,
+    inputs,
     lib,
     pkgs,
     ...
@@ -211,6 +213,37 @@ in
         };
     };
 
+    # ---------------------------------------------------------------- writing
+    # The one program here that writes notes: tools for the chat models on 127.0.0.1:8765, and a
+    # socket where the website can hand in a finished page or lecture. Group vault may use the socket.
+    systemd.services.vault-service = lib.mkMerge [
+        needsVault
+        {
+            description = "Writes notes in the vault, for the chat models and the website";
+            wantedBy = [ "multi-user.target" ];
+            before = [ "peckhamr.service" ];
+            environment = {
+                VAULT_ROOT = root;
+                VAULT_STATE = "${state}/service"; # backups and edits.log
+                VAULT_SOCKET = "/run/vault/sock";
+                PYTHONDONTWRITEBYTECODE = "1";
+            };
+            serviceConfig = asVault // {
+                ExecStart = "${
+                    pkgs.python3.withPackages (ps: [
+                        ps.mcp
+                        ps.uvicorn
+                        ps.starlette
+                    ])
+                }/bin/python ${inputs.rig-runner}/vault/service.py";
+                RuntimeDirectory = "vault";
+                RuntimeDirectoryMode = "0750";
+                Restart = "always";
+                RestartSec = 5;
+            };
+        }
+    ];
+
     # ---------------------------------------------------------------- snapshots
     services.btrbk.instances.vault = {
         onCalendar = "hourly";
@@ -231,6 +264,7 @@ in
     systemd.services.peckhamr = {
         after = [ "vault-folder.service" ];
         environment.VAULT_ROOT = root;
+        environment.VAULT_SOCKET = "/run/vault/sock";
         serviceConfig = {
             SupplementaryGroups = [ "vault" ];
             TemporaryFileSystem = [ "${root}:ro" ];

@@ -16,6 +16,7 @@ let
         "tailscaled"
         "syncthing"
         "vault-webdav"
+        "vault-service"
     ];
 in
 {

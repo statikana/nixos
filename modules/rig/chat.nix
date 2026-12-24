@@ -3,14 +3,13 @@
 # Open WebUI listens on localhost only; Tailscale Serve puts it on the tailnet with HTTPS
 # and tells it who is asking (Tailscale-User-Login), so there's no separate account or
 # password. Web search goes through a private SearXNG on the rig. The vault (classes,
-# backpack, career) is a knowledge base, `#vault` in a chat, kept in sync by the laptop
-# (Documents/auto/common/vault_kb.py).
+# backpack, career) is a knowledge base, `#vault` in a chat, kept in step by
+# vault-search (vault/default.nix).
 { config, pkgs, ... }:
 let
     webuiPort = 8080;
     searxPort = 8888;
     coursesPort = 8766;
-    laptopIp = "100.125.70.51"; # ryan-nixos on the tailnet (fixed for the life of the node)
 in
 {
     services.open-webui = {
@@ -55,9 +54,7 @@ in
             ENABLE_USER_STATUS = "False";
 
             # Every model gets web search (on by default; the model decides when to search), the
-            # vault tools (search, read and edit the real vault on the laptop,
-            # home/laptop/vault_mcp.py; when the laptop is asleep a chat just says it couldn't
-            # reach them) and the course planner tools (courses_mcp.py below).
+            # vault tools (search, read and edit; vault/default.nix) and the course planner tools (courses_mcp.py below).
             DEFAULT_MODEL_METADATA = builtins.toJSON {
                 capabilities.web_search = true;
                 defaultFeatureIds = [ "web_search" ];
@@ -69,7 +66,7 @@ in
             TOOL_SERVER_CONNECTIONS = builtins.toJSON [
                 {
                     type = "mcp";
-                    url = "http://${laptopIp}:8765/mcp";
+                    url = "http://127.0.0.1:8765/mcp"; # vault/default.nix
                     auth_type = "none";
                     key = "";
                     config.enable = true;
