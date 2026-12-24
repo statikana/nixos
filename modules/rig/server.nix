@@ -24,7 +24,7 @@
         sops
         age
         ssh-to-age
-        # Auto Suite GPU jobs (modules/rig/ml.nix)
+        # by hand, and for the laptop's backup (rsync)
         rsync
         uv
         ffmpeg

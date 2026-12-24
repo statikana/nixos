@@ -51,7 +51,7 @@ let
         {
             label = "Home";
             path = "/home/ryan";
-            note = "Auto Suite's working copy, caches";
+            note = "Leftovers and caches";
         }
         {
             label = "System";

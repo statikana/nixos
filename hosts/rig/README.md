@@ -11,13 +11,13 @@ Modules are in `modules/rig/`.
 | Service | Reach it at | Module | Logs |
 | --- | --- | --- | --- |
 | peckhamr.com | The public site, through a Cloudflare Tunnel. Its files are on the hard disk, its databases on the NVMe | `website.nix` | `journalctl -u peckhamr` |
-| rig-runner: sandboxed TeX builds for the site | Localhost only | `runner.nix` | `journalctl -u rig-runner` |
+| rig-runner: TeX, Studio, note photos and lecture notes, sandboxed | Asks the site for jobs | `runner.nix` | `journalctl -u rig-runner` |
+| The vault, `/srv/vault`: sync with the laptop, WebDAV for the phone, GitHub every 15 min, and the one service that writes notes | Tailnet | `vault/` | `journalctl -u vault-service` |
+| Magic: Commander at peckhamr.com/magic | Through the site | `magic.nix` | `journalctl -u magic` |
 | Ollama: `chat`, `coder`, `vault` models | `:11434` on the tailnet | `ml.nix` | `journalctl -u ollama` |
 | Open WebUI: chat, web search, `#vault` | https://rig.moose-hoki.ts.net (tailnet) | `chat.nix` | `journalctl -u open-webui` |
 | Sunshine: game streaming | Moonlight, over Tailscale | `gaming.nix` | [below](#game-streaming) |
 | Health for peckhamr.com/status | `/run/rig-status/status.json` | `status.nix` | `journalctl -u rig-status` |
-
-Auto Suite also sends its GPU jobs here over SSH (`~/Documents/auto`, `common/rig.py`).
 
 ## Day to day
 
@@ -31,7 +31,7 @@ Auto Suite also sends its GPU jobs here over SSH (`~/Documents/auto`, `common/ri
 
 After using Windows, check that "Linux Boot Manager" is still first in the BIOS boot order. Windows updates sometimes move their own entry to the top, and the rig would then start Windows after a power cut.
 
-**While it's off or in Windows:** the site shows its offline page, chat is unreachable, `opencode` waits, and Auto Suite and Studio GPU jobs stay queued. **While a game streams:** Ollama is stopped, and GPU jobs wait for the stream to end.
+**While it's off or in Windows:** the site shows its offline page, chat is unreachable, `opencode` waits, and jobs from Studio and Cosmo stay queued. **While a game streams:** Ollama is stopped, and GPU jobs wait for the stream to end.
 
 ## Game streaming
 

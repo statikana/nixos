@@ -1,8 +1,6 @@
 # Local AI on the 4090: Ollama for chat (Open WebUI, modules/rig/chat.nix), the coding agent
-# (opencode on the laptop) and the laptop's Auto Suite GPU jobs (Documents/auto, which syncs
-# code and the vault here over Tailscale SSH and runs the same tools; common/rig.py).
-# The jobs need the uv-managed CPython and pip wheels (torch, CUDA, ctranslate2, opencv)
-# to run unpatched, so nix-ld is on.
+# (opencode on the laptop), Cosmo's Ask, and the runner's jobs that read or write notes.
+# nix-ld is on so uv-managed Python with pip wheels (torch, CUDA) runs unpatched, for work by hand.
 {
     config,
     inputs,
@@ -38,7 +36,7 @@ let
             from = "muse-glimmer-1.5:30b";
             ctx = 262144;
         };
-        # Auto Suite vault tools: vision + tools + thinking in one model.
+        # Ask, note photos and lecture notes: vision + tools + thinking in one model.
         vault = {
             from = "qwen3.8:27b";
             ctx = 32768;
@@ -72,7 +70,7 @@ in
     services.ollama = {
         enable = true;
         package = ollamaPkgs.ollama-cuda;
-        # Reachable from the laptop (opencode, Auto Suite) over Tailscale only: the firewall
+        # Reachable from the laptop (opencode) over Tailscale only: the firewall
         # trusts tailscale0 and keeps 11434 closed on the LAN.
         host = "0.0.0.0";
         environmentVariables = {
@@ -117,7 +115,7 @@ in
 
     # Games come first. While Sunshine is streaming (an NVENC session is open), stop Ollama:
     # that frees its VRAM and makes chat requests fail fast instead of stuttering the game.
-    # Auto Suite jobs see /run/rig-stream/active and wait for the stream to end.
+    # The runner sees /run/rig-stream/active and waits for the stream to end.
     systemd.services.rig-stream-guard = {
         description = "Pause local AI while a game stream is running";
         wantedBy = [ "multi-user.target" ];
