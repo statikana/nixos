@@ -8,7 +8,7 @@
 #                  machine can speak for a player. It's never written to a disk.
 #   magic-import   once: the decks from the site's old Magic database
 #
-# After commits there: nix flake update magic-web mtg-engine, then rebuild.
+# To put commits there live: ~/statikana/magic-web/deploy.sh (tests, robots, then this).
 # Data: /var/lib/magic (magic.sqlite, cards/). A copy of the database goes to /var/lib/peckhamr/db
 # every night, which the laptop backs up.
 {
@@ -237,6 +237,13 @@ in
             serviceConfig.EnvironmentFile = [ "-${secret}" ];
         };
     };
+
+    # What players reported as wrong: `magic-reports`, or `magic-reports 3` for all of one.
+    environment.systemPackages = [
+        (pkgs.writeShellScriptBin "magic-reports" ''
+            exec ${pkgs.util-linux}/bin/runuser -u magic -- env MAGIC_SQLITE_PATH=${state}/magic.sqlite ${lib.getExe server} reports "$@"
+        '')
+    ];
 
     systemd.timers = {
         magic-cards-refresh = {
