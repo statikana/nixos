@@ -1,11 +1,10 @@
 # peckhamr.com rig runner (~/statikana/rig-runner): claims signed jobs from the site (TeX, and
 # Studio's conversions, transcripts and OCR) and runs each in a bubblewrap sandbox (no network, only
-# its own folder). It runs here, next
-# to the site (modules/rig/website.nix), and talks to it on localhost. Moved from the laptop on
+# its own folder). It runs here, next to the site (modules/rig/website.nix), and talks to it on localhost. Moved from the laptop on
 # 2026-12-23; the service itself is the runner repo's NixOS module.
 #
 # Secrets: the shared secrets/secrets.yaml (readable by the laptop and the rig):
-#   rig-runner-token   a peckhamr.com API token (pk_...)
+#   rig-runner-token   a peckhamr.com API token (pk_...) with the scope "runner": good for jobs only
 #   rig-runner-secret  RUNNER_SECRET, the same value as RIG_RUNNER_SECRET in peckhamr-env
 # Logs: journalctl -u rig-runner. Jobs: /var/lib/rig-runner/jobs.
 { config, inputs, ... }:
