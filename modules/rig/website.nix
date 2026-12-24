@@ -12,10 +12,8 @@
 # scripts/fs-bucket-get.mjs), on the 4 TB hard disk (hosts/rig/disk.nix). The laptop copies it all daily (home/laptop/peckhamr-backup.nix).
 # The service only answers Cloudflare traffic that comes through the edge Worker.
 #
-# Deploy a new site version: push it, then `npm run deploy` in the site repo (it runs
-# `nix flake update peckhamr --refresh` here and reb-rig).
+# New versions go live by themselves once pushed and tested: deploy.nix.
 {
-    inputs,
     pkgs,
     config,
     ...
@@ -24,25 +22,8 @@ let
     port = 3000;
     nodejs = pkgs.nodejs_24;
 
-    site = pkgs.buildNpmPackage {
-        pname = "peckhamr-site";
-        version = inputs.peckhamr.shortRev or "dirty";
-        src = inputs.peckhamr;
-        inherit nodejs;
-        npmDeps = pkgs.importNpmLock { npmRoot = inputs.peckhamr; };
-        inherit (pkgs.importNpmLock) npmConfigHook;
-        # no postinstall downloads
-        npmFlags = [ "--ignore-scripts" ];
-        npmBuildScript = "build";
-        installPhase = ''
-            runHook preInstall
-            npm prune --omit=dev --ignore-scripts
-            mkdir -p $out/lib/peckhamr
-            # migrations/: read at startup (src/lib/server/migrations.ts, relative to WorkingDirectory)
-            cp -r build migrations package.json node_modules $out/lib/peckhamr/
-            runHook postInstall
-        '';
-    };
+    # The version that's live, put there by the updater (deploy.nix).
+    site = "/nix/var/nix/profiles/peckhamr/lib/peckhamr";
 in
 {
     # modules/rig/files.nix runs another program from the same build
@@ -65,6 +46,8 @@ in
         # files/ is a separate disk. Without it the site must not run: every Cosmo file would
         # look missing, and new ones would land on the wrong disk.
         unitConfig.RequiresMountsFor = [ "/var/lib/peckhamr/files" ];
+        # A fresh install has no version yet; the updater brings the first one and starts this.
+        unitConfig.ConditionPathExists = "${site}/build/server.mjs";
         environment = {
             PECKHAMR_DATA = "/var/lib/peckhamr";
             HOST = "127.0.0.1";
@@ -80,14 +63,16 @@ in
             BODY_SIZE_LIMIT = "5G";
             RIG_ALERTS = "1"; # tell the owner's phone when something is wrong (status.nix gathers it)
             NODE_ENV = "production";
-            PECKHAMR_VERSION = inputs.peckhamr.shortRev or "dirty"; # shown on /status
         };
         serviceConfig = {
-            ExecStart = "${nodejs}/bin/node ${site}/lib/peckhamr/build/server.mjs";
+            ExecStart = "${nodejs}/bin/node ${site}/build/server.mjs";
             # GOOGLE_/GITHUB_CLIENT_ID and _SECRET, NOTES_SYNC_KEY, RIG_RUNNER_SECRET and ORIGIN_SECRET
             # (shared with the edge Worker): secrets/rig.yaml, peckhamr-env
-            EnvironmentFile = config.sops.secrets.peckhamr-env.path;
-            WorkingDirectory = "${site}/lib/peckhamr";
+            EnvironmentFile = [
+                config.sops.secrets.peckhamr-env.path
+                "-${site}/version.env"
+            ];
+            WorkingDirectory = site;
             User = "peckhamr";
             Group = "peckhamr";
             StateDirectory = "peckhamr";

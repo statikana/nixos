@@ -25,7 +25,7 @@ Auto Suite also sends its GPU jobs here over SSH (`~/Documents/auto`, `common/ri
 | --- | --- |
 | Deploy a config change | Edit here on the laptop, then `reb-rig`. It builds on the rig, then commits and pushes |
 | Undo one | On the rig as root: `nixos-rebuild switch --rollback` |
-| Deploy the site | `npm run deploy` in its repo ([operations.md](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md)) |
+| Deploy the site | Push to its `master`. It goes live by itself (`deploy.nix`, [operations.md](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md)) |
 | Swap a model or its context size | The `aliases` block in `ml.nix`, then `reb-rig` |
 | Boot Windows | Pick it in the BIOS boot menu |
 

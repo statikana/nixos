@@ -91,6 +91,7 @@ in
 
     systemd.services.rig-files = {
         description = "Read-only file browser backend for the rig in Cosmo";
+        unitConfig.ConditionPathExists = "${peckhamrSite}/build/rig-files.mjs"; # see website.nix
         wantedBy = [ "multi-user.target" ];
         environment = {
             RIG_FILES_SOCKET = socket;
@@ -98,7 +99,7 @@ in
             UV_THREADPOOL_SIZE = "8";
         };
         serviceConfig = {
-            ExecStart = "${pkgs.nodejs_24}/bin/node ${peckhamrSite}/lib/peckhamr/build/rig-files.mjs";
+            ExecStart = "${pkgs.nodejs_24}/bin/node ${peckhamrSite}/build/rig-files.mjs";
             User = "rig-files";
             Group = "rig-files";
             RuntimeDirectory = "rig-files";

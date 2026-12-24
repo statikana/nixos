@@ -170,6 +170,15 @@ def drives() -> dict:
     return new
 
 
+def site_update() -> dict | None:
+    """What the site's updater did last (peckhamr_deploy.py)."""
+    try:
+        with open("/var/lib/peckhamr-deploy/state.json") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def main() -> None:
     with open("/proc/uptime") as f:
         uptime = float(f.read().split()[0])
@@ -186,6 +195,7 @@ def main() -> None:
         "services": services(),
         "temps": {**sensors(), "hdd": health["hdd_temp"]},
         "failed_units": failed_units(),
+        "site_update": site_update(),
         "disk_health": health["drives"],
     }
     tmp = OUT + ".tmp"
