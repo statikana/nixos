@@ -10,7 +10,7 @@
         };
         Service = {
             ExecStart = "${pkgs.python3}/bin/python3 ${./scripts/cosmo}/cosmo.py clip watch";
-            Environment = "PATH=${pkgs.wl-clipboard}/bin:${pkgs.libnotify}/bin";
+            Environment = "PATH=${pkgs.wl-clipboard}/bin:${pkgs.coreutils}/bin:${pkgs.libnotify}/bin";
             Restart = "always";
             RestartSec = 10;
         };
