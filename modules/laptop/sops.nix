@@ -14,6 +14,10 @@
             rig-runner-secret = {
                 owner = "ryan";
             };
+            # The owner key for the `cosmo` command (the site's NOTES_SYNC_KEY).
+            cosmo-key = {
+                owner = "ryan";
+            };
         };
     };
 }

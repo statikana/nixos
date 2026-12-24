@@ -19,9 +19,13 @@ Paths are folder paths from the top of My Drive, like `Homelab/todo.md`
   cosmo restore ID                bring a file or folder back from Trash
   cosmo trash                     list the Trash
   cosmo info PATH                 id, size, dates, share link of a file or folder
+  cosmo clip                      print the clipboard shared with the phone
+  cosmo clip send [TEXT]          put this machine's clipboard (or TEXT) there
+  cosmo clip watch                copy what the phone sends to this machine's clipboard, as it comes
+  cosmo lectures [get] [WORD]     new lecture recordings and slides from Canvas (cosmo lectures -h)
 
 Global: --json (machine-readable output where it makes sense).
-Auth: $COSMO_KEY, else NOTES_SYNC_KEY from ~/Documents/auto/.env. API: $COSMO_API.
+Auth: $COSMO_KEY, else /run/secrets/cosmo-key (sops). API: $COSMO_API.
 """
 
 from __future__ import annotations
@@ -40,7 +44,7 @@ from pathlib import Path
 
 API = os.environ.get("COSMO_API", "https://peckhamr.com/cosmo/api")
 SITE = API.rsplit("/cosmo/", 1)[0]
-ENV_FILE = Path.home() / "Documents/auto/.env"
+KEY_FILE = Path("/run/secrets/cosmo-key")
 JSON_OUT = False
 
 mimetypes.add_type("text/markdown", ".md")
@@ -53,12 +57,10 @@ class CosmoError(Exception):
 
 def auth_key() -> str:
     key = os.environ.get("COSMO_KEY", "").strip()
-    if not key and ENV_FILE.exists():
-        for line in ENV_FILE.read_text().splitlines():
-            if line.startswith("NOTES_SYNC_KEY="):
-                key = line.split("=", 1)[1].strip().strip("'\"")
+    if not key and KEY_FILE.exists():
+        key = KEY_FILE.read_text().strip()
     if not key:
-        raise CosmoError(f"no key: set COSMO_KEY or NOTES_SYNC_KEY in {ENV_FILE}")
+        raise CosmoError(f"no key: set COSMO_KEY, or put it in {KEY_FILE}")
     return key
 
 
@@ -480,10 +482,47 @@ def cmd_info(args: list[str]) -> None:
             print(f"{k:12} {when(info[k])}")
 
 
+def cmd_clip(args: list[str]) -> None:
+    if not args:
+        return print(request("GET", {"action": "clipboard"})["text"])
+    if args[0] == "send":
+        text = " ".join(args[1:]) or subprocess.run(["wl-paste", "--no-newline", "--type", "text"], capture_output=True, text=True).stdout
+        if not text:
+            raise CosmoError("the clipboard has no text")
+        post_json({"action": "clipboard", "text": text, "source": "laptop"})
+        return print(f"sent {len(text)} characters")
+    if args[0] != "watch":
+        raise CosmoError("usage: cosmo clip [send [TEXT] | watch]")
+    since = request("GET", {"action": "clipboard"})["updated_at"]  # only what comes from now on
+    wait = 5
+    while True:
+        try:
+            # The site answers when something new is there, or after most of a minute.
+            got = request("GET", {"action": "clipboard", "since": since})
+            wait = 5
+        except CosmoError as e:
+            print(f"cosmo: {e}; again in {wait}s", file=sys.stderr, flush=True)
+            time.sleep(wait)
+            wait = min(wait * 2, 120)
+            continue
+        if got["updated_at"] > since:
+            since = got["updated_at"]
+            if got["source"] != "laptop" and got["text"]:
+                subprocess.run(["wl-copy", "--type", "text/plain"], input=got["text"], text=True)
+                subprocess.run(["notify-send", "Cosmo", "Copied text from your phone"], check=False)
+
+
+def cmd_lectures(args: list[str]) -> None:
+    import lectures
+
+    raise SystemExit(lectures.main(args))
+
+
 COMMANDS = {
     "ls": cmd_ls, "tree": cmd_tree, "find": cmd_find, "grep": cmd_grep, "cat": cmd_cat, "get": cmd_get,
     "put": cmd_put, "write": cmd_write, "edit": cmd_edit, "mkdir": cmd_mkdir, "mv": cmd_mv,
     "rm": cmd_rm, "restore": cmd_restore, "trash": cmd_trash, "info": cmd_info,
+    "clip": cmd_clip, "lectures": cmd_lectures,
 }
 
 

@@ -6,7 +6,7 @@
         inputs.rig-runner.packages.${pkgs.stdenv.hostPlatform.system}.default # peckhamr.com rig runner CLI (check / once); the service runs on the rig (modules/rig/runner.nix)
         # `cosmo`: Cosmo Drive from the terminal (ls, find, cat, put, write, edit, mv, rm...).
         # Claude Code / opencode learn it from the `cosmo` skill (~/.claude/skills/cosmo).
-        (writeShellScriptBin "cosmo" ''exec ${python3}/bin/python3 ${./scripts/cosmo/cosmo.py} "$@"'')
+        (writeShellScriptBin "cosmo" ''exec ${python3}/bin/python3 ${./scripts/cosmo}/cosmo.py "$@"'')
         wl-clipboard # CLI copy paste
         hyprshot # screenshots
         brightnessctl
