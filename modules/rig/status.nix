@@ -6,6 +6,7 @@
 let
     services = [
         "peckhamr"
+        "magic"
         "cloudflared-rig"
         "rig-files"
         "rig-runner"

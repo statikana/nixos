@@ -16,9 +16,6 @@
         "rig.moose-hoki.ts.net"
     ];
 
-    # The vault tools the rig's chat models use (home/laptop/vault_mcp.py), tailnet only.
-    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 8765 ];
-
     # `ssh rig` / `reb-rig`: the rig's Tailscale address is fixed for the life of the node.
     # HostKeyAlias makes SSH check it against programs.ssh.knownHosts.rig.
     programs.ssh.extraConfig = ''

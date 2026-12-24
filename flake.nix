@@ -29,6 +29,17 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
+        # Commander at peckhamr.com/magic and its rules engine (modules/rig/magic.nix)
+        # Update after commits there: nix flake update magic-web mtg-engine
+        magic-web = {
+            url = "git+file:///home/ryan/statikana/magic-web";
+            flake = false;
+        };
+        mtg-engine = {
+            url = "git+file:///home/ryan/statikana/mtg-engine";
+            flake = false;
+        };
+
         # declarative disk layout (hosts/rig/disk.nix)
         disko = {
             url = "github:nix-community/disko";

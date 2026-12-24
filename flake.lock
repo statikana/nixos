@@ -41,6 +41,38 @@
         "type": "github"
       }
     },
+    "magic-web": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798096384,
+        "narHash": "sha256-xGtCpZ/P8Wz2twyp+zckDDJoqEVbuK9eTXxKyMWu5O4=",
+        "ref": "refs/heads/main",
+        "rev": "3e0a462456a4750817c77b295bdf470947df56f7",
+        "revCount": 15,
+        "type": "git",
+        "url": "file:///home/ryan/statikana/magic-web"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/ryan/statikana/magic-web"
+      }
+    },
+    "mtg-engine": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798096415,
+        "narHash": "sha256-bTPQJ9Vi6MLgHtjtWREUOnGIRHiXkkfkxNAItqJQ2mU=",
+        "ref": "refs/heads/master",
+        "rev": "3c5c84d5cfc51dfdc7ba221faebe2cd548c7ebef",
+        "revCount": 11,
+        "type": "git",
+        "url": "file:///home/ryan/statikana/mtg-engine"
+      },
+      "original": {
+        "type": "git",
+        "url": "file:///home/ryan/statikana/mtg-engine"
+      }
+    },
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
@@ -133,6 +165,8 @@
       "inputs": {
         "disko": "disko",
         "home-manager": "home-manager",
+        "magic-web": "magic-web",
+        "mtg-engine": "mtg-engine",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs",
         "nixpkgs-ollama": "nixpkgs-ollama",

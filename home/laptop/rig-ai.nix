@@ -2,8 +2,6 @@
 #   - `chat` / the "Rig Chat" launcher entry open Open WebUI on the rig.
 #   - `opencode` uses the rig's `coder` model only, and waits for the rig when it's off (no
 #     laptop fallback: the laptop's A2000 does no real work).
-#   - vault-mcp: tools that let the chat models search, read and edit the real vault here
-#     (vault_mcp.py); Open WebUI on the rig connects to it over Tailscale.
 {
     inputs,
     lib,
@@ -13,10 +11,6 @@
 let
     chatUrl = "https://rig.moose-hoki.ts.net";
     opencodePkgs = inputs.nixpkgs-opencode.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-    vaultMcpPython = pkgs.python3.withPackages (ps: [
-        ps.mcp
-        ps.uvicorn
-    ]);
 in
 {
     # `opencode` on the rig's `coder` model, ahead of the system's plain opencode on PATH. When
@@ -133,18 +127,6 @@ in
                         }
                     ''}";
                     Restart = "on-failure";
-                };
-                Install.WantedBy = [ "default.target" ];
-            };
-
-            # The chat models' vault tools (port 8765, open on tailscale0 only; the server itself
-            # also refuses anyone but the rig). Backups and an edit log: ~/.local/state/vault-mcp.
-            vault-mcp = {
-                Unit.Description = "Vault tools for the rig's chat models (MCP)";
-                Service = {
-                    ExecStart = "${vaultMcpPython}/bin/python ${./vault_mcp.py}";
-                    Restart = "always";
-                    RestartSec = 5;
                 };
                 Install.WantedBy = [ "default.target" ];
             };

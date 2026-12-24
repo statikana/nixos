@@ -1,0 +1,257 @@
+# Commander at peckhamr.com/magic: the Rust server from ~/statikana/magic-web with the rules engine
+# from ~/statikana/mtg-engine. The site passes /magic on to it and says who is asking
+# (server/site/magic.ts in the site repo), so accounts stay in one place.
+#
+#   magic          the server, on 127.0.0.1:8787
+#   magic-cards    monthly: new card data from Scryfall, unless a game is going on
+#   magic-secret   at boot: a secret only the site and this server know, so nobody else on this
+#                  machine can speak for a player. It's never written to a disk.
+#   magic-import   once: the decks from the site's old Magic database
+#
+# After commits there: nix flake update magic-web mtg-engine, then rebuild.
+# Data: /var/lib/magic (magic.sqlite, cards/). A copy of the database goes to /var/lib/peckhamr/db
+# every night, which the laptop backs up.
+{
+    config,
+    inputs,
+    lib,
+    pkgs,
+    ...
+}:
+let
+    port = 8787;
+    state = "/var/lib/magic";
+    secret = "/run/magic-secret/env";
+
+    # The server uses the engine by path, as the two repos lie next to each other.
+    src = pkgs.runCommand "magic-src" { } ''
+        mkdir $out
+        cp -r --no-preserve=mode ${inputs.magic-web} $out/magic-web
+        cp -r --no-preserve=mode ${inputs.mtg-engine} $out/mtg-engine
+    '';
+    server = pkgs.rustPlatform.buildRustPackage {
+        name = "magic-web-server";
+        inherit src;
+        sourceRoot = "magic-src/magic-web/server";
+        cargoLock.lockFile = "${inputs.magic-web}/server/Cargo.lock";
+        buildFeatures = [ "real-engine" ];
+        nativeBuildInputs = [ pkgs.pkg-config ];
+        buildInputs = [
+            pkgs.sqlite
+            pkgs.zstd
+        ];
+        doCheck = false; # run before every commit there
+        meta.mainProgram = "magic-web-server";
+    };
+    engine-cli = pkgs.rustPlatform.buildRustPackage {
+        name = "mtg-cli";
+        src = inputs.mtg-engine;
+        cargoLock.lockFile = "${inputs.mtg-engine}/Cargo.lock";
+        cargoBuildFlags = [
+            "-p"
+            "mtg-cli"
+        ];
+        nativeBuildInputs = [ pkgs.pkg-config ];
+        buildInputs = [ pkgs.zstd ];
+        doCheck = false;
+        meta.mainProgram = "mtg-cli";
+    };
+    web = pkgs.buildNpmPackage {
+        name = "magic-web-app";
+        src = "${inputs.magic-web}/web";
+        nodejs = pkgs.nodejs_24;
+        npmDepsHash = "sha256-Dh8FRowQAAKVgPm9VsCs2/MtanyEh+clqwwJa8ZFtCw=";
+        installPhase = "cp -r build $out";
+    };
+
+    cards = pkgs.writeShellApplication {
+        name = "magic-cards";
+        runtimeInputs = [
+            pkgs.curl
+            pkgs.jq
+            pkgs.python3
+            pkgs.sqlite
+            engine-cli
+        ];
+        text = ''
+            cd ${state}
+            if [ -e cards ] && [ -e magic.sqlite ]; then
+                # A game remembers cards by their place in the database, so that can't change under it.
+                playing=$(sqlite3 "file:magic.sqlite?mode=ro" "SELECT count(*) FROM MagicLobbiesV2 WHERE status = 'active' AND updated_at > (unixepoch() - 7 * 86400) * 1000")
+                if [ "$playing" -gt 0 ]; then echo "$playing game(s) going on: next time"; exit 0; fi
+            fi
+            new=cards-$(date +%Y%m%d%H%M%S)
+            mkdir "$new"
+            trap 'rm -rf "$new"' ERR
+            fetch() { curl -fsSL --retry 3 -H 'User-Agent: magic-cards/1' -H 'Accept: */*' "$@"; }
+            fetch "$(fetch https://api.scryfall.com/bulk-data/oracle-cards | jq -r .jsonl_download_uri)" -o "$new/oracle-cards.jsonl.gz"
+            python3 ${inputs.magic-web}/data/card-data.py "$new/oracle-cards.jsonl.gz" "$new"
+            mtg-cli build-db "$new/oracle-cards.jsonl.gz" --decks "$new/starter-decks.json" --out "$new/cards.bin"
+            rm "$new/oracle-cards.jsonl.gz"
+            old=$(readlink cards || true)
+            ln -sfn "$new" cards
+            [ -z "$old" ] || rm -rf "$old"
+        '';
+    };
+
+    sandbox = {
+        User = "magic";
+        Group = "magic";
+        StateDirectory = "magic";
+        StateDirectoryMode = "0750";
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        RestrictSUIDSGID = true;
+        RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+        ];
+    };
+in
+{
+    users.users.magic = {
+        isSystemUser = true;
+        group = "magic";
+        home = state;
+    };
+    users.groups.magic = { };
+
+    systemd.services = {
+        magic-secret = {
+            description = "A secret for the site and its Magic server, new at every boot";
+            wantedBy = [ "multi-user.target" ];
+            before = [
+                "peckhamr.service"
+                "magic.service"
+            ];
+            serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                RuntimeDirectory = "magic-secret";
+                RuntimeDirectoryMode = "0700"; # systemd itself reads it for the two services
+                UMask = "0077";
+            };
+            script = ''echo "MAGIC_PROXY_SECRET=$(${pkgs.openssl}/bin/openssl rand -hex 32)" > ${secret}'';
+        };
+
+        magic = {
+            description = "Commander at peckhamr.com/magic";
+            wantedBy = [ "multi-user.target" ];
+            after = [
+                "magic-secret.service"
+                "magic-cards.service"
+                "magic-import.service"
+            ];
+            requires = [ "magic-secret.service" ];
+            wants = [
+                "magic-cards.service"
+                "magic-import.service"
+            ];
+            environment = {
+                HOST = "127.0.0.1";
+                PORT = toString port;
+                MAGIC_SQLITE_PATH = "${state}/magic.sqlite";
+                MAGIC_CARDS_BIN = "${state}/cards/cards.bin";
+                MAGIC_REQUIRE_CARDS_BIN = "1";
+                MAGIC_WEB_DIR = "${web}";
+            };
+            serviceConfig = sandbox // {
+                ExecStart = "${lib.getExe server} serve";
+                EnvironmentFile = secret;
+                Restart = "always";
+                RestartSec = 3;
+                MemoryMax = "4G";
+            };
+        };
+
+        magic-cards = {
+            description = "New card data for Magic";
+            after = [ "network-online.target" ];
+            wants = [ "network-online.target" ];
+            unitConfig.ConditionPathExists = "!${state}/cards/cards.bin"; # at start, only the first time
+            serviceConfig = sandbox // {
+                Type = "oneshot";
+                ExecStart = lib.getExe cards;
+                TimeoutStartSec = "15min";
+            };
+        };
+        magic-cards-refresh = {
+            description = "Monthly new card data for Magic";
+            serviceConfig = sandbox // {
+                Type = "oneshot";
+                ExecStart = lib.getExe cards;
+                ExecStartPost = "+${config.systemd.package}/bin/systemctl try-restart magic.service";
+                TimeoutStartSec = "15min";
+            };
+        };
+
+        magic-import = {
+            description = "Bring the decks over from the site's old Magic database";
+            after = [ "peckhamr.service" ];
+            unitConfig.ConditionPathExists = [
+                "!${state}/.imported"
+                "/var/lib/peckhamr/db/magic.sqlite"
+            ];
+            path = [
+                pkgs.sqlite
+                pkgs.util-linux
+            ];
+            environment.MAGIC_SQLITE_PATH = "${state}/magic.sqlite";
+            serviceConfig = {
+                Type = "oneshot";
+                PrivateTmp = true;
+            };
+            script = ''
+                install -d -o magic -g magic -m 0750 ${state}
+                sqlite3 /var/lib/peckhamr/db/magic.sqlite ".backup /tmp/old.sqlite"
+                chown magic /tmp/old.sqlite
+                runuser -u magic -- env MAGIC_SQLITE_PATH=$MAGIC_SQLITE_PATH ${lib.getExe server} import-decks /tmp/old.sqlite
+                runuser -u magic -- touch ${state}/.imported
+            '';
+        };
+
+        magic-backup = {
+            description = "Copy Magic's database to where the laptop backs up the site";
+            path = [ pkgs.sqlite ];
+            serviceConfig.Type = "oneshot";
+            script = ''
+                umask 077
+                sqlite3 ${state}/magic.sqlite ".backup /var/lib/peckhamr/db/magic-service.sqlite.new"
+                mv /var/lib/peckhamr/db/magic-service.sqlite.new /var/lib/peckhamr/db/magic-service.sqlite
+            '';
+        };
+
+        # The site's half. It starts without the secret too: then only /magic is missing.
+        peckhamr = {
+            after = [ "magic-secret.service" ];
+            wants = [ "magic-secret.service" ];
+            environment.MAGIC_URL = "http://127.0.0.1:${toString port}";
+            serviceConfig.EnvironmentFile = [ "-${secret}" ];
+        };
+    };
+
+    systemd.timers = {
+        magic-cards-refresh = {
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+                OnCalendar = "monthly";
+                RandomizedDelaySec = "6h";
+                Persistent = true;
+            };
+        };
+        magic-backup = {
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+                OnCalendar = "09:30 UTC";
+                Persistent = true;
+            };
+        };
+    };
+}
