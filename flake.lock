@@ -44,11 +44,11 @@
     "magic-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1798136468,
-        "narHash": "sha256-pvXQ/V2PmuSk0AYF0uYdj4cVkvL0NuWu8tNeMKaug1k=",
+        "lastModified": 1798136902,
+        "narHash": "sha256-7GhzlU2RpUb1Gi7TkzOz3QTynAzIjgZcXALqyKs3H58=",
         "ref": "refs/heads/main",
-        "rev": "e0f7d4d4fd6f85a0e1fdaffc512ad68b7b0e3d57",
-        "revCount": 16,
+        "rev": "5716583dacd7c15560af7767f0504dfaafc913f1",
+        "revCount": 18,
         "type": "git",
         "url": "file:///home/ryan/statikana/magic-web"
       },
