@@ -38,6 +38,7 @@
             # Admin services are reachable over Tailscale; nothing else is open
             # except SSH (key-only) and Tailscale's UDP port.
             trustedInterfaces = [ "tailscale0" ];
+            allowedTCPPorts = [ 22 ];
             checkReversePath = "loose"; # needed by Tailscale
         };
     };
@@ -50,7 +51,7 @@
 
     services.openssh = {
         enable = true;
-        openFirewall = true;
+        openFirewall = false; # port 22 is opened above; Cosmo's SFTP port (cosmo.nix) is tailnet only
         settings = {
             PasswordAuthentication = false;
             KbdInteractiveAuthentication = false;

@@ -40,9 +40,8 @@ in
     services.openssh = {
         ports = [
             22
-            sftpPort
+            sftpPort # tailnet only (networking.nix)
         ];
-        openFirewall = false; # 2222 is for the tailnet only (tailscale0 is trusted)
         extraConfig = ''
             Match LocalPort ${toString sftpPort}
                 AllowUsers peckhamr
@@ -55,8 +54,6 @@ in
                 PermitTunnel no
         '';
     };
-    networking.firewall.allowedTCPPorts = [ 22 ];
-
     services.btrbk.instances.cosmo = {
         onCalendar = "hourly";
         settings = {
