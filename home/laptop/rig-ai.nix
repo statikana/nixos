@@ -2,8 +2,6 @@
 #   - `chat` / the "Rig Chat" launcher entry open Open WebUI on the rig.
 #   - `opencode` uses the rig's `coder` model only, and waits for the rig when it's off (no
 #     laptop fallback: the laptop's A2000 does no real work).
-#   - The rig's copy of the vault, and the `#vault` knowledge base in Open WebUI, follow the
-#     vault every 15 minutes (Documents/auto/common/rig.py vault-sync).
 #   - vault-mcp: tools that let the chat models search, read and edit the real vault here
 #     (vault_mcp.py); Open WebUI on the rig connects to it over Tailscale.
 {
@@ -14,7 +12,6 @@
 }:
 let
     chatUrl = "https://rig.moose-hoki.ts.net";
-    autoPython = "/home/ryan/Documents/auto/lecture/.venv/bin/python";
     opencodePkgs = inputs.nixpkgs-opencode.legacyPackages.${pkgs.stdenv.hostPlatform.system};
     vaultMcpPython = pkgs.python3.withPackages (ps: [
         ps.mcp
@@ -151,27 +148,6 @@ in
                 };
                 Install.WantedBy = [ "default.target" ];
             };
-
-            auto-rig-vault-sync = {
-                Unit = {
-                    Description = "Sync the vault to the rig and refresh its #vault knowledge base";
-                    After = [ "network-online.target" ];
-                };
-                Service = {
-                    Type = "oneshot";
-                    WorkingDirectory = "/home/ryan/Documents/auto";
-                    ExecStart = "${autoPython} /home/ryan/Documents/auto/common/rig.py vault-sync";
-                };
-            };
-        };
-        timers.auto-rig-vault-sync = {
-            Unit.Description = "Sync the vault to the rig every 15 minutes";
-            Timer = {
-                OnBootSec = "5min";
-                OnUnitActiveSec = "15min";
-                Persistent = true;
-            };
-            Install.WantedBy = [ "timers.target" ];
         };
     };
 }

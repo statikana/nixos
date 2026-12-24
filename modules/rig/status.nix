@@ -14,6 +14,8 @@ let
         "courses-mcp"
         "searx"
         "tailscaled"
+        "syncthing"
+        "vault-webdav"
     ];
 in
 {

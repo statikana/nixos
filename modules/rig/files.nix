@@ -31,6 +31,11 @@ let
     socket = "/run/rig-files/sock";
     places = [
         {
+            label = "Vault";
+            path = "/srv/vault";
+            note = "All of Obsidian: classes, backpack, career, archive";
+        }
+        {
             label = "Hard disk: code";
             path = "/mnt/code";
             note = "Old Windows projects";
@@ -46,7 +51,7 @@ let
         {
             label = "Home";
             path = "/home/ryan";
-            note = "Auto Suite, the vault's copy, caches";
+            note = "Auto Suite's working copy, caches";
         }
         {
             label = "System";
