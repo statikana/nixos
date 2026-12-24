@@ -68,6 +68,7 @@ let
         name = "magic-cards";
         runtimeInputs = [
             pkgs.curl
+            pkgs.gzip # mtg-cli unpacks the download with it
             pkgs.jq
             pkgs.python3
             pkgs.sqlite

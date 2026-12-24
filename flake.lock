@@ -60,11 +60,11 @@
     "mtg-engine": {
       "flake": false,
       "locked": {
-        "lastModified": 1798096415,
-        "narHash": "sha256-bTPQJ9Vi6MLgHtjtWREUOnGIRHiXkkfkxNAItqJQ2mU=",
+        "lastModified": 1798099206,
+        "narHash": "sha256-69H/I5krsNkPl/Y6KujXG4xT3f6trWDVZJ9iFMlg2vE=",
         "ref": "refs/heads/master",
-        "rev": "3c5c84d5cfc51dfdc7ba221faebe2cd548c7ebef",
-        "revCount": 11,
+        "rev": "e1481a64a7fbe4caf7dbc8577c2755bfb407aa9c",
+        "revCount": 12,
         "type": "git",
         "url": "file:///home/ryan/statikana/mtg-engine"
       },
@@ -148,11 +148,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798089483,
-        "narHash": "sha256-mP/w3wUNfSvaEl5tpHSGywF1IofQp0kBsLFUdd8a05s=",
+        "lastModified": 1798092123,
+        "narHash": "sha256-tW8I8KkokUYh5jm+JyKWU3UeJw/0X4xgac9+to7cviw=",
         "ref": "refs/heads/main",
-        "rev": "9cdaf187b4e94689d2884007f3b9385d9df1b746",
-        "revCount": 9,
+        "rev": "6f06d082ca72e365cead8de2633ff51f8a6606cd",
+        "revCount": 11,
         "type": "git",
         "url": "file:///home/ryan/statikana/rig-runner"
       },
