@@ -21,7 +21,7 @@ in
                     chmod 500 "$HOME/Cosmo"
                 ''
             );
-            Environment = "PATH=/run/wrappers/bin:${pkgs.openssh}/bin";
+            Environment = "PATH=/run/wrappers/bin:${pkgs.openssh}/bin:${pkgs.coreutils}/bin";
             ExecStart = builtins.concatStringsSep " " [
                 "${pkgs.sshfs}/bin/sshfs -f -p 2222 peckhamr@100.101.139.22:/cosmo %h/Cosmo"
                 "-o HostKeyAlias=rig,UserKnownHostsFile=${knownHosts},GlobalKnownHostsFile=/dev/null,StrictHostKeyChecking=yes"
