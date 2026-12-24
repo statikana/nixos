@@ -1,5 +1,6 @@
-# peckhamr.com rig runner (~/statikana/rig-runner): claims signed TeX-to-PDF jobs from the site
-# and compiles each in a bubblewrap sandbox (no network, only its own folder). It runs here, next
+# peckhamr.com rig runner (~/statikana/rig-runner): claims signed jobs from the site (TeX, and
+# Studio's conversions, transcripts and OCR) and runs each in a bubblewrap sandbox (no network, only
+# its own folder). It runs here, next
 # to the site (modules/rig/website.nix), and talks to it on localhost. Moved from the laptop on
 # 2026-12-23; the service itself is the runner repo's NixOS module.
 #
@@ -29,6 +30,10 @@ in
         site = "http://127.0.0.1:3000";
         tokenFile = config.sops.secrets.rig-runner-token.path;
         secretFile = config.sops.secrets.rig-runner-secret.path;
+        studio = {
+            enable = true;
+            busyFlag = "/run/rig-stream/active"; # a game is streaming (ml.nix)
+        };
     };
 
     systemd.services.rig-runner = {

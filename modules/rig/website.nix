@@ -75,7 +75,9 @@ in
             PROTOCOL_HEADER = "x-forwarded-proto";
             HOST_HEADER = "x-peckhamr-host";
             ADDRESS_HEADER = "x-peckhamr-client-ip";
-            BODY_SIZE_LIMIT = "110M"; # Cloudflare's own request limit is 100 MB
+            # For results from the rig runner, on this machine. From outside, Cloudflare stops at 100 MB,
+            # and the site has its own limits for everything else.
+            BODY_SIZE_LIMIT = "5G";
             NODE_ENV = "production";
             PECKHAMR_VERSION = inputs.peckhamr.shortRev or "dirty"; # shown on /status
         };

@@ -132,11 +132,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798053285,
-        "narHash": "sha256-0GslSCHbBojkKRtxXB+YK7jRAhNasIj85LG4NpLuNL8=",
+        "lastModified": 1798074449,
+        "narHash": "sha256-ZFtRBoKn8mSx9YjVWN8oEnl8WNeZLaLi/YGgIb09HB4=",
         "ref": "refs/heads/main",
-        "rev": "61879e238f76a544a55ec881661abc6f499616fe",
-        "revCount": 4,
+        "rev": "116441bf63d30d5f47fb9c96c824d7c4da0be165",
+        "revCount": 6,
         "type": "git",
         "url": "file:///home/ryan/statikana/rig-runner"
       },
