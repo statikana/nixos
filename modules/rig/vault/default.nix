@@ -4,6 +4,7 @@
 #   laptop   Obsidian edits ~/obsidian/umich, Syncthing keeps it and /srv/vault the same
 #            (home/laptop/vault.nix)
 #   iPhone   Obsidian's Remotely Save plugin, over WebDAV at https://rig.moose-hoki.ts.net:8444
+#            (never on the laptop as well: two sync tools on one folder)
 #   GitHub   vault-git, every 15 minutes (statikana/obsidian, private)
 #   chat     vault-search keeps Open WebUI's #vault in step; vault-service has its tools
 #   photos and lectures   vault-service files what the rig's jobs wrote (~/statikana/rig-runner/vault)
@@ -122,11 +123,13 @@ in
                 EnvironmentFile = config.sops.secrets.vault-webdav-env.path;
                 Environment = "RCLONE_CONFIG=/dev/null";
                 ExecStart = lib.concatStringsSep " " [
-                    "${lib.getExe pkgs.rclone} serve webdav ${root}"
+                    # Remotely Save always works in a folder named after the vault, so the vault has to be
+                    # served as /umich. Served at the top, it makes a second copy inside the vault.
+                    "${lib.getExe pkgs.rclone} serve webdav \":combine,upstreams='umich=${root}':\""
                     "--addr 127.0.0.1:${toString webdavPort}"
                     # Changes from the laptop must show at once.
                     "--dir-cache-time 1s --poll-interval 0"
-                    "--exclude '/.st*/**' --exclude '/.stignore'"
+                    "--exclude '/umich/.st*/**' --exclude '/umich/.stignore'"
                 ];
                 Restart = "always";
                 RestartSec = 5;
