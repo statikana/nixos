@@ -22,6 +22,19 @@ def literal_lz4(data: bytes) -> bytes:
     return bytes(out) + data
 
 
+class Leccap(unittest.TestCase):
+    def test_short_course_names(self):
+        self.assertEqual(l.short_course("EECS 498 004 FA 2026"), "EECS 498")
+        self.assertEqual(l.short_course("EECS 498 004 - Fall 2026"), "EECS 498")
+        self.assertEqual(l.short_course("Physics 241 FA 2026"), "PHYSICS 241")
+
+    def test_recordings_from_the_page_list(self):
+        page = 'var liveRecordings = [];\nvar recordings = [{"id":534397,"title":"Lecture recorded on 8\\/31\\/2026","date":"8\\/31\\/2026 \\u2022 4:30 PM","url":"\\/leccap\\/player\\/r\\/R7VbEs"}];\n'
+        self.assertEqual(l.leccap_recordings(page, "https://leccap.engin.umich.edu/leccap/site/x"), [
+            {"player": "https://leccap.engin.umich.edu/leccap/player/r/R7VbEs", "day": "2026-08-31", "id": "534397"}
+        ])
+
+
 class SessionCookies(unittest.TestCase):
     def test_lz4_copies_back_references(self):
         # "abcabcabca": 3 literals, then a match 3 back of length 7 (token 0x33: 3 literals, 3+4 match).

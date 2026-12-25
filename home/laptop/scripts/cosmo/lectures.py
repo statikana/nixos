@@ -160,8 +160,26 @@ def safe(name: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r'[\x00-\x1f<>:"/\\|?*]', " ", name)).strip(" .")[:120] or "untitled"
 
 
+def short_course(name: str) -> str:
+    """The folder a course's files go in: 'EECS 498 004 FA 2026' and 'EECS 498 004 - Fall 2026' are both 'EECS 498'."""
+    m = re.match(r"\s*([A-Za-z]+)\s*(\d{3})\b", name)
+    return f"{m[1].upper()} {m[2]}" if m else safe(name)
+
+
 def leccap_recordings(page: str, base: str) -> list[dict]:
-    """The recordings on a Leccap course page."""
+    """The recordings on a Leccap course page: the page's own list (`var recordings = [...]`), else its links."""
+    if m := re.search(r"var\s+recordings\s*=\s*(\[.*?\]);\s*\n", page, re.S):
+        try:
+            listed = json.loads(m[1])
+        except ValueError:
+            listed = []
+        out = []
+        for r in listed:
+            d = re.match(r"(\d\d?)/(\d\d?)/(20\d\d)", r.get("date") or "")
+            day = f"{d[3]}-{int(d[1]):02d}-{int(d[2]):02d}" if d else day_in(r.get("title") or "")
+            out.append({"player": urllib.parse.urljoin(base, r.get("url") or ""), "day": day, "id": str(r.get("id") or r.get("url"))})
+        if out:
+            return out
     out: dict[str, dict] = {}
     for m in re.finditer(r'href=["\']([^"\']*/leccap/player/r/([\w-]+)[^"\']*)["\']', page):
         around = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(page[max(0, m.start() - 200) : m.end() + 500])))
@@ -203,6 +221,18 @@ def course_items(web: Web, course: dict) -> list[dict]:
     return items
 
 
+def leccap_sites(web: Web) -> list[tuple[str, str]]:
+    """(course folder, site address) for every course on your Leccap home page."""
+    home = f"https://{LECCAP}/leccap/"
+    out = []
+    for path in sorted(set(re.findall(r"/leccap/site/[\w-]+", web.text(home)))):
+        url = urllib.parse.urljoin(home, path)
+        page = web.text(url)
+        title = re.sub(r"<[^>]+>", "", html.unescape((re.findall(r"<h1[^>]*>(.*?)</h1>", page, re.S) or [path])[0])).strip()
+        out.append((short_course(title), url))
+    return out
+
+
 def download(web: Web, url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(f".{dest.name}.part")
@@ -238,17 +268,26 @@ def main(args: list[str]) -> int:
         print(f"cosmo: sign in to {CANVAS} in Firefox first", file=sys.stderr)
         return 1
     new = 0
+    work: list[tuple[str, list[dict]]] = []
     for c in courses:
-        name = safe(c.get("course_code") or c.get("name") or str(c["id"]))
+        name = short_course(c.get("course_code") or c.get("name") or str(c["id"]))
         try:
-            items = course_items(web, c)
+            work.append((name, course_items(web, c)))
         except NeedSignIn as e:
             print(f"{name}: open https://{e} in Firefox once, then try again")
-            continue
+    # Leccap's own list of your courses, for recordings Canvas doesn't link to.
+    try:
+        for name, url in leccap_sites(web):
+            work.append((name, [{"name": f"{r['day'] or r['id']} lecture.mp4", "player": r["player"], "size": 0} for r in leccap_recordings(web.text(url), url)]))
+    except NeedSignIn as e:
+        print(f"Leccap: open https://{e} in Firefox once, then try again")
+    seen: set[Path] = set()
+    for name, items in work:
         for it in items:
             dest = DEST / name / it["name"]
-            if dest.exists() or not all(w in f"{name} {it['name']}".lower() for w in words):
+            if dest in seen or dest.exists() or not all(w in f"{name} {it['name']}".lower() for w in words):
                 continue
+            seen.add(dest)
             new += 1
             print(f"{name}: {it['name']}" + (f" ({it['size'] >> 20} MB)" if it["size"] >> 20 else ""))
             if get:
