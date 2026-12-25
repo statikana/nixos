@@ -1,7 +1,7 @@
 """Write the rig's health to /run/rig-status/status.json for peckhamr.com's /status page.
 
 Run as root every 30 s by rig-status.timer (modules/rig/status.nix): the site's own sandbox can't
-see the GPU or other services. The page reads this file (src/lib/server/status.ts in the site repo).
+see the GPU or other services. The page reads this file (src/lib/server/status/status.ts in the site repo).
 """
 
 from __future__ import annotations

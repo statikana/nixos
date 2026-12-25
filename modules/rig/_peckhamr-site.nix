@@ -22,7 +22,7 @@ pkgs.buildNpmPackage {
         runHook preInstall
         npm prune --omit=dev --ignore-scripts
         mkdir -p $out/lib/peckhamr
-        # migrations/: read at startup (src/lib/server/migrations.ts, relative to WorkingDirectory)
+        # migrations/: read at startup (src/lib/server/platform/migrations.ts, relative to WorkingDirectory)
         cp -r build migrations package.json node_modules $out/lib/peckhamr/
         echo "PECKHAMR_VERSION=${short}" > $out/lib/peckhamr/version.env # shown on /status
         echo ${rev} > $out/rev

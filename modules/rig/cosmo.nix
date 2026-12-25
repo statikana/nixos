@@ -1,7 +1,7 @@
 # Cosmo Drive's files: a real folder, /srv/cosmo, on the hard disk (hosts/rig/disk.nix).
 #
 # The folder is the truth; the site keeps its database in step with it (site repo:
-# src/lib/server/node/cosmoTree.ts). Three ways in:
+# src/lib/server/cosmo/tree.ts). Three ways in:
 #   - the site (user peckhamr)
 #   - the laptop's ~/Cosmo: SFTP as peckhamr on port 2222, which can do nothing else and sees only
 #     /srv. A port of its own because Tailscale SSH answers 22 on the tailnet and ignores sshd's rules.
