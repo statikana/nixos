@@ -6,7 +6,7 @@
 #   iPhone   Obsidian's Remotely Save plugin, over WebDAV at https://rig.moose-hoki.ts.net:8444
 #            (never on the laptop as well: two sync tools on one folder)
 #   GitHub   vault-git, every 15 minutes (statikana/obsidian, private)
-#   chat     vault-search keeps Open WebUI's #vault in step; vault-service has its tools
+#   chat     vault-service has its tools: search, read, edit
 #   photos and lectures   vault-service files what the rig's jobs wrote (~/statikana/rig-runner/vault)
 #   website  reads classes/ and "Lecture Data"/ and nothing else (below)
 #
@@ -187,31 +187,6 @@ in
         wantedBy = [ "timers.target" ];
         timerConfig = {
             OnBootSec = "4min";
-            OnUnitActiveSec = "15min";
-        };
-    };
-
-    # ---------------------------------------------------------------- chat
-    systemd.services.vault-search = lib.mkMerge [
-        needsVault
-        {
-            description = "Keep the chat's #vault search in step with the vault";
-            path = [ config.services.tailscale.package ];
-            environment = {
-                AUTO_VAULT_ROOT = root;
-                HOME = state;
-            };
-            serviceConfig = asVault // {
-                Type = "oneshot";
-                ExecStart = "${lib.getExe pkgs.python3} ${./vault_search.py}";
-                TimeoutStartSec = "30min";
-            };
-        }
-    ];
-    systemd.timers.vault-search = {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-            OnBootSec = "6min";
             OnUnitActiveSec = "15min";
         };
     };

@@ -1,9 +1,11 @@
-"""Course planner tools for the rig's chat models (Open WebUI), served over MCP on localhost.
+"""What the rig's chat models (Open WebUI) can look up on peckhamr.com, served over MCP on localhost.
+Read-only.
 
-Wraps the public API of the University of Michigan course planner at
-https://peckhamr.com/courses (src/routes/courses/api in the peckhamr.com repo): catalog search,
-course details with prerequisites and enrollment, program requirements, roadmap checks and
-auto-built plans, what-if majors and double majors/minors. Read-only; no account needed.
+  - The user's notes and files: the same search as Ask in Cosmo (src/lib/server/search in the site's
+    repo), with a token that may do that and nothing else (SEARCH_TOKEN_FILE).
+  - The University of Michigan course planner at peckhamr.com/courses, through its public API
+    (src/routes/courses/api): catalog search, course details with prerequisites and enrollment,
+    program requirements, roadmap checks and auto-built plans, what-if majors and double majors.
 """
 
 from __future__ import annotations
@@ -22,10 +24,16 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
-API = os.environ.get("COURSES_API", "https://peckhamr.com/courses/api").rstrip("/")
-PORT = int(os.environ.get("COURSES_MCP_PORT", "8766"))
+SITE = os.environ.get("SITE_URL", "https://peckhamr.com").rstrip("/")
+API = f"{SITE}/courses/api"
+PORT = int(os.environ.get("CHAT_TOOLS_PORT", "8766"))
 
-INSTRUCTIONS = """Tools for the University of Michigan course planner (peckhamr.com/courses).
+INSTRUCTIONS = """search_notes_and_files looks through everything the user has for their classes: their
+notes, and the slides, lecture recordings, homework, exams, syllabi and papers in their Cosmo
+drive. Use it before answering anything about their courses, and cite what you used as
+[title, place](link). If it finds nothing, say so.
+
+The other tools are the University of Michigan course planner (peckhamr.com/courses).
 Course codes look like "EECS 280" (subject, space, number). Terms look like "FA26" (Fall 2026)
 or "WN27" (Winter 2027). Programs are keys such as "ce" (Computer Engineering, the default),
 "cs_eng", "ee", "math"; list_programs shows them all.
@@ -34,11 +42,11 @@ The user is a Computer Engineering student. Their completed and planned courses 
 vault under backpack/ (use the vault tools to read them) when a question depends on what they
 have already taken. Say which data came from the planner."""
 
-mcp = MCPServer("courses", instructions=INSTRUCTIONS)
+mcp = MCPServer("site", instructions=INSTRUCTIONS)
 
 
-def _call(path: str, params: dict[str, Any] | None = None, body: dict[str, Any] | None = None) -> Any:
-    url = f"{API}{path}"
+def _call(path: str, params: dict[str, Any] | None = None, body: dict[str, Any] | None = None, key: str = "") -> Any:
+    url = path if path.startswith("http") else f"{API}{path}"
     if params:
         q = {k: v for k, v in params.items() if v not in (None, "", [])}
         if q:
@@ -48,19 +56,20 @@ def _call(path: str, params: dict[str, Any] | None = None, body: dict[str, Any] 
         url,
         data=data,
         method="POST" if body is not None else "GET",
-        headers={"Content-Type": "application/json", "User-Agent": "rig-courses-tools/1"},
+        headers={"Content-Type": "application/json", "User-Agent": "rig-chat-tools/1", **({"X-Auth-Key": key} if key else {})},
     )
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
         try:
-            detail = json.loads(e.read().decode()).get("detail")
+            said = json.loads(e.read().decode())
+            detail = said.get("detail") or said.get("error")
         except Exception:
             detail = None
-        raise ToolError(f"planner API {e.code}: {detail or e.reason}") from e
+        raise ToolError(f"the site said {e.code}: {detail or e.reason}") from e
     except urllib.error.URLError as e:
-        raise ToolError(f"planner API unreachable: {e.reason}") from e
+        raise ToolError(f"the site is unreachable: {e.reason}") from e
 
 
 def compact(fn):
@@ -76,6 +85,21 @@ def compact(fn):
 
 def _codes(xs: list[str] | None) -> list[str]:
     return [" ".join(x.upper().split()) for x in (xs or []) if x.strip()]
+
+
+@mcp.tool()
+@compact
+def search_notes_and_files(question: str, course: str = "", notes_only: bool = False, limit: int = 8) -> Any:
+    """Passages from the user's class notes and files (slides, recordings by the minute, homework,
+    solutions, exams, syllabi, papers, scans) that answer a question. It goes by meaning as well as
+    by words, so ask it the whole question, with the terms a textbook would use. `course` narrows it
+    to one course folder of the vault, e.g. "quantum" or "eecs280". Each passage has the link that
+    opens it at its page, slide or minute. Search again with other words if the first try misses."""
+    with open(os.environ["SEARCH_TOKEN_FILE"]) as f:
+        key = f.read().strip()
+    found = _call(f"{SITE}/notes/api", body={"action": "passages", "question": question, "course": course,
+                                             "notes_only": notes_only, "limit": max(1, min(limit, 15))}, key=key)
+    return found["passages"] or "Nothing in their notes or files matched."
 
 
 @mcp.tool()

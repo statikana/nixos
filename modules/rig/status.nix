@@ -16,7 +16,7 @@ let
         "rig-runner"
         "ollama"
         "open-webui"
-        "courses-mcp"
+        "chat-tools"
         "searx"
         "tailscaled"
         "syncthing"

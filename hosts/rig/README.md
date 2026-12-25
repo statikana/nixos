@@ -15,7 +15,7 @@ Modules are in `modules/rig/`.
 | The vault, `/srv/vault`: sync with the laptop, WebDAV for the phone, GitHub every 15 min, and the one service that writes notes | Tailnet | `vault/` | `journalctl -u vault-service` |
 | Magic: Commander at peckhamr.com/magic | Through the site | `magic.nix` | `journalctl -u magic` |
 | Ollama: `chat`, `coder`, `vault` models | `:11434` on the tailnet | `ml.nix` | `journalctl -u ollama` |
-| Open WebUI: chat, web search, `#vault` | https://rig.moose-hoki.ts.net (tailnet) | `chat.nix` | `journalctl -u open-webui` |
+| Open WebUI: chat, web search, tools for notes, files, the vault and courses | https://rig.moose-hoki.ts.net (tailnet) | `chat.nix` | `journalctl -u open-webui` |
 | Sunshine: game streaming | Moonlight, over Tailscale | `gaming.nix` | [below](#game-streaming) |
 | Health for peckhamr.com/status | `/run/rig-status/status.json` | `status.nix` | `journalctl -u rig-status` |
 

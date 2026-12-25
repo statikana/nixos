@@ -2,14 +2,17 @@
 #
 # Open WebUI listens on localhost only; Tailscale Serve puts it on the tailnet with HTTPS
 # and tells it who is asking (Tailscale-User-Login), so there's no separate account or
-# password. Web search goes through a private SearXNG on the rig. The vault (classes,
-# backpack, career) is a knowledge base, `#vault` in a chat, kept in step by
-# vault-search (vault/default.nix).
+# password. Web search goes through a private SearXNG on the rig.
+#
+# What the models can look up, as tools:
+#   site    everything for the classes (notes, slides, recordings, homework, exams), through the
+#           website's own search, and the course planner (chat_tools.py below)
+#   vault   the whole vault: search by words, read, edit (vault/default.nix)
 { config, pkgs, ... }:
 let
     webuiPort = 8080;
     searxPort = 8888;
-    coursesPort = 8766;
+    toolsPort = 8766;
 in
 {
     services.open-webui = {
@@ -36,7 +39,7 @@ in
             SEARXNG_QUERY_URL = "http://127.0.0.1:${toString searxPort}/search?q=<query>";
             WEB_SEARCH_RESULT_COUNT = "5";
 
-            # Knowledge base embeddings on the GPU through Ollama (no Hugging Face download).
+            # For files attached to a chat: embeddings on the GPU through Ollama (no Hugging Face download).
             RAG_EMBEDDING_ENGINE = "ollama";
             RAG_EMBEDDING_MODEL = "qwen3-embedding:0.6b";
             # merge tiny Markdown sections into real chunks (else lone "> " lines win searches)
@@ -54,13 +57,13 @@ in
             ENABLE_USER_STATUS = "False";
 
             # Every model gets web search (on by default; the model decides when to search), the
-            # vault tools (search, read and edit; vault/default.nix) and the course planner tools (courses_mcp.py below).
+            # tools below.
             DEFAULT_MODEL_METADATA = builtins.toJSON {
                 capabilities.web_search = true;
                 defaultFeatureIds = [ "web_search" ];
                 toolIds = [
                     "server:mcp:vault"
-                    "server:mcp:courses"
+                    "server:mcp:site"
                 ];
             };
             TOOL_SERVER_CONNECTIONS = builtins.toJSON [
@@ -78,14 +81,14 @@ in
                 }
                 {
                     type = "mcp";
-                    url = "http://127.0.0.1:${toString coursesPort}/mcp";
+                    url = "http://127.0.0.1:${toString toolsPort}/mcp";
                     auth_type = "none";
                     key = "";
                     config.enable = true;
                     info = {
-                        id = "courses";
-                        name = "Course planner";
-                        description = "UMich catalog, prerequisites and plan checks (peckhamr.com/courses)";
+                        id = "site";
+                        name = "Notes, files and courses";
+                        description = "Search class notes and everything in Cosmo; UMich catalog, prerequisites and plan checks";
                     };
                 }
             ];
@@ -98,9 +101,11 @@ in
         };
     };
 
-    # The course planner's public API (peckhamr.com/courses) as tools for the chat models.
-    systemd.services.courses-mcp = {
-        description = "Course planner tools for the chat models (MCP)";
+    # The website as tools for the chat models: its search over notes and files, and the course
+    # planner. The token ("Chat's search" in Cosmo, Account, Access) can search and nothing else.
+    sops.secrets.chat-search-token.restartUnits = [ "chat-tools.service" ];
+    systemd.services.chat-tools = {
+        description = "What the chat models can look up on peckhamr.com (MCP)";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
         after = [
@@ -109,9 +114,10 @@ in
         ];
         before = [ "open-webui.service" ];
         environment = {
-            COURSES_MCP_PORT = toString coursesPort;
+            CHAT_TOOLS_PORT = toString toolsPort;
             # The site runs on this machine (website.nix): skip the trip out through Cloudflare.
-            COURSES_API = "http://127.0.0.1:3000/courses/api";
+            SITE_URL = "http://127.0.0.1:3000";
+            SEARCH_TOKEN_FILE = "%d/search-token";
         };
         serviceConfig = {
             ExecStart = "${
@@ -119,7 +125,8 @@ in
                     ps.mcp
                     ps.uvicorn
                 ])
-            }/bin/python ${./courses_mcp.py}";
+            }/bin/python ${./chat_tools.py}";
+            LoadCredential = "search-token:${config.sops.secrets.chat-search-token.path}";
             DynamicUser = true;
             Restart = "always";
             RestartSec = 5;

@@ -6,7 +6,8 @@
 #   - the laptop's ~/Cosmo: SFTP as peckhamr on port 2222, which can do nothing else and sees only
 #     /srv. A port of its own because Tailscale SSH answers 22 on the tailnet and ignores sshd's rules.
 #   - ryan over SSH, through an ACL
-# Snapshots: hourly for a day, daily for a month, in /srv/hdd/snapshots (root only).
+# and one to look: rig-files, for earlier versions of a file (site repo: src/lib/server/cosmo/versions.ts).
+# Snapshots: hourly for a day, daily for a month, in /srv/hdd/snapshots (root, and rig-files to read).
 { pkgs, ... }:
 let
     sftpPort = 2222;
@@ -17,16 +18,23 @@ in
         requiredBy = [ "peckhamr.service" ];
         before = [ "peckhamr.service" ];
         unitConfig.RequiresMountsFor = [ "/srv/cosmo" ];
-        path = [ pkgs.acl ];
+        path = [
+            pkgs.acl
+            pkgs.gnugrep
+        ];
         serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
         };
-        # Only the top folder: everything made inside inherits the default ACL.
+        # Only the top folder: everything made inside inherits the default ACL. Once, when rig-files
+        # was added (2026-12-25), what was there already.
         script = ''
             chown peckhamr:peckhamr /srv/cosmo
             chmod 2770 /srv/cosmo
-            setfacl -m u:ryan:rwx -m d:u::rwx,d:g::---,d:o::---,d:u:peckhamr:rwx,d:u:ryan:rwx /srv/cosmo
+            if ! getfacl -pc /srv/cosmo | grep -q '^default:user:rig-files'; then
+                setfacl -R -m u:rig-files:rX,d:u:rig-files:rX /srv/cosmo
+            fi
+            setfacl -m u:ryan:rwx,u:rig-files:rx -m d:u::rwx,d:g::---,d:o::---,d:u:peckhamr:rwx,d:u:ryan:rwx,d:u:rig-files:rx /srv/cosmo
         '';
     };
 
