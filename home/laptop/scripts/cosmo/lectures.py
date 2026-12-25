@@ -4,6 +4,9 @@
   cosmo lectures get          download it all
   cosmo lectures get WORD     only what has WORD in its course or name
 
+Each course also gets a Canvas.md: its syllabus page, and every assignment with the day it's due. Ask
+answers from it, and Cosmo's Notes show the exams it names.
+
 Uses the sign-in your Firefox already has: open Canvas (and Leccap once) there first. The cookies are
 read on this machine (the saved ones, and the session-only ones from Firefox's session restore file,
 which is where Canvas keeps its sign-in) and sent only to the university's own sites. In Cosmo, "Make lecture notes" on
@@ -12,9 +15,12 @@ a recording does the rest.
 
 from __future__ import annotations
 
+import datetime
 import html
+import html.parser
 import http.cookiejar
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -25,6 +31,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 CANVAS = "https://umich.instructure.com"
 LECCAP = "leccap.engin.umich.edu"
@@ -231,7 +238,7 @@ def course_items(web: Web, course: dict) -> list[dict]:
         for f in web.canvas(f"courses/{cid}/files", sort="updated_at", order="desc"):
             ext = Path(f.get("display_name") or "").suffix.lower()
             if f.get("url") and ext in VIDEO | SLIDES:
-                items.append({"name": safe(f["display_name"]), "url": f["url"], "size": f.get("size") or 0})
+                items.append({"name": safe(f["display_name"]), "url": f["url"], "size": f.get("size") or 0, "at": f.get("modified_at") or f.get("updated_at") or ""})
     except (urllib.error.HTTPError, NeedSignIn):
         pass
     for url in sorted(set(re.findall(rf"https?://{re.escape(LECCAP)}/leccap/(?:site|viewer)[^\s\"'<>\\)]*", html.unescape(seen)))):
@@ -239,6 +246,71 @@ def course_items(web: Web, course: dict) -> list[dict]:
         for r in leccap_recordings(page, url):
             items.append({"name": f"{r['day'] or r['id']} lecture.mp4", "player": r["player"], "size": 0})
     return items
+
+
+class PageText(html.parser.HTMLParser):
+    """What a page says, as Markdown: headings, lists and table rows stay, everything else is a paragraph.
+    A table cell is one line, whatever is in it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.out: list[str] = []
+        self.hidden = self.cell = 0
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        self.hidden += tag in ("script", "style")
+        self.cell += tag in ("td", "th")
+        if self.cell:
+            self.out.append(" ")
+        elif re.fullmatch("h[1-6]", tag):
+            self.out.append("\n\n" + "#" * min(6, int(tag[1]) + 2) + " ")
+        elif tag in ("p", "div", "table", "ul", "ol"):
+            self.out.append("\n\n")
+        elif tag in ("br", "tr"):
+            self.out.append("\n")
+        elif tag == "li":
+            self.out.append("\n- ")
+
+    def handle_endtag(self, tag: str) -> None:
+        self.hidden -= tag in ("script", "style") and self.hidden > 0
+        if tag in ("td", "th"):
+            self.cell = max(0, self.cell - 1)
+            self.out.append(" | ")
+        elif not self.cell and re.fullmatch("h[1-6]", tag):
+            self.out.append("\n\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self.hidden:
+            self.out.append(re.sub(r"\s+", " ", data))
+
+
+def page_text(page: str) -> str:
+    p = PageText()
+    p.feed(page)
+    p.close()
+    lines = [re.sub(r"[ \t]+", " ", x).strip(" |") for x in "".join(p.out).split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def canvas_page(course: dict, assignments: list[dict]) -> str:
+    """A course's Canvas page as a file: the syllabus, and what's due when."""
+    name = course.get("name") or course.get("course_code") or str(course["id"])
+    dated, undated = [], []
+    for a in assignments:
+        points = f" ({a['points_possible']:g} points)" if a.get("points_possible") else ""
+        if a.get("due_at"):
+            due = datetime.datetime.fromisoformat(a["due_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/Detroit"))
+            dated.append(f"- {due:%Y-%m-%d %H:%M} {a['name'].strip()}{points}")
+        else:
+            undated.append(f"- {a['name'].strip()}{points}")
+    parts = [f"# {name} on Canvas", f"{CANVAS}/courses/{course['id']}"]
+    if syllabus := page_text(course.get("syllabus_body") or ""):
+        parts += ["## Syllabus", syllabus]
+    if dated:
+        parts += ["## Due", "\n".join(sorted(dated))]
+    if undated:
+        parts += ["## Without a date", "\n".join(undated)]
+    return "\n\n".join(parts) + "\n" if len(parts) > 2 else ""
 
 
 def leccap_sites(web: Web) -> list[tuple[str, str]]:
@@ -292,6 +364,12 @@ def main(args: list[str]) -> int:
     for c in courses:
         name = short_course(c.get("course_code") or c.get("name") or str(c["id"]))
         try:
+            if get and re.fullmatch(r"[A-Z]+ \d{3}", name) and all(w in f"{name} canvas.md".lower() for w in words):
+                page, dest = canvas_page(c, web.canvas(f"courses/{c['id']}/assignments")), DEST / name / "Canvas.md"
+                if page and (not dest.exists() or dest.read_text(encoding="utf-8") != page):
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_text(page, encoding="utf-8")
+                    print(f"{name}: Canvas.md, its syllabus and due dates")
             work.append((name, course_items(web, c)))
         except NeedSignIn as e:
             print(f"{name}: open https://{e} in Firefox once, then try again")
@@ -317,6 +395,10 @@ def main(args: list[str]) -> int:
                         print("  couldn't find its video")
                         continue
                     download(web, url, dest)
+                    # As old as it is on Canvas, so the latest version of a syllabus can be told.
+                    if it.get("at"):
+                        at = datetime.datetime.fromisoformat(it["at"].replace("Z", "+00:00")).timestamp()
+                        os.utime(dest, (at, at))
                 except NeedSignIn as e:
                     print(f"  failed: {e} wants a sign-in. Open https://{e} in Firefox once, then run this again.")
                     if LECCAP in str(e) or "amazonaws" in str(e):

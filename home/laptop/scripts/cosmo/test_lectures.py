@@ -77,6 +77,37 @@ class Pages(unittest.TestCase):
         self.assertEqual(l.leccap_video('mediaPrefix: "//m.umich.edu/p/", name: "v.mp4"', "https://leccap.engin.umich.edu/x"), "https://m.umich.edu/p/v.mp4")
         self.assertEqual(l.leccap_video("nothing", ""), "")
 
+    def test_the_canvas_page_as_a_file(self):
+        page = l.canvas_page(
+            {"id": 7, "name": "EECS 280 FA 2026", "syllabus_body": "<h2>Exams</h2><p>Two <b>exams</b>,\n in class.</p><script>x()</script><table><tr><th><p>Midterm</p></th><td><p>Nov 2</p></td></tr><tr><td>Final</td><td>Dec 14</td></tr></table><ul><li>No &amp; phones</li></ul>"},
+            [{"name": "Final Exam", "due_at": "2026-12-14T15:30:00Z", "points_possible": 100.0}, {"name": "Lab 1 ", "due_at": "2026-09-05T03:59:59Z"}, {"name": "Survey", "due_at": None}],
+        )
+        self.assertEqual(page, """# EECS 280 FA 2026 on Canvas
+
+https://umich.instructure.com/courses/7
+
+## Syllabus
+
+#### Exams
+
+Two exams, in class.
+
+Midterm | Nov 2
+Final | Dec 14
+
+- No & phones
+
+## Due
+
+- 2026-09-04 23:59 Lab 1
+- 2026-12-14 10:30 Final Exam (100 points)
+
+## Without a date
+
+- Survey
+""")
+        self.assertEqual(l.canvas_page({"id": 7, "name": "Empty"}, []), "")
+
     def test_only_university_cookies(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t) / ".mozilla/firefox/x.default"
