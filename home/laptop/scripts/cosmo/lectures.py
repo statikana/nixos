@@ -20,6 +20,7 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -113,12 +114,30 @@ def firefox_cookies(home: Path = Path.home()) -> http.cookiejar.CookieJar:
     return jar
 
 
+def firefox_agent(home: Path = Path.home()) -> str:
+    """The User-Agent of the Firefox whose cookies these are. Cloudflare's clearance (Leccap) only
+    holds for the browser that earned it."""
+    for base in (home / ".config/mozilla/firefox", home / ".mozilla/firefox"):
+        for ini in base.glob("*/compatibility.ini"):
+            if m := re.search(r"LastVersion=(\d+)", ini.read_text(errors="replace")):
+                return f"Mozilla/5.0 (X11; Linux x86_64; rv:{m[1]}.0) Gecko/20100101 Firefox/{m[1]}.0"
+    return "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
+
+
 class Web:
+    # Seconds between two requests to Leccap: a quick burst of them gets a Cloudflare challenge,
+    # which only a browser can answer.
+    LECCAP_PAUSE = 3.0
+
     def __init__(self, jar: http.cookiejar.CookieJar) -> None:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-        self.opener.addheaders = [("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0")]
+        self.opener.addheaders = [("User-Agent", firefox_agent())]
+        self.last_leccap = 0.0
 
     def open(self, url: str):
+        if LECCAP in url:
+            time.sleep(max(0.0, self.last_leccap + self.LECCAP_PAUSE - time.monotonic()))
+            self.last_leccap = time.monotonic()
         try:
             res = self.opener.open(url, timeout=60)
         except urllib.error.HTTPError as e:
@@ -189,7 +208,8 @@ def leccap_recordings(page: str, base: str) -> list[dict]:
 
 def leccap_video(page: str, base: str) -> str:
     """The video behind a Leccap player page, '' if it isn't found."""
-    page = html.unescape(page).replace("\\/", "/")
+    # JSON in the page escapes "/" and "&" (\u0026): a signed S3 address loses its signature otherwise.
+    page = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), html.unescape(page).replace("\\/", "/"))
     if direct := re.findall(r'https?://[^\s"\'<>\\]+\.mp4(?:\?[^\s"\'<>\\]+)?', page):
         return min(direct, key=lambda u: ("composite" not in u and "main" not in u, len(u)))
     prefix = re.search(r'mediaPrefix["\']?\s*[:=]\s*["\']([^"\']+)', page)
@@ -297,7 +317,12 @@ def main(args: list[str]) -> int:
                         print("  couldn't find its video")
                         continue
                     download(web, url, dest)
-                except (OSError, NeedSignIn) as e:
+                except NeedSignIn as e:
+                    print(f"  failed: {e} wants a sign-in. Open https://{e} in Firefox once, then run this again.")
+                    if LECCAP in str(e) or "amazonaws" in str(e):
+                        print("Stopping here, so Leccap doesn't see a burst of refused requests.")
+                        break
+                except OSError as e:
                     print(f"  failed: {e}")
     print("Nothing new." if not new else "" if get else "`cosmo lectures get` downloads these.", end="\n" if not get or not new else "")
     return 0

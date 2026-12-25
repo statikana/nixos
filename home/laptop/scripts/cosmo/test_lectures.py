@@ -28,6 +28,17 @@ class Leccap(unittest.TestCase):
         self.assertEqual(l.short_course("EECS 498 004 - Fall 2026"), "EECS 498")
         self.assertEqual(l.short_course("Physics 241 FA 2026"), "PHYSICS 241")
 
+    def test_signed_video_address_keeps_its_signature(self):
+        page = '{"mp4":"https:\\/\\/bucket.s3.amazonaws.com\\/r\\/main.mp4?X-Amz-Credential=a\\u0026X-Amz-Signature=b"}'
+        self.assertEqual(l.leccap_video(page, "https://leccap.engin.umich.edu/leccap/player/r/x"), "https://bucket.s3.amazonaws.com/r/main.mp4?X-Amz-Credential=a&X-Amz-Signature=b")
+
+    def test_agent_from_firefox_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prof = Path(tmp) / ".config/mozilla/firefox/x.default"
+            prof.mkdir(parents=True)
+            (prof / "compatibility.ini").write_text("[Compatibility]\nLastVersion=161.0_20261118180411/20261118180411\n")
+            self.assertIn("Firefox/161.0", l.firefox_agent(Path(tmp)))
+
     def test_recordings_from_the_page_list(self):
         page = 'var liveRecordings = [];\nvar recordings = [{"id":534397,"title":"Lecture recorded on 8\\/31\\/2026","date":"8\\/31\\/2026 \\u2022 4:30 PM","url":"\\/leccap\\/player\\/r\\/R7VbEs"}];\n'
         self.assertEqual(l.leccap_recordings(page, "https://leccap.engin.umich.edu/leccap/site/x"), [
