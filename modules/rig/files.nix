@@ -1,7 +1,7 @@
 # The rig's files in the browser: in Cosmo at peckhamr.com/cosmo (site repo: server/files/main.ts).
 #
 #   browser -> peckhamr.service (who is asking? src/lib/server/rig/files.ts)
-#           -> /run/rig-files/sock -> rig-files.service (what may be read? .../node/rigFs.ts)
+#           -> /run/rig-files/sock -> rig-files.service (what may be read? .../rig/fs.ts)
 #
 # rig-files is its own unprivileged user with no network and a read-only view of the system, so it
 # sees what any ordinary user would: not sops secrets, SSH host keys, /etc/shadow or the site's
