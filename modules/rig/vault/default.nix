@@ -193,16 +193,19 @@ in
 
     # ---------------------------------------------------------------- writing
     # The one program here that writes notes: tools for the chat models on 127.0.0.1:8765, and a
-    # socket where the website can hand in a finished page or lecture. Group vault may use the socket.
+    # socket where the website can hand in a finished page or lecture, and have links fixed that lead
+    # nowhere. Group vault may use the socket.
     systemd.services.vault-service = lib.mkMerge [
         needsVault
         {
             description = "Writes notes in the vault, for the chat models and the website";
             wantedBy = [ "multi-user.target" ];
             before = [ "peckhamr.service" ];
+            path = [ pkgs.git ];
             environment = {
                 VAULT_ROOT = root;
                 VAULT_STATE = "${state}/service"; # backups and edits.log
+                VAULT_GIT = "${state}/git"; # where a note went that a link still names
                 VAULT_SOCKET = "/run/vault/sock";
                 PYTHONDONTWRITEBYTECODE = "1";
             };
