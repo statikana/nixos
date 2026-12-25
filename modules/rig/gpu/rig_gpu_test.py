@@ -1,4 +1,4 @@
-"""python3 -m unittest modules/rig/rig_gpu_test.py"""
+"""python3 -m unittest modules/rig/gpu/rig_gpu_test.py"""
 
 import json
 import os

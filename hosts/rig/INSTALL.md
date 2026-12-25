@@ -37,7 +37,7 @@ databases need restoring.
    ```
 
    `install.sh` refuses to run until this is set. If the network is WPA3-only, change
-   `key-mgmt` to `sae` in `modules/rig/networking.nix`.
+   `key-mgmt` to `sae` in `modules/rig/system/networking.nix`.
 2. Build the installer and write it to the spare USB stick (not the Ventoy one):
 
    ```

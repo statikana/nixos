@@ -45,7 +45,7 @@ in
         serviceConfig.ReadWritePaths = [ "/srv/cosmo" ];
     };
 
-    users.users.peckhamr.openssh.authorizedKeys.keys = [ (import ../../lib/ssh-keys.nix).laptop ];
+    users.users.peckhamr.openssh.authorizedKeys.keys = [ (import ../../../lib/ssh-keys.nix).laptop ];
     services.openssh = {
         ports = [
             22

@@ -2,7 +2,7 @@
 
 Games and reservations come first. While either has it, local AI (Ollama) is stopped, which frees
 its memory and makes a question fail fast instead of stuttering the game, and the job runner puts
-its work back in the queue and waits (modules/rig/runner.nix).
+its work back in the queue and waits (modules/rig/site/runner.nix).
 
     gpu                    what's on it, and who has it until when
     gpu reserve 3h [WHY]   keep it free for your own work, a day at most

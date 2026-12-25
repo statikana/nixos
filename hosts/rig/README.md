@@ -6,18 +6,18 @@ Installing or reinstalling it: [INSTALL.md](INSTALL.md). Plans, decisions and to
 
 ## What runs on it
 
-Modules are in `modules/rig/`.
+Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` (local AI, the card's queue, games), `vault/`, `status/` (health for the status page) and `system/` (boot, network, disks, users).
 
 | Service | Reach it at | Module | Logs |
 | --- | --- | --- | --- |
-| peckhamr.com | The public site, through a Cloudflare Tunnel. Its files are on the hard disk, its databases on the NVMe | `website.nix` | `journalctl -u peckhamr` |
-| rig-runner: TeX, Studio, note photos and lecture notes, sandboxed | Asks the site for jobs | `runner.nix` | `journalctl -u rig-runner` |
+| peckhamr.com | The public site, through a Cloudflare Tunnel. Its files are on the hard disk, its databases on the NVMe | `site/website.nix` | `journalctl -u peckhamr` |
+| rig-runner: TeX, Studio, note photos and lecture notes, sandboxed | Asks the site for jobs | `site/runner.nix` | `journalctl -u rig-runner` |
 | The vault, `/srv/vault`: sync with the laptop, WebDAV for the phone, GitHub every 15 min, and the one service that writes notes | Tailnet | `vault/` | `journalctl -u vault-service` |
-| Magic: Commander at peckhamr.com/magic | Through the site | `magic.nix` | `journalctl -u magic` |
-| Ollama: `chat`, `coder`, `vault` models | `:11434` on the tailnet | `ml.nix` | `journalctl -u ollama` |
-| Open WebUI: chat, web search, tools for notes, files, the vault and courses | https://rig.moose-hoki.ts.net (tailnet) | `chat.nix` | `journalctl -u open-webui` |
-| Sunshine: game streaming | Moonlight, over Tailscale | `gaming.nix` | [below](#game-streaming) |
-| Health for peckhamr.com/status | `/run/rig-status/status.json` | `status.nix` | `journalctl -u rig-status` |
+| Magic: Commander at peckhamr.com/magic | Through the site | `site/magic.nix` | `journalctl -u magic` |
+| Ollama: `chat`, `coder`, `vault` models | `:11434` on the tailnet | `gpu/ml.nix` | `journalctl -u ollama` |
+| Open WebUI: chat, web search, tools for notes, files, the vault and courses | https://rig.moose-hoki.ts.net (tailnet) | `gpu/chat.nix` | `journalctl -u open-webui` |
+| Sunshine: game streaming | Moonlight, over Tailscale | `gpu/gaming.nix` | [below](#game-streaming) |
+| Health for peckhamr.com/status | `/run/rig-status/status.json` | `status/status.nix` | `journalctl -u rig-status` |
 
 ## Day to day
 
@@ -25,8 +25,8 @@ Modules are in `modules/rig/`.
 | --- | --- |
 | Deploy a config change | Edit here on the laptop, then `reb-rig`. It builds on the rig, then commits and pushes |
 | Undo one | On the rig as root: `nixos-rebuild switch --rollback` |
-| Deploy the site | Push to its `master`. It goes live by itself (`deploy.nix`, [operations.md](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md)) |
-| Swap a model or its context size | The `aliases` block in `ml.nix`, then `reb-rig` |
+| Deploy the site | Push to its `master`. It goes live by itself (`site/deploy.nix`, [operations.md](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md)) |
+| Swap a model or its context size | The `aliases` block in `gpu/ml.nix`, then `reb-rig` |
 | Boot Windows | Pick it in the BIOS boot menu |
 
 After using Windows, check that "Linux Boot Manager" is still first in the BIOS boot order. Windows updates sometimes move their own entry to the top, and the rig would then start Windows after a power cut.

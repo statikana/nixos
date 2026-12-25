@@ -8,7 +8,7 @@
         nixpkgs-opencode.url = "github:NixOS/nixpkgs/c27cdad491a991b11ed731760aa2ef8db0cb0410";
 
         # pinned nixpkgs revision that ships Ollama 0.40.25 (Qwen4 support starts at 0.40.21);
-        # rig only, modules/rig/ml.nix
+        # rig only, modules/rig/gpu/ml.nix
         nixpkgs-ollama.url = "github:NixOS/nixpkgs/958358e88db4a2bb86f4a9459acc1f4097193ada";
 
         home-manager = {
@@ -22,14 +22,14 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (modules/rig/runner.nix)
+        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (modules/rig/site/runner.nix)
         # Update after runner commits: nix flake update rig-runner
         rig-runner = {
             url = "git+file:///home/ryan/statikana/rig-runner";
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        # Commander at peckhamr.com/magic and its rules engine (modules/rig/magic.nix)
+        # Commander at peckhamr.com/magic and its rules engine (modules/rig/site/magic.nix)
         # Update after commits there: nix flake update magic-web mtg-engine
         magic-web = {
             url = "git+file:///home/ryan/statikana/magic-web";

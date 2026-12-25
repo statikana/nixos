@@ -1,6 +1,6 @@
 # peckhamr.com rig runner (~/statikana/rig-runner): claims signed jobs from the site (TeX, and
 # Studio's conversions, transcripts and OCR) and runs each in a bubblewrap sandbox (no network, only
-# its own folder). It runs here, next to the site (modules/rig/website.nix), and talks to it on localhost. Moved from the laptop on
+# its own folder). It runs here, next to the site (modules/rig/site/website.nix), and talks to it on localhost. Moved from the laptop on
 # 2026-12-23; the service itself is the runner repo's NixOS module.
 #
 # Secrets: the shared secrets/secrets.yaml (readable by the laptop and the rig):
@@ -10,7 +10,7 @@
 { config, inputs, ... }:
 let
     shared = {
-        sopsFile = ../../secrets/secrets.yaml;
+        sopsFile = ../../../secrets/secrets.yaml;
         restartUnits = [ "rig-runner.service" ];
     };
 in

@@ -1,4 +1,4 @@
-# The laptop's side of the rig's local AI (modules/rig/ml.nix, modules/rig/chat.nix):
+# The laptop's side of the rig's local AI (modules/rig/gpu/ml.nix, modules/rig/gpu/chat.nix):
 #   - `chat` / the "Rig Chat" launcher entry open Open WebUI on the rig.
 #   - `opencode` uses the rig's `coder` model only, and waits for the rig when it's off (no
 #     laptop fallback: the laptop's A2000 does no real work).
@@ -95,7 +95,7 @@ in
                     reasoning = true;
                     attachment = true;
                     limit = {
-                        context = 262144; # modules/rig/ml.nix: the coder alias's num_ctx
+                        context = 262144; # modules/rig/gpu/ml.nix: the coder alias's num_ctx
                         output = 16384;
                     };
                 };

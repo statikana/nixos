@@ -25,7 +25,7 @@ let
     site = "/nix/var/nix/profiles/peckhamr/lib/peckhamr";
 in
 {
-    # modules/rig/files.nix runs another program from the same build
+    # modules/rig/site/files.nix runs another program from the same build
     _module.args.peckhamrSite = site;
 
     sops.secrets.peckhamr-env.restartUnits = [ "peckhamr.service" ];

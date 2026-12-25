@@ -1,6 +1,6 @@
 """How fast the rig's internet is, now and then, for peckhamr.com/status.
 
-Run every few hours by rig-speed.timer (modules/rig/status.nix), not while a game streams: the test
+Run every few hours by rig-speed.timer (modules/rig/status/status.nix), not while a game streams: the test
 would stutter it, and the game would spoil the test. Uses Cloudflare's public speed test servers
 (speed.cloudflare.com) and sends nothing but zeros. Writes /run/rig-status/speed.json, which
 rig_status.py passes on; the site keeps the history.

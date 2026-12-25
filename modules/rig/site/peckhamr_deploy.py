@@ -1,4 +1,4 @@
-"""Puts new versions of peckhamr.com live (modules/rig/deploy.nix).
+"""Puts new versions of peckhamr.com live (modules/rig/site/deploy.nix).
 
     peckhamr-deploy                  one look, run by a timer: is there a newer master that passed CI?
     peckhamr-deploy now [COMMIT]     deploy it and watch; what `npm run deploy` in the site repo runs

@@ -28,6 +28,6 @@
         rsync
         uv
         ffmpeg
-        config.services.ollama.package # the CLI, same build as the service (modules/rig/ml.nix)
+        config.services.ollama.package # the CLI, same build as the service (modules/rig/gpu/ml.nix)
     ];
 }

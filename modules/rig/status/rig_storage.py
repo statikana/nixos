@@ -1,6 +1,6 @@
 """Measure what fills the rig's disks, for the storage page at peckhamr.com/status/storage.
 
-Run as root every few hours by rig-storage.timer (modules/rig/status.nix); writes
+Run as root every few hours by rig-storage.timer (modules/rig/status/status.nix); writes
 /run/rig-status/storage.json, which the site only reads (src/lib/server/status/storage.ts there).
 
 On btrfs a file's size isn't what it takes: files are compressed, and snapshots share blocks with

@@ -1,4 +1,4 @@
-# ~/Cosmo: Cosmo Drive's folder on the rig, over Tailscale (modules/rig/cosmo.nix).
+# ~/Cosmo: Cosmo Drive's folder on the rig, over Tailscale (modules/rig/site/cosmo.nix).
 #
 # No `reconnect`: when the link drops, sshfs ends, file managers get an error instead of hanging,
 # and the service keeps trying until the rig is back. While it's away ~/Cosmo is an empty folder

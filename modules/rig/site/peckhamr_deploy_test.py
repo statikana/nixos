@@ -1,4 +1,4 @@
-"""python3 -m unittest modules/rig/peckhamr_deploy_test.py"""
+"""python3 -m unittest modules/rig/site/peckhamr_deploy_test.py"""
 
 import json
 import tempfile

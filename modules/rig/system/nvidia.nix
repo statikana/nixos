@@ -3,7 +3,7 @@
 # a desktop board; persistenced keeps it in its lowest idle state.
 { config, pkgs, ... }:
 let
-    nv = import ../../lib/nvidia.nix { inherit pkgs config; };
+    nv = import ../../../lib/nvidia.nix { inherit pkgs config; };
 in
 {
     hardware.graphics.enable = true;

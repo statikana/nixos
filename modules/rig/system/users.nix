@@ -9,7 +9,7 @@
 
     users.users.ryan = {
         hashedPasswordFile = config.sops.secrets.ryan-password-hash.path;
-        openssh.authorizedKeys.keys = [ (import ../../lib/ssh-keys.nix).laptop ];
+        openssh.authorizedKeys.keys = [ (import ../../../lib/ssh-keys.nix).laptop ];
     };
 
     # lets the laptop deploy with nixos-rebuild --target-host (copies unsigned store paths)

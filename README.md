@@ -41,7 +41,7 @@ Any `.nix` file under `modules/` or `home/` is imported automatically ([`lib/imp
 | --- | --- |
 | A system tool or app (laptop) | `modules/laptop/software/packages.nix` |
 | A desktop-session tool | `home/laptop/packages.nix` |
-| A rig package | `modules/rig/server.nix` |
+| A rig package | `modules/rig/system/server.nix` |
 | Something not in nixpkgs | A file in `pkgs/`, registered in `pkgs/default.nix` |
 | A service | A new file in that machine's `modules/` folder |
 | A secret | The right `secrets/*.yaml`, then `sops.secrets.<name>` in the module that uses it |

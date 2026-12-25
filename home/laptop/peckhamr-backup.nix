@@ -1,4 +1,4 @@
-# The only other copy of peckhamr.com's data (it lives only on the rig: modules/rig/website.nix).
+# The only other copy of peckhamr.com's data (it lives only on the rig: modules/rig/site/website.nix).
 # Once a day, when both machines are up, the laptop mirrors the rig's /var/lib/peckhamr to
 # ~/backups/peckhamr, and Cosmo's folder, /srv/cosmo, to ~/backups/cosmo. The files/ part includes
 # the site's nightly SQL dumps of its database (files/backups/<date>/, 30 days), which are the

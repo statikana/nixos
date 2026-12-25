@@ -1,4 +1,4 @@
-# Local AI on the 4090: Ollama for chat (Open WebUI, modules/rig/chat.nix), the coding agent
+# Local AI on the 4090: Ollama for chat (Open WebUI, modules/rig/gpu/chat.nix), the coding agent
 # (opencode on the laptop), Cosmo's Ask, and the runner's jobs that read or write notes.
 # nix-ld is on so uv-managed Python with pip wheels (torch, CUDA) runs unpatched, for work by hand.
 {

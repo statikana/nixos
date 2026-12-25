@@ -12,7 +12,7 @@
 # partitions on either side of Windows' old `code` partition (NTFS, 300 GiB):
 #
 #   rig-hdd-2  2.7 TiB  btrfs    was Windows' `steam` until 2026-12-23
-#   (code)     300 GiB  ntfs     Windows', mounted read-only by modules/rig/files.nix
+#   (code)     300 GiB  ntfs     Windows', mounted read-only by modules/rig/site/files.nix
 #   rig-hdd    632 GiB  btrfs    one subvolume per use, mounted below
 #
 # It isn't in disko, so an install never touches it: what's on it survives a reinstall.
@@ -76,7 +76,7 @@ in
                         mountpoint = "/var/log";
                         mountOptions = opts;
                     };
-                    # AI datasets and checkpoints, capped by modules/rig/storage.nix so a
+                    # AI datasets and checkpoints, capped by modules/rig/system/storage.nix so a
                     # dataset can't fill the disk and stop services from writing.
                     "@srv-ml" = {
                         mountpoint = "/srv/ml";
@@ -95,7 +95,7 @@ in
     # without this a new user's home lands on @root and the @home mount hides it.
     fileSystems."/home".neededForBoot = true;
 
-    # Cosmo Drive's files (modules/rig/cosmo.nix), and the volume itself for its snapshots.
+    # Cosmo Drive's files (modules/rig/site/cosmo.nix), and the volume itself for its snapshots.
     fileSystems."/srv/cosmo" = {
         device = "/dev/disk/by-partlabel/rig-hdd";
         fsType = "btrfs";
@@ -116,7 +116,7 @@ in
     };
 
     # peckhamr.com's file bucket: note images, uploads, Studio files, nightly dumps. The
-    # databases stay on the NVMe (modules/rig/website.nix). nofail: the rig still boots without
+    # databases stay on the NVMe (modules/rig/site/website.nix). nofail: the rig still boots without
     # the disk, and the site stays stopped rather than start with an empty drive.
     fileSystems."/var/lib/peckhamr/files" = {
         device = "/dev/disk/by-partlabel/rig-hdd";
