@@ -55,6 +55,7 @@ LEFTOVERS = [
     ("/var/lib/peckhamr/db/notes.sqlite", "became index.sqlite and part of site.sqlite (2026-12-25)"),
     ("/var/lib/peckhamr/db/magic.sqlite", "the old Magic engine's database"),
     ("/home/ryan/old-steam-disk-saves", "game saves from the wiped steam disk"),
+    ("/home/ryan/Documents/auto", "the archived Auto Suite: old models, and lectures that are in Cosmo too"),
     ("/mnt/code/$RECYCLE.BIN", "the Windows recycle bin on the code partition"),
 ]
 # Where single big files are worth pointing out.
@@ -89,20 +90,30 @@ def size(path: str) -> int:
     return compsize([path]) if on_btrfs(path) else du(path)
 
 
-def children(path: str, limit: int = 12) -> list[dict]:
-    """The biggest things directly inside a folder; the small rest as one."""
+def adds(paths: list[str], before: list[str]) -> int:
+    """What these take on top of `before`: blocks they share with it are its."""
+    return max(0, compsize(before + paths) - compsize(before)) if before else compsize(paths)
+
+
+def children(path: str, total: int | None = None, before: list[str] = [], limit: int = 12) -> list[dict]:
+    """The biggest things directly inside a folder; the small rest as one. They add up to `total`."""
     if on_btrfs(path):
-        sizes = [(e.name, size(e.path)) for e in os.scandir(path) if e.is_dir(follow_symlinks=False) or e.is_file(follow_symlinks=False)]
+        inside = sorted(((compsize([e.path]), e.name, e.path) for e in os.scandir(path) if e.is_dir(follow_symlinks=False) or e.is_file(follow_symlinks=False)), reverse=True)
+        top, seen = [], list(before)
+        for _, name, p in inside[:limit]:
+            top.append((name, adds([p], seen)))
+            seen.append(p)
+        more, rest = len(inside) - limit, (total or 0) - sum(b for _, b in top)
     else:  # NTFS: one pass is far quicker than one per folder
         sizes = []
         for line in run("du", "-x", "-B1", "-d1", "-a", path).splitlines():
             n, _, p = line.partition("\t")
             if p and p != path:
                 sizes.append((os.path.basename(p), int(n)))
-    sizes.sort(key=lambda s: -s[1])
-    top = [{"name": n, "bytes": b} for n, b in sizes[:limit] if b > 0]
-    rest = sum(b for _, b in sizes[limit:])
-    return top + ([{"name": f"{len(sizes) - limit} more", "bytes": rest}] if rest > 0 else [])
+        sizes.sort(key=lambda s: -s[1])
+        top, more, rest = sizes[:limit], len(sizes) - limit, sum(b for _, b in sizes[limit:])
+    out = [{"name": n, "bytes": b} for n, b in sorted(top, key=lambda t: -t[1]) if b > 0]
+    return out + ([{"name": f"{more} more", "bytes": rest}] if more > 0 and rest > 0 else [])
 
 
 def usage(mount: str) -> tuple[int, int, int]:
@@ -138,11 +149,18 @@ def disks() -> list[dict]:
 def areas(mount: str, used: int) -> list[dict]:
     if mount not in AREAS:
         return [{"label": c["name"], "bytes": c["bytes"], "inside": []} for c in children(mount)]
-    out = []
+    out: list[dict] = []
+    before: list[str] = []
     for label, paths, look_in in AREAS[mount]:
         there = [p for p in paths if os.path.exists(p)]
         if there:
-            out.append({"label": label, "path": there[0], "bytes": compsize(there), "inside": children(there[0]) if look_in else []})
+            takes = adds(there, before)
+            out.append({"label": label, "path": there[0], "bytes": takes, "inside": children(there[0], takes, before) if look_in else []})
+            # On the hard disk, Studio's jobs are made from copies of Cosmo's files that share their
+            # blocks: those are Cosmo's. (On the NVMe nothing is shared between areas, and asking
+            # would read the whole Nix store again for each.)
+            if mount == "/srv/hdd":
+                before += there
     return out
 
 

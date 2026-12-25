@@ -69,7 +69,7 @@ def peers() -> list[dict]:
     except (ValueError, OSError, subprocess.SubprocessError):
         return []
     return [
-        {"name": p.get("HostName", ""), "online": bool(p.get("Online")), "direct": bool(p.get("CurAddr")), "relay": p.get("Relay", "")}
+        {"name": (p.get("DNSName") or p.get("HostName") or "").split(".")[0], "online": bool(p.get("Online")), "direct": bool(p.get("CurAddr")), "relay": p.get("Relay", "")}
         for p in (d.get("Peer") or {}).values()
         if p.get("OS")
     ]
