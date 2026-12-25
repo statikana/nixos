@@ -1,7 +1,7 @@
 # The only other copy of peckhamr.com's data (it lives only on the rig: modules/rig/website.nix).
 # Once a day, when both machines are up, the laptop mirrors the rig's /var/lib/peckhamr to
 # ~/backups/peckhamr, and Cosmo's folder, /srv/cosmo, to ~/backups/cosmo. The files/ part includes the site's nightly SQL dumps of every database
-# (_backups/d1/<date>/, 30 days), which are the consistent restore points; the live db/*.sqlite
+# (files/backups/<date>/, 30 days), which are the consistent restore points; the live db/*.sqlite
 # copies can be mid-write. Restore: docs/operations.md in the site repo.
 { pkgs, ... }:
 {

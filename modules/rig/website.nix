@@ -6,10 +6,9 @@
 #   the rig is down) -> origin.peckhamr.com -> Cloudflare Tunnel `rig` (cloudflared-rig below,
 #   outbound only) -> peckhamr.service on 127.0.0.1:3000
 #
-# Data, all in /var/lib/peckhamr: db/{auth,drive,notes,magic}.sqlite (the former D1 databases;
-# migrations apply on start), on the NVMe, and files/ (the former R2 bucket: note
-# images, uploads, and the nightly SQL dumps under _backups/; read one with the site's
-# scripts/fs-bucket-get.mjs), on the 4 TB hard disk (hosts/rig/disk.nix). The laptop copies it all daily (home/laptop/peckhamr-backup.nix).
+# Data, all in /var/lib/peckhamr: db/{auth,drive,notes}.sqlite (migrations apply on start), on
+# the NVMe, and files/ (plain folders: note uploads, Studio jobs, uploads in progress, and the
+# nightly SQL dumps under backups/), on the 4 TB hard disk (hosts/rig/disk.nix). The laptop copies it all daily (home/laptop/peckhamr-backup.nix).
 # The service only answers Cloudflare traffic that comes through the edge Worker.
 #
 # New versions go live by themselves once pushed and tested: deploy.nix.
