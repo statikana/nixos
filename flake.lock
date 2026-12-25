@@ -44,17 +44,18 @@
     "magic-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1798189644,
-        "narHash": "sha256-Upn1z7/0tqn3/NzQt5e+HAaxAWNNxkv/jN9S5ajh+FU=",
-        "ref": "refs/heads/main",
-        "rev": "ed05040c9cc0e0ef34b91dec47043bd75c5f7ad6",
-        "revCount": 25,
+        "lastModified": 1798192480,
+        "narHash": "sha256-bhTZCcph0Wy32qbu3IO3cUFcB0oaYic9AVSLRShAoJQ=",
+        "ref": "main",
+        "rev": "64aad5701c7a6aaee3bd4315bd116d26427b5dfb",
+        "revCount": 26,
         "type": "git",
-        "url": "file:///home/ryan/statikana/magic-web"
+        "url": "https://github.com/statikana/magic-web"
       },
       "original": {
+        "ref": "main",
         "type": "git",
-        "url": "file:///home/ryan/statikana/magic-web"
+        "url": "https://github.com/statikana/magic-web"
       }
     },
     "mtg-engine": {
@@ -62,15 +63,15 @@
       "locked": {
         "lastModified": 1798149819,
         "narHash": "sha256-6wMv4p1Ea4YgqE98IHw4y8PChjBMbSnGcalIX7QYYAU=",
-        "ref": "refs/heads/master",
+        "owner": "statikana",
+        "repo": "magic-engine",
         "rev": "57698e70f0d98b0cee74d03021c2b1575fd3899a",
-        "revCount": 16,
-        "type": "git",
-        "url": "file:///home/ryan/statikana/mtg-engine"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "file:///home/ryan/statikana/mtg-engine"
+        "owner": "statikana",
+        "repo": "magic-engine",
+        "type": "github"
       }
     },
     "nix-index-database": {
@@ -148,17 +149,18 @@
         ]
       },
       "locked": {
-        "lastModified": 1798191545,
-        "narHash": "sha256-p5JAZsOoUN74/Bm2bpmSJ0OpXeQr1ddGeCMmUSdF30A=",
-        "ref": "refs/heads/main",
-        "rev": "5bd7b62efa1504646d5b42449880a341349d5df1",
-        "revCount": 18,
+        "lastModified": 1798192478,
+        "narHash": "sha256-YBm9v9b73JEKILXgCyECnu2/QaJB3zBS4NOkQCQu894=",
+        "ref": "main",
+        "rev": "9db7faf75df795ec0021981091d31352af943bb2",
+        "revCount": 19,
         "type": "git",
-        "url": "file:///home/ryan/statikana/rig-runner"
+        "url": "https://github.com/statikana/rig-runner"
       },
       "original": {
+        "ref": "main",
         "type": "git",
-        "url": "file:///home/ryan/statikana/rig-runner"
+        "url": "https://github.com/statikana/rig-runner"
       }
     },
     "root": {

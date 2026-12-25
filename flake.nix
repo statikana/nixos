@@ -22,21 +22,23 @@
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        # peckhamr.com rig runner (~/statikana/rig-runner): sandboxed TeX-to-PDF jobs (modules/rig/site/runner.nix)
-        # Update after runner commits: nix flake update rig-runner
+        # Ours, from GitHub, so what runs on the rig is always something that's pushed. The private ones
+        # are fetched with git's own sign-in (gh). After pushing there: nix flake update NAME, then reb-rig.
+
+        # Jobs for peckhamr.com, sandboxed, and the vault service (modules/rig/site/runner.nix, modules/rig/vault)
         rig-runner = {
-            url = "git+file:///home/ryan/statikana/rig-runner";
+            url = "git+https://github.com/statikana/rig-runner?ref=main";
             inputs.nixpkgs.follows = "nixpkgs";
         };
 
-        # Commander at peckhamr.com/magic and its rules engine (modules/rig/site/magic.nix)
-        # Update after commits there: nix flake update magic-web mtg-engine
+        # Commander at peckhamr.com/magic and its rules engine (modules/rig/site/magic.nix). Its own
+        # deploy.sh tests both, pushes, and updates these.
         magic-web = {
-            url = "git+file:///home/ryan/statikana/magic-web";
+            url = "git+https://github.com/statikana/magic-web?ref=main";
             flake = false;
         };
         mtg-engine = {
-            url = "git+file:///home/ryan/statikana/mtg-engine";
+            url = "github:statikana/magic-engine";
             flake = false;
         };
 
