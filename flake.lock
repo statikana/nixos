@@ -44,11 +44,11 @@
     "magic-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1798192480,
-        "narHash": "sha256-bhTZCcph0Wy32qbu3IO3cUFcB0oaYic9AVSLRShAoJQ=",
+        "lastModified": 1798212946,
+        "narHash": "sha256-YRAJuHU9BVaF6MnC1xcJ8ahTPHO81CkiGJltXiRR/hY=",
         "ref": "main",
-        "rev": "64aad5701c7a6aaee3bd4315bd116d26427b5dfb",
-        "revCount": 26,
+        "rev": "addcb3792451f45b59a1927ce5f7daddded77dff",
+        "revCount": 28,
         "type": "git",
         "url": "https://github.com/statikana/magic-web"
       },
@@ -61,11 +61,11 @@
     "mtg-engine": {
       "flake": false,
       "locked": {
-        "lastModified": 1798149819,
-        "narHash": "sha256-6wMv4p1Ea4YgqE98IHw4y8PChjBMbSnGcalIX7QYYAU=",
+        "lastModified": 1798212946,
+        "narHash": "sha256-sQYNLIMw8GwgACHHjXN6R/tdKRS9ztkw97L2cfwd0mE=",
         "owner": "statikana",
         "repo": "magic-engine",
-        "rev": "57698e70f0d98b0cee74d03021c2b1575fd3899a",
+        "rev": "6ebcea69943f5c394173854bc9d19a60ed603045",
         "type": "github"
       },
       "original": {
