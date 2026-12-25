@@ -9,7 +9,7 @@
 #   magic-import   once: the decks from the site's old Magic database
 #
 # To put commits there live: ~/statikana/magic-web/deploy.sh (tests, robots, then this).
-# Data: /var/lib/magic (magic.sqlite, cards/). A copy of the database goes to /var/lib/peckhamr/db
+# Data: /var/lib/magic (magic.sqlite, cards/, and in cards-kept/ the card data older games need). A copy of the database goes to /var/lib/peckhamr/db
 # every night, which the laptop backs up.
 {
     config,
@@ -29,6 +29,12 @@ let
         cp -r --no-preserve=mode ${inputs.magic-web} $out/magic-web
         cp -r --no-preserve=mode ${inputs.mtg-engine} $out/mtg-engine
     '';
+    # What it takes to replay a game: which engine and cards it had (server/src/games.rs).
+    games = {
+        MAGIC_ENGINE_REV = builtins.substring 0 7 (inputs.mtg-engine.rev or "unknown");
+        MAGIC_CARDS_BIN = "${state}/cards/cards.bin";
+        MAGIC_OLD_CARDS = "${state}/cards-kept";
+    };
     server = pkgs.rustPlatform.buildRustPackage {
         name = "magic-web-server";
         inherit src;
@@ -91,7 +97,12 @@ let
             rm "$new/oracle-cards.jsonl.gz"
             old=$(readlink cards || true)
             ln -sfn "$new" cards
-            [ -z "$old" ] || rm -rf "$old"
+            if [ -n "$old" ]; then
+                # The games played with it need it to replay.
+                mkdir -p cards-kept
+                mv "$old/cards.bin" "cards-kept/$(sha256sum "$old/cards.bin" | cut -c1-12).bin"
+                rm -rf "$old"
+            fi
         '';
     };
 
@@ -155,11 +166,10 @@ in
                 "magic-cards.service"
                 "magic-import.service"
             ];
-            environment = {
+            environment = games // {
                 HOST = "127.0.0.1";
                 PORT = toString port;
                 MAGIC_SQLITE_PATH = "${state}/magic.sqlite";
-                MAGIC_CARDS_BIN = "${state}/cards/cards.bin";
                 MAGIC_REQUIRE_CARDS_BIN = "1";
                 MAGIC_WEB_DIR = "${web}";
             };
@@ -239,7 +249,13 @@ in
     };
 
     # What players reported as wrong: `magic-reports`, or `magic-reports 3` for all of one.
+    # The games so far: `magic-games`, with --check to replay them and --export - for all of them as JSON.
     environment.systemPackages = [
+        (pkgs.writeShellScriptBin "magic-games" ''
+            exec ${pkgs.util-linux}/bin/runuser -u magic -- env MAGIC_SQLITE_PATH=${state}/magic.sqlite ${
+                lib.concatStringsSep " " (lib.mapAttrsToList (k: v: "${k}=${v}") games)
+            } ${lib.getExe server} games "$@"
+        '')
         (pkgs.writeShellScriptBin "magic-reports" ''
             exec ${pkgs.util-linux}/bin/runuser -u magic -- env MAGIC_SQLITE_PATH=${state}/magic.sqlite ${lib.getExe server} reports "$@"
         '')
