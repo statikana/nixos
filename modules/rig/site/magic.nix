@@ -3,7 +3,8 @@
 # (server/site/magic.ts in the site repo), so accounts stay in one place.
 #
 #   magic          the server, on 127.0.0.1:8787
-#   magic-cards    monthly: new card data from Scryfall, unless a game is going on
+#   magic-cards    monthly: new card data from Scryfall, unless a game is going on. Also when the
+#                  server starts with another engine than the one that made the card data
 #   magic-secret   at boot: a secret only the site and this server know, so nobody else on this
 #                  machine can speak for a player. It's never written to a disk.
 #   magic-import   once: the decks from the site's old Magic database
@@ -82,7 +83,10 @@ let
         ];
         text = ''
             cd ${state}
-            if [ -e cards ] && [ -e magic.sqlite ]; then
+            # The engine can only be sure to read card data it made itself.
+            made_by=$(cat cards/engine 2>/dev/null || true)
+            if [ "''${1:-}" = "--if-needed" ] && [ "$made_by" = "${games.MAGIC_ENGINE_REV}" ]; then exit 0; fi
+            if [ -e cards ] && [ -e magic.sqlite ] && [ "$made_by" = "${games.MAGIC_ENGINE_REV}" ]; then
                 # A game remembers cards by their place in the database, so that can't change under it.
                 playing=$(sqlite3 "file:magic.sqlite?mode=ro" "SELECT count(*) FROM MagicLobbiesV2 WHERE status = 'active' AND updated_at > (unixepoch() - 7 * 86400) * 1000")
                 if [ "$playing" -gt 0 ]; then echo "$playing game(s) going on: next time"; exit 0; fi
@@ -95,6 +99,7 @@ let
             python3 ${inputs.magic-web}/data/card-data.py "$new/oracle-cards.jsonl.gz" "$new"
             mtg-cli build-db "$new/oracle-cards.jsonl.gz" --decks "$new/starter-decks.json" --out "$new/cards.bin"
             rm "$new/oracle-cards.jsonl.gz"
+            echo "${games.MAGIC_ENGINE_REV}" > "$new/engine"
             old=$(readlink cards || true)
             ln -sfn "$new" cards
             if [ -n "$old" ]; then
@@ -186,10 +191,9 @@ in
             description = "New card data for Magic";
             after = [ "network-online.target" ];
             wants = [ "network-online.target" ];
-            unitConfig.ConditionPathExists = "!${state}/cards/cards.bin"; # at start, only the first time
             serviceConfig = sandbox // {
                 Type = "oneshot";
-                ExecStart = lib.getExe cards;
+                ExecStart = "${lib.getExe cards} --if-needed"; # at start, when there are none or the engine is new
                 TimeoutStartSec = "15min";
             };
         };
