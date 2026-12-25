@@ -6,7 +6,7 @@ Paths are folder paths from the top of My Drive, like `Homelab/todo.md`
 
   cosmo ls [PATH] [-l]            list a folder (default: My Drive)
   cosmo tree [PATH]               folders and files below PATH
-  cosmo find QUERY                search names, descriptions and browser-extracted text (OCR/PDF)
+  cosmo find QUERY                search names, and what files say: every page, slide and recording
   cosmo grep [-i] PATTERN [PATH]  regex search inside text files (md, txt, json...) below PATH
   cosmo cat PATH                  print a file
   cosmo get PATH [DEST]           download a file (DEST: file or folder, default: here)
@@ -262,7 +262,8 @@ def cmd_find(args: list[str]) -> None:
         path = "/".join(p for p in (d.folder_path(f.get("folder_id") or ""), f["name"]) if p)
         line = f"{path}\t{human(f.get('size_bytes', 0))}\t{when(f.get('updated_at'))}\t{f['id']}"
         snippet = (f.get("match_snippet") or "").replace("\n", " ").strip()
-        print(line + (f"\n    …{snippet}…" if snippet else ""))
+        place = f"{f['match_place']}: " if f.get("match_place") else ""
+        print(line + (f"\n    {place}{snippet}" if snippet else ""))
 
 
 TEXT_EXT = (".md", ".txt", ".json", ".csv", ".tex", ".py", ".ts", ".js", ".yaml", ".yml", ".toml", ".nix", ".sh", ".html", ".css", ".svg", ".xml")
