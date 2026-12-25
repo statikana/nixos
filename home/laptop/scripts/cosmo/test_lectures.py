@@ -31,9 +31,16 @@ class Leccap(unittest.TestCase):
         self.assertEqual(l.short_course("EECS 498 004 - Fall 2026"), "EECS 498")
         self.assertEqual(l.short_course("Physics 241 FA 2026"), "PHYSICS 241")
 
-    def test_signed_video_address_keeps_its_signature(self):
-        page = '{"mp4":"https:\\/\\/bucket.s3.amazonaws.com\\/r\\/main.mp4?X-Amz-Credential=a\\u0026X-Amz-Signature=b"}'
-        self.assertEqual(l.leccap_video(page, "https://leccap.engin.umich.edu/leccap/player/r/x"), "https://bucket.s3.amazonaws.com/r/main.mp4?X-Amz-Credential=a&X-Amz-Signature=b")
+    def test_the_video_is_put_together_like_leccaps_player_does(self):
+        product = {"mediaPrefix": "//s3.amazonaws.com/leccap/media/", "sitekey": "r6", "info": {"products": [{"movie_exported_name": None}, {"movie_exported_name": "178-O-c8", "movie_type": "mp4"}]}}
+        self.assertEqual(l.leccap_video(product), "https://s3.amazonaws.com/leccap/media/r6/178-O-c8.mp4")
+        self.assertEqual([l.leccap_video(p) for p in ({}, {"info": None}, {"info": {"products": []}})], ["", "", ""])
+
+    def test_the_player_is_asked_by_its_key(self):
+        class Web:
+            def text(self, url):
+                return '{"asked": "%s"}' % url
+        self.assertEqual(l.leccap_product(Web(), "https://leccap.engin.umich.edu/leccap/player/r/nA3LL7")["asked"], "https://leccap.engin.umich.edu/leccap/player/api/product/?rk=nA3LL7")
 
     def test_agent_from_firefox_version(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -76,9 +83,6 @@ class Pages(unittest.TestCase):
     def test_leccap(self):
         page = '<div class="t">Lecture</div><a href="/leccap/player/r/AbC123">Watch</a> <span>Mon, Nov 9, 2026</span><a href="/leccap/player/r/AbC123">again</a>'
         self.assertEqual(l.leccap_recordings(page, "https://leccap.engin.umich.edu/leccap/site/x"), [{"player": "https://leccap.engin.umich.edu/leccap/player/r/AbC123", "day": "2026-11-09", "id": "AbC123"}])
-        self.assertEqual(l.leccap_video('x "https:\\/\\/h.umich.edu\\/a\\/main.mp4?k=1&amp;b=2" y', ""), "https://h.umich.edu/a/main.mp4?k=1&b=2")
-        self.assertEqual(l.leccap_video('mediaPrefix: "//m.umich.edu/p/", name: "v.mp4"', "https://leccap.engin.umich.edu/x"), "https://m.umich.edu/p/v.mp4")
-        self.assertEqual(l.leccap_video("nothing", ""), "")
 
     def test_the_canvas_page_as_a_file(self):
         page = l.canvas_page(
@@ -148,7 +152,7 @@ class FakeWeb:
     def text(self, url):
         self.check(url)
         if "/player/" in url:
-            return 'x "https://h.umich.edu/a/main.mp4" y'
+            return '{"mediaPrefix": "//h.umich.edu/", "sitekey": "a", "info": {"products": [{"movie_exported_name": "main", "movie_type": "mp4"}]}}'
         if "/site/" in url:
             return '<h1>EECS 370 Winter 2027</h1><a href="/leccap/player/r/AbC123">Watch</a> <span>Fri, Jan 8, 2027</span>'
         return '<a href="/leccap/site/xyz">EECS 370</a>'
@@ -191,6 +195,11 @@ class ByItself(unittest.TestCase):
         # Leccap alone: the slides come, and the site hears who wants a sign-in.
         self.assertEqual(self.run_auto(FakeWeb(refuse=[l.LECCAP])), ["EECS 370/Canvas.md", "EECS 370/Lecture 1.pdf"])
         self.assertEqual(self.told[-1]["needs"], l.LECCAP)
+
+    def test_a_refused_video_is_no_missing_sign_in(self):
+        web = l.Web(l.http.cookiejar.CookieJar())
+        web.opener.open = unittest.mock.Mock(side_effect=l.urllib.error.HTTPError("u", 403, "no", {}, None))
+        self.assertRaises(OSError, web.open, "https://s3.amazonaws.com/leccap/x.mp4")
 
     def test_leccap_is_asked_once(self):
         web = l.Web(l.http.cookiejar.CookieJar())

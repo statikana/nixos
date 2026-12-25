@@ -154,7 +154,7 @@ class Web:
         try:
             res = self.opener.open(url, timeout=60)
         except urllib.error.HTTPError as e:
-            if e.code in (401, 403):
+            if e.code in (401, 403) and ours(urllib.parse.urlsplit(url).hostname or ""):
                 self.leccap_closed |= LECCAP in url
                 raise NeedSignIn(urllib.parse.urlsplit(url).netloc) from None
             raise
@@ -226,17 +226,19 @@ def leccap_recordings(page: str, base: str) -> list[dict]:
     return list(out.values())
 
 
-def leccap_video(page: str, base: str) -> str:
-    """The video behind a Leccap player page, '' if it isn't found."""
-    # JSON in the page escapes "/" and "&" (\u0026): a signed S3 address loses its signature otherwise.
-    page = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), html.unescape(page).replace("\\/", "/"))
-    if direct := re.findall(r'https?://[^\s"\'<>\\]+\.mp4(?:\?[^\s"\'<>\\]+)?', page):
-        return min(direct, key=lambda u: ("composite" not in u and "main" not in u, len(u)))
-    prefix = re.search(r'mediaPrefix["\']?\s*[:=]\s*["\']([^"\']+)', page)
-    movie = re.search(r'["\']([^"\']+\.mp4)["\']', page)
-    if prefix and movie:
-        return urllib.parse.urljoin(urllib.parse.urljoin(base, prefix[1].rstrip("/") + "/"), movie[1].lstrip("/"))
+def leccap_video(product: dict) -> str:
+    """The address of a recording's video, '' if it has none: put together the way Leccap's player does."""
+    for made in (product.get("info") or {}).get("products") or []:
+        if made.get("movie_exported_name") and made.get("movie_type"):
+            path = f"{product['mediaPrefix']}{product['sitekey']}/{made['movie_exported_name']}.{made['movie_type']}"
+            return urllib.parse.urljoin(f"https://{LECCAP}/", path)
     return ""
+
+
+def leccap_product(web: Web, player: str) -> dict:
+    """What Leccap's player knows about a recording. Its page is empty without JavaScript, so ask where the player does."""
+    key = urllib.parse.urlsplit(player).path.rstrip("/").rsplit("/", 1)[-1]
+    return json.loads(web.text(f"https://{LECCAP}/leccap/player/api/product/?rk={urllib.parse.quote(key)}"))
 
 
 def course_items(web: Web, course: dict) -> list[dict]:
@@ -409,7 +411,7 @@ def fetch(web: Web, work: list[tuple[str, list[dict]]], words: list[str], get: b
             if not get:
                 continue
             try:
-                url = it.get("url") or leccap_video(web.text(it["player"]), it["player"])
+                url = it.get("url") or leccap_video(leccap_product(web, it["player"]))
                 if not url:
                     print("  couldn't find its video")
                     continue
@@ -421,7 +423,7 @@ def fetch(web: Web, work: list[tuple[str, list[dict]]], words: list[str], get: b
                     arrived(name)
             except NeedSignIn as e:
                 print(f"  failed: {e} wants a sign-in. Open https://{e} in Firefox once, then run this again.")
-                if LECCAP in str(e) or "amazonaws" in str(e):
+                if LECCAP in str(e):
                     print("Stopping here, so Leccap doesn't see a burst of refused requests.")
                     return new, str(e)
             except OSError as e:
