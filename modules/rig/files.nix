@@ -5,8 +5,9 @@
 #
 # rig-files is its own unprivileged user with no network and a read-only view of the system, so it
 # sees what any ordinary user would: not sops secrets, SSH host keys, /etc/shadow or the site's
-# databases. Two things are opened up for it: ryan's home (an ACL on the top folder; anything
-# private inside keeps its own mode) and the Windows disks (group rig-disks, below).
+# databases. Three things are opened up for it: ryan's home (an ACL on the top folder; anything
+# private inside keeps its own mode), the Windows disks (group rig-disks, below), and the snapshots of
+# Cosmo's folder (an ACL in cosmo.nix), for earlier versions of a file.
 # The site is in group rig-files, which gets it the socket and nothing else.
 #
 # Over Tailscale the site also answers on https://rig.moose-hoki.ts.net:8443. That address uses its
@@ -92,7 +93,10 @@ in
     ) windowsDisks;
 
     # Reading and entering /home/ryan itself, nothing below it.
-    systemd.tmpfiles.rules = [ "a+ /home/ryan - - - - u:rig-files:r-x" ];
+    systemd.tmpfiles.rules = [
+        "a+ /home/ryan - - - - u:rig-files:r-x"
+        "d /srv/cosmo-snapshots 0755 root root -" # empty; rig-files has the snapshots there
+    ];
 
     systemd.services.rig-files = {
         description = "Read-only file browser backend for the rig in Cosmo";
@@ -119,7 +123,11 @@ in
             # read-only, no network, no privileges
             ProtectSystem = "strict";
             ProtectHome = "read-only";
+            # /srv/hdd itself stays closed: the site's own files, database dumps included, are in it
+            # too. Only Cosmo's snapshots belong in this folder.
+            BindReadOnlyPaths = [ "-/srv/hdd/snapshots:/srv/cosmo-snapshots" ];
             InaccessiblePaths = [
+                "-/srv/cosmo-snapshots/@peckhamr-files.before-plain-folders"
                 "-/run/secrets"
                 "-/run/secrets.d"
                 "-/run/secrets-for-users.d"
