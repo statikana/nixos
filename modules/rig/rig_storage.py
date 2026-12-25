@@ -30,7 +30,7 @@ AREAS: dict[str, list[tuple[str, list[str], bool]]] = {
         ("The vault", ["/srv/vault"], True),
         ("Old versions of notes", ["/var/lib/vault"], False),
         ("The site's databases", ["/var/lib/peckhamr/db"], True),
-        ("Copies of the databases from before updates", ["/var/lib/peckhamr-deploy"], False),
+        ("Database copies before updates", ["/var/lib/peckhamr-deploy"], False),
         ("Magic: cards and games", ["/var/lib/magic"], False),
         ("Logs", ["/var/log"], False),
     ],

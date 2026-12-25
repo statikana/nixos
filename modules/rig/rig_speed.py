@@ -76,7 +76,7 @@ def peers() -> list[dict]:
 
 
 def main() -> None:
-    if os.path.exists("/run/rig-stream/active"):
+    if os.path.exists("/run/rig-gpu/game"):
         print("a game is streaming; not now")
         return
     ping, jitter = latency()

@@ -31,7 +31,7 @@ in
         secretFile = config.sops.secrets.rig-runner-secret.path;
         studio = {
             enable = true;
-            busyFlag = "/run/rig-stream/active"; # a game is streaming (ml.nix)
+            busyFlag = "/run/rig-gpu/held"; # a game or a reservation has the GPU (gpu.nix)
         };
     };
 

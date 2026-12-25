@@ -48,7 +48,6 @@ let
             FROM ${a.from}
             PARAMETER num_ctx ${toString a.ctx}
         '';
-    nvidia-smi = "${config.hardware.nvidia.package.bin}/bin/nvidia-smi";
 in
 {
     programs.nix-ld = {
@@ -111,50 +110,5 @@ in
                 ''
             ) aliases
         );
-    };
-
-    # Games come first. While Sunshine is streaming (an NVENC session is open), stop Ollama:
-    # that frees its VRAM and makes chat requests fail fast instead of stuttering the game.
-    # The runner sees /run/rig-stream/active and waits for the stream to end.
-    systemd.services.rig-stream-guard = {
-        description = "Pause local AI while a game stream is running";
-        wantedBy = [ "multi-user.target" ];
-        after = [ "ollama.service" ];
-        path = [ pkgs.systemd ];
-        serviceConfig = {
-            Restart = "always";
-            RestartSec = 5;
-            RuntimeDirectory = "rig-stream";
-            RuntimeDirectoryMode = "0755";
-            RuntimeDirectoryPreserve = true;
-        };
-        script = ''
-            flag=/run/rig-stream/active
-            streaming=0
-            quiet=0
-            [ -e "$flag" ] && streaming=1
-            while true; do
-                n=$(${nvidia-smi} --query-gpu=encoder.stats.sessionCount --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -dc 0-9)
-                if [ "''${n:-0}" -gt 0 ]; then
-                    quiet=0
-                    if [ "$streaming" = 0 ]; then
-                        streaming=1
-                        touch "$flag"
-                        echo "stream started: stopping ollama"
-                        systemctl stop ollama.service
-                    fi
-                elif [ "$streaming" = 1 ]; then
-                    quiet=$((quiet + 1))
-                    # 30 s with no encoder session (a reconnect keeps the pause)
-                    if [ "$quiet" -ge 6 ]; then
-                        streaming=0
-                        rm -f "$flag"
-                        echo "stream ended: starting ollama"
-                        systemctl start ollama.service
-                    fi
-                fi
-                sleep 5
-            done
-        '';
     };
 }

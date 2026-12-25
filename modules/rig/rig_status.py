@@ -203,6 +203,15 @@ def drives() -> dict:
     return new
 
 
+def gpu_held() -> dict | None:
+    """Who has the GPU to themselves: a game, or a reservation (rig_gpu.py)."""
+    try:
+        with open("/run/rig-gpu/held") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def site_update() -> dict | None:
     """What the site's updater did last (peckhamr_deploy.py)."""
     try:
@@ -226,7 +235,7 @@ def main() -> None:
         "cpu_w": cpu_watts(),
         "speed": last_speed(),
         "disks": disks(),
-        "streaming": os.path.exists("/run/rig-stream/active"),
+        "gpu_held": gpu_held(),
         "services": services(),
         "temps": {**sensors(), "hdd": health["hdd_temp"]},
         "failed_units": failed_units(),
