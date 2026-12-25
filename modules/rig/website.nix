@@ -65,7 +65,7 @@ in
         };
         serviceConfig = {
             ExecStart = "${nodejs}/bin/node ${site}/build/server.mjs";
-            # GOOGLE_/GITHUB_CLIENT_ID and _SECRET, NOTES_SYNC_KEY, RIG_RUNNER_SECRET and ORIGIN_SECRET
+            # GOOGLE_/GITHUB_CLIENT_ID and _SECRET, RIG_RUNNER_SECRET and ORIGIN_SECRET
             # (shared with the edge Worker): secrets/rig.yaml, peckhamr-env
             EnvironmentFile = [
                 config.sops.secrets.peckhamr-env.path

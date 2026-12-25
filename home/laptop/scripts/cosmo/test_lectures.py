@@ -1,11 +1,44 @@
 """python3 -m unittest test_lectures (in this folder)"""
 
+import json
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
 import lectures as l
+
+
+def literal_lz4(data: bytes) -> bytes:
+    """One LZ4 sequence of literals only: valid input for lz4_block."""
+    n = len(data)
+    if n < 15:
+        return bytes([n << 4]) + data
+    rest, out = n - 15, bytearray([0xF0])
+    while rest >= 255:
+        out.append(255)
+        rest -= 255
+    out.append(rest)
+    return bytes(out) + data
+
+
+class SessionCookies(unittest.TestCase):
+    def test_lz4_copies_back_references(self):
+        # "abcabcabca": 3 literals, then a match 3 back of length 7 (token 0x33: 3 literals, 3+4 match).
+        self.assertEqual(l.lz4_block(bytes([0x33]) + b"abc" + bytes([3, 0])), b"abcabcabca")
+
+    def test_canvas_sign_in_from_the_session_restore_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            profile = Path(tmp) / ".config/mozilla/firefox/x.default"
+            (profile / "sessionstore-backups").mkdir(parents=True)
+            sqlite3.connect(profile / "cookies.sqlite").execute("CREATE TABLE moz_cookies (host, path, name, value, isSecure, expiry)").connection.commit()
+            doc = json.dumps({"cookies": [
+                {"host": "umich.instructure.com", "path": "/", "name": "canvas_session", "value": "s3cret", "secure": True},
+                {"host": ".example.com", "path": "/", "name": "tracker", "value": "x"},
+            ]}).encode()
+            (profile / "sessionstore-backups/recovery.jsonlz4").write_bytes(b"mozLz40\0" + len(doc).to_bytes(4, "little") + literal_lz4(doc))
+            jar = l.firefox_cookies(Path(tmp))
+            self.assertEqual({(c.domain, c.name) for c in jar}, {("umich.instructure.com", "canvas_session")})
 
 
 class Pages(unittest.TestCase):

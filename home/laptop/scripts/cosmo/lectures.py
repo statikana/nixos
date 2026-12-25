@@ -5,7 +5,8 @@
   cosmo lectures get WORD     only what has WORD in its course or name
 
 Uses the sign-in your Firefox already has: open Canvas (and Leccap once) there first. The cookies are
-read on this machine and sent only to the university's own sites. In Cosmo, "Make lecture notes" on
+read on this machine (the saved ones, and the session-only ones from Firefox's session restore file,
+which is where Canvas keeps its sign-in) and sent only to the university's own sites. In Cosmo, "Make lecture notes" on
 a recording does the rest.
 """
 
@@ -41,6 +42,59 @@ def ours(host: str) -> bool:
     return any(host == h or host.endswith("." + h) for h in HOSTS)
 
 
+def lz4_block(src: bytes) -> bytes:
+    """Decompress one LZ4 block (the format inside Firefox's .jsonlz4 files)."""
+    out, i = bytearray(), 0
+    while i < len(src):
+        token = src[i]
+        i += 1
+        n = token >> 4
+        if n == 15:
+            while True:
+                b = src[i]
+                i += 1
+                n += b
+                if b != 255:
+                    break
+        out += src[i : i + n]
+        i += n
+        if i >= len(src):
+            break
+        back = src[i] | src[i + 1] << 8
+        i += 2
+        m = token & 15
+        if m == 15:
+            while True:
+                b = src[i]
+                i += 1
+                m += b
+                if b != 255:
+                    break
+        start = len(out) - back
+        for k in range(m + 4):
+            out.append(out[start + k])
+    return bytes(out)
+
+
+def read_mozlz4(path: Path) -> bytes:
+    data = path.read_bytes()
+    if data[:8] != b"mozLz40\0":
+        raise ValueError(f"{path} isn't a mozlz4 file")
+    return lz4_block(data[12:])
+
+
+def session_cookies(profile: Path) -> list[tuple[str, str, str, str, bool]]:
+    """Session-only cookies (host, path, name, value, secure) from a running Firefox's session restore file."""
+    for name in ("recovery.jsonlz4", "recovery.baklz4"):
+        f = profile / "sessionstore-backups" / name
+        try:
+            cookies = json.loads(read_mozlz4(f)).get("cookies", [])
+        except (OSError, ValueError):
+            continue
+        return [(c.get("host", ""), c.get("path", "/"), c.get("name", ""), c.get("value", ""), bool(c.get("secure"))) for c in cookies]
+    return []
+
+
 def firefox_cookies(home: Path = Path.home()) -> http.cookiejar.CookieJar:
     jar = http.cookiejar.CookieJar()
     for base in (home / ".config/mozilla/firefox", home / ".mozilla/firefox"):
@@ -52,7 +106,8 @@ def firefox_cookies(home: Path = Path.home()) -> http.cookiejar.CookieJar:
                 con = sqlite3.connect(Path(tmp) / "cookies.sqlite")
                 rows = con.execute("SELECT host, path, name, value, isSecure, expiry FROM moz_cookies").fetchall()
                 con.close()
-            for host, path, name, value, secure, _ in rows:
+            rows = [(h, p, n, v, s) for h, p, n, v, s, _ in rows] + session_cookies(db.parent)
+            for host, path, name, value, secure in rows:
                 if ours(host):
                     jar.set_cookie(http.cookiejar.Cookie(0, name, value, None, False, host, True, host.startswith("."), path, True, bool(secure), None, False, None, None, {}))
     return jar
