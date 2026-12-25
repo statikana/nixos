@@ -17,6 +17,8 @@ import time
 OUT = os.environ.get("RIG_STATUS_FILE", "/run/rig-status/status.json")
 HEALTH = os.path.join(os.path.dirname(OUT), "health.json")  # asked for less often, see drives()
 HEALTH_EVERY = 1800
+ENERGY = os.path.join(os.path.dirname(OUT), "energy.json")  # the processor's energy counter, last time
+SPEED = os.path.join(os.path.dirname(OUT), "speed.json")  # the last speed test (rig_speed.py)
 SERVICES = os.environ.get("RIG_STATUS_SERVICES", "").split()
 DISKS = os.environ.get("RIG_STATUS_DISKS", "/").split()
 
@@ -54,6 +56,37 @@ def gpu() -> dict | None:
         "temp_c": int(num(parts[4])),
         "power_w": num(parts[5]),
     }
+
+
+def cpu_watts() -> float | None:
+    """The processor's average draw since the last run, from its own energy counter (RAPL)."""
+    base = "/sys/class/powercap/intel-rapl:0"  # AMD's too
+    try:
+        with open(f"{base}/energy_uj") as f:
+            now = {"at": time.time(), "uj": int(f.read())}
+        with open(f"{base}/max_energy_range_uj") as f:
+            wrap = int(f.read())
+    except (OSError, ValueError):
+        return None
+    try:
+        with open(ENERGY) as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = None
+    with open(ENERGY + ".tmp", "w") as f:
+        json.dump(now, f)
+    os.replace(ENERGY + ".tmp", ENERGY)
+    if not old or not 5 < now["at"] - old["at"] < 600:
+        return None
+    return round(((now["uj"] - old["uj"]) % wrap) / 1e6 / (now["at"] - old["at"]), 1)
+
+
+def last_speed() -> dict | None:
+    try:
+        with open(SPEED) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 def mem() -> dict:
@@ -190,6 +223,8 @@ def main() -> None:
         "load": [round(x, 2) for x in os.getloadavg()],
         "mem": mem(),
         "gpu": gpu(),
+        "cpu_w": cpu_watts(),
+        "speed": last_speed(),
         "disks": disks(),
         "streaming": os.path.exists("/run/rig-stream/active"),
         "services": services(),

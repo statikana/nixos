@@ -343,6 +343,8 @@ def upload(d: Drive, data: bytes, target: str, local_name: str | None, new: bool
         folder_path, _, name = target.strip("/").rpartition("/")
     folder_id = d.mkdir(folder_path) if folder_path else ""
     mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    if mime == "application/json":
+        mime = "application/octet-stream"  # the site takes a JSON body for a command, not a file
     headers = {
         "Content-Type": mime,
         "X-Filename": urllib.parse.quote(name),
