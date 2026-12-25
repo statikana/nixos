@@ -1,9 +1,12 @@
 """python3 -m unittest test_lectures (in this folder)"""
 
+import contextlib
+import io
 import json
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import lectures as l
@@ -118,6 +121,84 @@ Final | Dec 14
             con.commit()
             con.close()
             self.assertEqual(sorted(c.domain for c in l.firefox_cookies(Path(t))), [".umich.edu", "umich.instructure.com"])
+
+
+class FakeWeb:
+    """Two courses on Canvas, one with a Leccap page; what it refuses is up to the test."""
+
+    def __init__(self, refuse=()):
+        self.refuse, self.asked = refuse, []
+
+    def check(self, url):
+        self.asked.append(url)
+        for host in self.refuse:
+            if host in url:
+                raise l.NeedSignIn(host)
+
+    def canvas(self, path, **_):
+        self.check(f"{l.CANVAS}/{path}")
+        if path == "courses":
+            return [{"id": 1, "course_code": "EECS 370 001 WN 2027", "syllabus_body": ""}, {"id": 2, "course_code": "Michigan Dining"}]
+        if path == "courses/1/assignments":
+            return [{"name": "Final", "due_at": "2027-04-20T12:00:00Z"}]
+        if path == "courses/1/files":
+            return [{"display_name": "Lecture 1.pdf", "url": "https://umich.instructure.com/f/1", "size": 3, "modified_at": "2027-01-08T12:00:00Z"}]
+        return []
+
+    def text(self, url):
+        self.check(url)
+        if "/player/" in url:
+            return 'x "https://h.umich.edu/a/main.mp4" y'
+        if "/site/" in url:
+            return '<h1>EECS 370 Winter 2027</h1><a href="/leccap/player/r/AbC123">Watch</a> <span>Fri, Jan 8, 2027</span>'
+        return '<a href="/leccap/site/xyz">EECS 370</a>'
+
+
+class ByItself(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.dest = Path(t.name)
+        for name, value in {"DEST": self.dest, "connected": lambda: True, "firefox_cookies": lambda: None, "download": self.save}.items():
+            p = unittest.mock.patch.object(l, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        self.told = []
+
+    def save(self, web, url, dest):
+        web.check(url)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(url)
+
+    def run_auto(self, web):
+        with unittest.mock.patch.object(l, "Web", lambda _: web), contextlib.redirect_stdout(io.StringIO()):
+            self.told.clear()
+            self.assertEqual(l.main(["auto"], self.told.append), 0)
+        return [str(p.relative_to(self.dest)) for p in sorted(self.dest.rglob("*")) if p.is_file()]
+
+    def test_everything_new_once(self):
+        until = 1808222400000  # 20 April 2027, noon UTC
+        files = self.run_auto(FakeWeb())
+        self.assertEqual(files, ["EECS 370/2027-01-08 lecture.mp4", "EECS 370/Canvas.md", "EECS 370/Lecture 1.pdf"])
+        self.assertEqual(self.told, [{"until": until, "folders": ["EECS 370"], "needs": ""}, {"until": until, "needs": ""}])
+        self.assertEqual((self.dest / "EECS 370/Lecture 1.pdf").stat().st_mtime, 1799409600)
+        self.assertEqual(self.run_auto(FakeWeb()), files)
+        self.assertEqual(self.told, [{"until": until, "needs": ""}])
+
+    def test_without_a_sign_in(self):
+        self.assertEqual(self.run_auto(FakeWeb(refuse=["instructure.com"])), [])
+        self.assertEqual(self.told, [{"needs": "instructure.com"}])
+        # Leccap alone: the slides come, and the site hears who wants a sign-in.
+        self.assertEqual(self.run_auto(FakeWeb(refuse=[l.LECCAP])), ["EECS 370/Canvas.md", "EECS 370/Lecture 1.pdf"])
+        self.assertEqual(self.told[-1]["needs"], l.LECCAP)
+
+    def test_leccap_is_asked_once(self):
+        web = l.Web(l.http.cookiejar.CookieJar())
+        refused = unittest.mock.Mock(side_effect=l.urllib.error.HTTPError("u", 403, "no", {}, None))
+        web.opener.open, web.LECCAP_PAUSE = refused, 0
+        for _ in range(3):
+            self.assertRaises(l.NeedSignIn, web.text, f"https://{l.LECCAP}/leccap/")
+        self.assertEqual(refused.call_count, 1)
 
 
 if __name__ == "__main__":

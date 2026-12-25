@@ -3,6 +3,8 @@
   cosmo lectures              list what's new in your active courses
   cosmo lectures get          download it all
   cosmo lectures get WORD     only what has WORD in its course or name
+  cosmo lectures auto         what the timer runs (home/laptop/lectures.nix): get, and tell the site, which
+                              has the notes made of new recordings
 
 Each course also gets a Canvas.md: its syllabus page, and every assignment with the day it's due. Ask
 answers from it, and Cosmo's Notes show the exams it names.
@@ -31,6 +33,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Callable
 from zoneinfo import ZoneInfo
 
 CANVAS = "https://umich.instructure.com"
@@ -140,18 +143,23 @@ class Web:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         self.opener.addheaders = [("User-Agent", firefox_agent())]
         self.last_leccap = 0.0
+        self.leccap_closed = False
 
     def open(self, url: str):
         if LECCAP in url:
+            if self.leccap_closed: # asked once, refused: asking again only looks like an attack
+                raise NeedSignIn(LECCAP)
             time.sleep(max(0.0, self.last_leccap + self.LECCAP_PAUSE - time.monotonic()))
             self.last_leccap = time.monotonic()
         try:
             res = self.opener.open(url, timeout=60)
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
+                self.leccap_closed |= LECCAP in url
                 raise NeedSignIn(urllib.parse.urlsplit(url).netloc) from None
             raise
         if re.search(r"weblogin|shibboleth|/login", res.url):
+            self.leccap_closed |= LECCAP in url
             raise NeedSignIn(urllib.parse.urlsplit(url).netloc)
         return res
 
@@ -180,6 +188,11 @@ def day_in(text: str) -> str:
         if m[1].lower() in MONTHS:
             return f"{m[3]}-{MONTHS.index(m[1].lower()) + 1:02d}-{int(m[2]):02d}"
     return ""
+
+
+def stamp(at: str) -> float:
+    """Canvas's "2026-12-14T15:30:00Z" as seconds."""
+    return datetime.datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp()
 
 
 def safe(name: str) -> str:
@@ -299,7 +312,7 @@ def canvas_page(course: dict, assignments: list[dict]) -> str:
     for a in assignments:
         points = f" ({a['points_possible']:g} points)" if a.get("points_possible") else ""
         if a.get("due_at"):
-            due = datetime.datetime.fromisoformat(a["due_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/Detroit"))
+            due = datetime.datetime.fromtimestamp(stamp(a["due_at"]), ZoneInfo("America/Detroit"))
             dated.append(f"- {due:%Y-%m-%d %H:%M} {a['name'].strip()}{points}")
         else:
             undated.append(f"- {a['name'].strip()}{points}")
@@ -345,40 +358,45 @@ def download(web: Web, url: str, dest: Path) -> None:
             print("\r\033[K", end="")
 
 
-def main(args: list[str]) -> int:
-    get, words = args[:1] == ["get"], [a.lower() for a in args[1:]]
-    if args and not get:
-        print(__doc__.strip())
-        return 0 if args[0] in ("-h", "--help") else 2
-    if get and not (DEST.parent.is_mount() and DEST.parent.is_dir()):
-        print("cosmo: ~/Cosmo isn't connected. Is the rig on?", file=sys.stderr)
-        return 1
-    web = Web(firefox_cookies())
-    try:
-        courses = web.canvas("courses", enrollment_state="active", **{"include[]": "syllabus_body"})
-    except NeedSignIn:
-        print(f"cosmo: sign in to {CANVAS} in Firefox first", file=sys.stderr)
-        return 1
-    new = 0
+def connected() -> bool:
+    return DEST.parent.is_mount() and DEST.parent.is_dir()
+
+
+def look(web: Web, words: list[str], save: bool) -> tuple[list[tuple[str, list[dict]]], str, float]:
+    """What every course has, as (folder, files), the site that wants a sign-in ("" if none does), and
+    when the last thing is due. With `save`, each course's Canvas.md is brought up to date."""
     work: list[tuple[str, list[dict]]] = []
-    for c in courses:
+    needs, until = "", 0.0
+    for c in web.canvas("courses", enrollment_state="active", **{"include[]": "syllabus_body"}):
         name = short_course(c.get("course_code") or c.get("name") or str(c["id"]))
+        if re.fullmatch(r"[A-Z]+ \d{3}", name):
+            try:
+                assignments = web.canvas(f"courses/{c['id']}/assignments")
+            except (NeedSignIn, urllib.error.HTTPError):
+                assignments = []  # a course can keep them to itself
+            until = max([until, *(stamp(a["due_at"]) for a in assignments if a.get("due_at"))])
+            page, dest = canvas_page(c, assignments), DEST / name / "Canvas.md"
+            if save and page and all(w in f"{name} canvas.md".lower() for w in words) and (not dest.exists() or dest.read_text(encoding="utf-8") != page):
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(page, encoding="utf-8")
+                print(f"{name}: Canvas.md, its syllabus and due dates")
         try:
-            if get and re.fullmatch(r"[A-Z]+ \d{3}", name) and all(w in f"{name} canvas.md".lower() for w in words):
-                page, dest = canvas_page(c, web.canvas(f"courses/{c['id']}/assignments")), DEST / name / "Canvas.md"
-                if page and (not dest.exists() or dest.read_text(encoding="utf-8") != page):
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_text(page, encoding="utf-8")
-                    print(f"{name}: Canvas.md, its syllabus and due dates")
             work.append((name, course_items(web, c)))
         except NeedSignIn as e:
-            print(f"{name}: open https://{e} in Firefox once, then try again")
+            needs = str(e)
     # Leccap's own list of your courses, for recordings Canvas doesn't link to.
     try:
         for name, url in leccap_sites(web):
             work.append((name, [{"name": f"{r['day'] or r['id']} lecture.mp4", "player": r["player"], "size": 0} for r in leccap_recordings(web.text(url), url)]))
     except NeedSignIn as e:
-        print(f"Leccap: open https://{e} in Firefox once, then try again")
+        needs = str(e)
+    return work, needs, until
+
+
+def fetch(web: Web, work: list[tuple[str, list[dict]]], words: list[str], get: bool, arrived: Callable[[str], None] = lambda folder: None) -> tuple[int, str]:
+    """Lists or downloads what isn't in Cosmo yet. `arrived` hears of the folder of each new recording.
+    How many there were, and the site that wanted a sign-in on the way."""
+    new = 0
     seen: set[Path] = set()
     for name, items in work:
         for it in items:
@@ -387,24 +405,72 @@ def main(args: list[str]) -> int:
                 continue
             seen.add(dest)
             new += 1
-            print(f"{name}: {it['name']}" + (f" ({it['size'] >> 20} MB)" if it["size"] >> 20 else ""))
-            if get:
-                try:
-                    url = it.get("url") or leccap_video(web.text(it["player"]), it["player"])
-                    if not url:
-                        print("  couldn't find its video")
-                        continue
-                    download(web, url, dest)
-                    # As old as it is on Canvas, so the latest version of a syllabus can be told.
-                    if it.get("at"):
-                        at = datetime.datetime.fromisoformat(it["at"].replace("Z", "+00:00")).timestamp()
-                        os.utime(dest, (at, at))
-                except NeedSignIn as e:
-                    print(f"  failed: {e} wants a sign-in. Open https://{e} in Firefox once, then run this again.")
-                    if LECCAP in str(e) or "amazonaws" in str(e):
-                        print("Stopping here, so Leccap doesn't see a burst of refused requests.")
-                        break
-                except OSError as e:
-                    print(f"  failed: {e}")
-    print("Nothing new." if not new else "" if get else "`cosmo lectures get` downloads these.", end="\n" if not get or not new else "")
+            print(f"{name}: {it['name']}" + (f" ({it['size'] >> 20} MB)" if it["size"] >> 20 else ""), flush=True)
+            if not get:
+                continue
+            try:
+                url = it.get("url") or leccap_video(web.text(it["player"]), it["player"])
+                if not url:
+                    print("  couldn't find its video")
+                    continue
+                download(web, url, dest)
+                # As old as it is on Canvas, so the latest version of a syllabus can be told.
+                if it.get("at"):
+                    os.utime(dest, (stamp(it["at"]),) * 2)
+                if dest.suffix.lower() in VIDEO:
+                    arrived(name)
+            except NeedSignIn as e:
+                print(f"  failed: {e} wants a sign-in. Open https://{e} in Firefox once, then run this again.")
+                if LECCAP in str(e) or "amazonaws" in str(e):
+                    print("Stopping here, so Leccap doesn't see a burst of refused requests.")
+                    return new, str(e)
+            except OSError as e:
+                print(f"  failed: {e}")
+    return new, ""
+
+
+def auto(tell: Callable[[dict], None]) -> int:
+    """For the timer. No sign-in is the usual state between two visits to Canvas, and no failure."""
+    if not connected():
+        print("~/Cosmo isn't connected")
+        return 0
+    web = Web(firefox_cookies())
+    try:
+        work, needs, until = look(web, [], save=True)
+        seen = {"until": round(until * 1000)}
+        new, stopped = fetch(web, work, [], True, lambda folder: tell({**seen, "folders": [folder], "needs": needs}))
+        needs = needs or stopped
+        print(f"{new} new" + (f"; {needs} wants a sign-in" if needs else ""))
+        tell({**seen, "needs": needs})
+    except NeedSignIn as e:
+        print(f"{e} wants a sign-in")
+        tell({"needs": str(e)})
+    except OSError as e:  # no network, or a site is down: next time
+        print(f"couldn't look: {e}")
+    return 0
+
+
+def main(args: list[str], tell: Callable[[dict], None]) -> int:
+    if args[:1] == ["auto"]:
+        return auto(tell)
+    get, words = args[:1] == ["get"], [a.lower() for a in args[1:]]
+    if args and not get:
+        print(__doc__.strip())
+        return 0 if args[0] in ("-h", "--help") else 2
+    if get and not connected():
+        print("cosmo: ~/Cosmo isn't connected. Is the rig on?", file=sys.stderr)
+        return 1
+    web = Web(firefox_cookies())
+    try:
+        work, needs, _ = look(web, words, save=get)
+    except NeedSignIn:
+        print(f"cosmo: sign in to {CANVAS} in Firefox first", file=sys.stderr)
+        return 1
+    if needs:
+        print(f"Not everything can be seen: open https://{needs} in Firefox once, then try again")
+    new, _ = fetch(web, work, words, get)
+    if not new:
+        print("Nothing new.")
+    elif not get:
+        print("`cosmo lectures get` downloads these.")
     return 0

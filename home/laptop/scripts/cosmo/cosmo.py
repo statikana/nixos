@@ -70,8 +70,8 @@ def auth_key() -> str:
     return key
 
 
-def request(method: str, params: dict | None = None, body: bytes | None = None, headers: dict | None = None, raw: bool = False):
-    url = API + ("?" + urllib.parse.urlencode(params) if params else "")
+def request(method: str, params: dict | None = None, body: bytes | None = None, headers: dict | None = None, raw: bool = False, api: str = API):
+    url = api + ("?" + urllib.parse.urlencode(params) if params else "")
     # Origin: SvelteKit's CSRF check refuses script POSTs without it.
     h = {"X-Auth-Key": auth_key(), "Origin": SITE, "User-Agent": "cosmo-cli/1"}
     h.update(headers or {})
@@ -591,7 +591,13 @@ def cmd_clip(args: list[str]) -> None:
 def cmd_lectures(args: list[str]) -> None:
     import lectures
 
-    raise SystemExit(lectures.main(args))
+    def tell(said: dict) -> None:
+        try:
+            request("POST", body=json.dumps({"action": "lectures_seen", **said}).encode(), headers={"Content-Type": "application/json"}, api=f"{SITE}/notes/api")
+        except CosmoError as e:
+            print(f"couldn't tell the site: {e}", file=sys.stderr)
+
+    raise SystemExit(lectures.main(args, tell))
 
 
 COMMANDS = {
