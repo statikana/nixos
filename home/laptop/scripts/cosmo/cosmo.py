@@ -13,6 +13,9 @@ Paths are folder paths from the top of My Drive, like `Homelab/todo.md`
   cosmo put LOCAL [PATH] [--new]  upload; an existing file of that name is updated in place
   cosmo write PATH [--new]        like put, contents from stdin
   cosmo edit PATH                 open in $EDITOR, upload if changed
+  cosmo patch PATH [OLD NEW]      replace text in a file in place: each OLD must occur exactly
+                                  once, or nothing is written. Several pairs: JSON on stdin,
+                                  [{"old": "...", "new": "..."}, ...]
   cosmo mkdir PATH                create a folder (and missing parents)
   cosmo mv SRC DST                rename and/or move a file or folder
   cosmo rm PATH...                move to Trash (restorable; never deletes forever)
@@ -23,6 +26,9 @@ Paths are folder paths from the top of My Drive, like `Homelab/todo.md`
   cosmo clip send [TEXT]          put this machine's clipboard (or TEXT) there
   cosmo clip watch                copy what the phone sends to this machine's clipboard, as it comes
   cosmo lectures [get] [WORD]     new lecture recordings and slides from Canvas (cosmo lectures -h)
+  cosmo api METHOD PATH [JSON]    call any peckhamr.com endpoint with the owner key, e.g.
+                                  cosmo api GET '/api/auth?action=me&include_devices=1'
+                                  (tokens, secrets and keys in the answer are hidden)
 
 Global: --json (machine-readable output where it makes sense).
 Auth: $COSMO_KEY, else /run/secrets/cosmo-key (sops). API: $COSMO_API.
@@ -403,6 +409,74 @@ def cmd_edit(args: list[str]) -> None:
     report_upload(upload(d, after, path, None, False))
 
 
+def apply_replacements(text: str, pairs: list[dict]) -> str:
+    """Each pair's OLD must occur exactly once in TEXT; they apply in order. Raises otherwise."""
+    for i, pair in enumerate(pairs, 1):
+        old, new = pair.get("old"), pair.get("new")
+        if not isinstance(old, str) or not isinstance(new, str) or not old:
+            raise CosmoError(f"replacement {i}: needs a non-empty \"old\" and a \"new\"")
+        n = text.count(old)
+        if n != 1:
+            raise CosmoError(f"replacement {i}: the text to replace occurs {n} times, not once: {old[:60]!r}")
+        text = text.replace(old, new, 1)
+    return text
+
+
+def cmd_patch(args: list[str]) -> None:
+    if len(args) == 3:
+        pairs = [{"old": args[1], "new": args[2]}]
+    elif len(args) == 1:
+        pairs = json.loads(sys.stdin.read())
+        if isinstance(pairs, dict):
+            pairs = [pairs]
+    else:
+        raise CosmoError("usage: cosmo patch PATH OLD NEW, or cosmo patch PATH < pairs.json")
+    d = Drive()
+    kind, rec = d.resolve(args[0])
+    if kind != "file":
+        raise CosmoError(f"{args[0]} is a folder")
+    before = download(rec).decode("utf-8")
+    after = apply_replacements(before, pairs)
+    if after == before:
+        print("no changes")
+        return
+    path = "/".join(p for p in (d.folder_path(rec.get("folder_id") or ""), rec["name"]) if p)
+    report_upload(upload(d, after.encode("utf-8"), path, None, False))
+
+
+HIDDEN = {"token", "token_hash", "secret", "poll_secret", "issued_session_token", "p256dh", "auth", "endpoint", "code", "key", "value", "session_token"}
+
+
+def hide_secrets(obj):
+    if isinstance(obj, dict):
+        return {k: ("(hidden)" if k in HIDDEN and isinstance(v, str) and v else hide_secrets(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [hide_secrets(v) for v in obj]
+    return obj
+
+
+def cmd_api(args: list[str]) -> None:
+    if len(args) not in (2, 3) or args[0].upper() not in ("GET", "POST", "PUT", "DELETE"):
+        raise CosmoError("usage: cosmo api METHOD PATH [JSON]")
+    method, path = args[0].upper(), args[1] if args[1].startswith("/") else "/" + args[1]
+    h = {"X-Auth-Key": auth_key(), "Origin": SITE, "User-Agent": "cosmo-cli/1"}
+    body = None
+    if len(args) == 3:
+        body = json.dumps(json.loads(args[2])).encode()
+        h["Content-Type"] = "application/json"
+    req = urllib.request.Request(SITE + path, data=body, headers=h, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            data = r.read()
+    except urllib.error.HTTPError as e:
+        data = e.read()
+        print(f"HTTP {e.code}", file=sys.stderr)
+    try:
+        print(json.dumps(hide_secrets(json.loads(data)), indent=2, ensure_ascii=False))
+    except ValueError:
+        sys.stdout.write(data.decode(errors="replace")[:2000])
+
+
 def cmd_mkdir(args: list[str]) -> None:
     if not args:
         raise CosmoError("usage: cosmo mkdir PATH")
@@ -522,7 +596,7 @@ COMMANDS = {
     "ls": cmd_ls, "tree": cmd_tree, "find": cmd_find, "grep": cmd_grep, "cat": cmd_cat, "get": cmd_get,
     "put": cmd_put, "write": cmd_write, "edit": cmd_edit, "mkdir": cmd_mkdir, "mv": cmd_mv,
     "rm": cmd_rm, "restore": cmd_restore, "trash": cmd_trash, "info": cmd_info,
-    "clip": cmd_clip, "lectures": cmd_lectures,
+    "clip": cmd_clip, "lectures": cmd_lectures, "patch": cmd_patch, "api": cmd_api,
 }
 
 
