@@ -5,11 +5,11 @@
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUNTIME_DIR}/bus}"
 
-mapfile -t states < <(systemctl --user is-active waybar-lid-inhibit.service hypridle.service 2>/dev/null || true)
+mapfile -t states < <(systemctl --user is-active waybar-lid-inhibit.service waybar-screen-awake.service 2>/dev/null || true)
 lid_keep=0
 screen_awake=0
 [ "${states[0]:-}" = "active" ] && lid_keep=1
-[ "${states[1]:-}" != "active" ] && screen_awake=1
+[ "${states[1]:-}" = "active" ] && screen_awake=1
 
 if [ "$lid_keep" -eq 0 ] && [ "$screen_awake" -eq 0 ]; then
     printf '{"text":"","class":"hidden","tooltip":""}\n'

@@ -589,16 +589,16 @@ class TelemetryReader:
 
     def read_lid_screen_state(self):
         out, _ = run_out(
-            ["systemctl", "--user", "is-active", "waybar-lid-inhibit.service", "hypridle.service"],
+            ["systemctl", "--user", "is-active", "waybar-lid-inhibit.service", "waybar-screen-awake.service"],
             timeout=0.5,
         )
         lines = out.splitlines()
         lid_active = len(lines) >= 1 and lines[0].strip() == "active"
-        idle_active = len(lines) >= 2 and lines[1].strip() == "active"
+        awake_active = len(lines) >= 2 and lines[1].strip() == "active"
         return {
             "lid_mode": "keep" if lid_active else "suspend",
-            "screen_mode": "auto" if idle_active else "awake",
-            "awake_on": not idle_active,
+            "screen_mode": "awake" if awake_active else "auto",
+            "awake_on": awake_active,
         }
 
     def read_power_fast(self):
@@ -1814,7 +1814,7 @@ class FlyoutWindow(Gtk.Window):
         rl.append(self.lbl_lid_screen_sub)
         lid_box.append(rl)
 
-        # Row 1: Screen Idle (hypridle.service)
+        # Row 1: Screen Idle (waybar-screen-awake.service idle inhibitor)
         scr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         lbl_scr = Gtk.Label(label="Screen", width_chars=9, xalign=0)
         lbl_scr.add_css_class("behavior-label")
@@ -1825,7 +1825,7 @@ class FlyoutWindow(Gtk.Window):
         self.screen_btns = {}
         for mode, label, tip in [
             ("auto", "󰾪  Auto Lock", "Normal idle behavior: dim 2.5m · lock 5m · screen off 5.5m"),
-            ("awake", "󰈈  Stay Awake", "Keep screen awake (stops hypridle dim/lock/screen-off)"),
+            ("awake", "󰈈  Stay Awake", "Keep screen awake (pauses hypridle dim/lock/screen-off)"),
         ]:
             b = Gtk.Button(label=label)
             b.add_css_class("seg-btn")
@@ -2002,16 +2002,8 @@ class FlyoutWindow(Gtk.Window):
         self._apply_lid_screen_labels(mode, cur_lid)
 
         def worker():
-            action = "stop" if mode == "awake" else "start"
-            run_out(["systemctl", "--user", action, "hypridle.service"], 1.5)
-            _signal_waybar_inhibit()
-            msg = (
-                "Screen Idle: Staying awake (hypridle paused)"
-                if mode == "awake"
-                else "Screen Idle: Normal auto dim/lock restored"
-            )
-            color = "rgb(ffd866)" if mode == "awake" else "rgb(939293)"
-            run_out(["hyprctl", "notify", "1", "2500", color, msg], 0.8)
+            # screen-awake.sh signals Waybar and sends the notification itself.
+            run_out(["bash", f"{SCRIPTS_DIR}/power/screen-awake.sh", mode], 2.0)
             GLib.idle_add(self.refresh_active_tab)
 
         threading.Thread(target=worker, daemon=True).start()
