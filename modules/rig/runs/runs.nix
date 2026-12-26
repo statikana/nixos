@@ -45,7 +45,7 @@ let
             "Environment=NIX_LD=/run/current-system/sw/share/nix-ld/lib/ld.so NIX_LD_LIBRARY_PATH=/run/current-system/sw/share/nix-ld/lib LD_LIBRARY_PATH=/run/opengl-driver/lib:/run/current-system/sw/share/nix-ld/lib"
             "UMask=0007"
             # the internet, and nothing at home
-            "IPAddressDeny=localhost 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10"
+            "IPAddressDeny=127.0.0.0/8 ::1/128 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 fc00::/7 fe80::/10"
             "RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK"
             # Games, the site and jobs come first.
             "Nice=15"
