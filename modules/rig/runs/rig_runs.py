@@ -112,6 +112,7 @@ class Machine:
         props = json.loads(Path(os.environ["RIG_RUNS_SANDBOX"]).read_text())
         devices = ["DevicePolicy=closed", "DeviceAllow=char-nvidia rw", "DeviceAllow=char-nvidia-uvm rw", "DeviceAllow=char-nvidia-frontend rw", "DeviceAllow=char-nvidia-caps rw"] if run["gpu"] else ["PrivateDevices=yes"]
         log = STATE / f"{run['id']}.log"
+        os.close(os.open(log, os.O_WRONLY | os.O_CREAT, 0o640))  # made here, so the site may read it
         # It stays when it ends well, so there's an ending to look at.
         cmd = ["systemd-run", "--quiet", "--remain-after-exit", f"--unit={unit(run)}", f"--description={run['run']} (Runs in Cosmo)", f"--uid={USER}", f"--gid={USER}"]
         cmd += [f"--property={p}" for p in [*props, *devices, f'BindPaths="{folder}":/srv/run', "WorkingDirectory=/srv/run", f"StandardOutput=append:{log}", f"StandardError=append:{log}", f"TimeoutStopSec={STOP_S}"]]
