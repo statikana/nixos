@@ -7,6 +7,16 @@
         # `cosmo`: Cosmo Drive from the terminal (ls, find, cat, put, write, edit, mv, rm...).
         # Claude Code / opencode learn it from the `cosmo` skill (~/.claude/skills/cosmo).
         (writeShellScriptBin "cosmo" ''exec ${python3}/bin/python3 ${./scripts/cosmo}/cosmo.py "$@"'')
+        # `on-rig cargo test`: runs a command from the project you're in on the rig.
+        (writeShellApplication {
+            name = "on-rig";
+            runtimeInputs = [
+                git
+                openssh
+                rsync
+            ];
+            text = builtins.readFile ./scripts/on-rig.sh;
+        })
         wl-clipboard # CLI copy paste
         hyprshot # screenshots
         brightnessctl
