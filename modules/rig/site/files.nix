@@ -62,6 +62,12 @@ let
     ];
 in
 {
+    # The site believes whoever knocks there came over Tailscale (system/tailscale-only.nix).
+    rig.tailscaleOnly = [
+        tailnetPort
+        8443
+    ];
+
     users.users.rig-files = {
         isSystemUser = true;
         group = "rig-files";

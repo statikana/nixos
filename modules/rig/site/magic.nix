@@ -1,6 +1,7 @@
 # Commander at peckhamr.com/magic: the Rust server from ~/statikana/magic-web with the rules engine
 # from ~/statikana/magic-engine. The site passes /magic on to it and says who is asking
-# (server/site/magic.ts in the site repo), so accounts stay in one place.
+# (server/site/magic.ts in the site repo), so accounts stay in one place. Once it signs players in by
+# itself, the front door can send them here directly: rig.frontDoor.magicSignsIn (front-door.nix).
 #
 #   magic          the server, on 127.0.0.1:8787
 #   magic-cards    monthly: new card data from Scryfall, unless a game is going on. Also when the
