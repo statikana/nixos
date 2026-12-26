@@ -15,6 +15,11 @@ let
     toolsPort = 8766;
 in
 {
+    rig.tailscaleOnly = [
+        webuiPort
+        443
+    ];
+
     services.open-webui = {
         enable = true;
         host = "127.0.0.1";
@@ -25,8 +30,9 @@ in
             # Settings come from here on every start; changes made in the admin panel don't stick.
             ENABLE_PERSISTENT_CONFIG = "False";
 
-            # Sign-in is the Tailscale identity. Only Tailscale Serve can reach the port, so the
-            # header can't be forged from the network. The first user becomes the admin.
+            # Sign-in is the Tailscale identity. Only Tailscale Serve can reach the port, from the
+            # network and from this machine (system/tailscale-only.nix), so the header can't be
+            # forged. The first user becomes the admin.
             WEBUI_AUTH_TRUSTED_EMAIL_HEADER = "Tailscale-User-Login";
             WEBUI_AUTH_TRUSTED_NAME_HEADER = "Tailscale-User-Name";
 
@@ -115,7 +121,7 @@ in
         before = [ "open-webui.service" ];
         environment = {
             CHAT_TOOLS_PORT = toString toolsPort;
-            # The site runs on this machine (website.nix): skip the trip out through Cloudflare.
+            # The site runs on this machine (front-door.nix): skip the trip out through Cloudflare.
             SITE_URL = "http://127.0.0.1:3000";
             SEARCH_TOKEN_FILE = "%d/search-token";
         };
