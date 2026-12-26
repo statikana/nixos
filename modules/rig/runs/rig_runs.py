@@ -220,7 +220,7 @@ class Runs:
             else:
                 self.end(run, "stopped")
         elif what == "pause" and run["state"] in ("running", "waiting", "aside"):
-            self.aside(run, "paused", "Paused")
+            self.aside(run, "paused", "")
         elif what == "go_on" and run["state"] == "paused":
             run.update(state="waiting", why="")
         else:
