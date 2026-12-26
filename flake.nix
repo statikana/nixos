@@ -42,6 +42,12 @@
             flake = false;
         };
 
+        # The course planner at peckhamr.com/courses (modules/rig/site/courses.nix)
+        courses = {
+            url = "github:statikana/courses";
+            flake = false;
+        };
+
         # declarative disk layout (hosts/rig/disk.nix)
         disko = {
             url = "github:nix-community/disko";

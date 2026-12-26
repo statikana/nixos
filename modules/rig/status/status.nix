@@ -12,6 +12,7 @@ let
         "front-door"
         "peckhamr"
         "magic"
+        "courses"
         "cloudflared-rig"
         "rig-files"
         "rig-runner"

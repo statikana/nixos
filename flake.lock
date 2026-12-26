@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "courses": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798267445,
+        "narHash": "sha256-Cvfo+tIPQ9hw+UAo70WcMHXq2wY7QRzspdzfJj9m34I=",
+        "owner": "statikana",
+        "repo": "courses",
+        "rev": "d9f33b16e0d6736d6eba5bda3d86d79c93ae6146",
+        "type": "github"
+      },
+      "original": {
+        "owner": "statikana",
+        "repo": "courses",
+        "type": "github"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -165,6 +181,7 @@
     },
     "root": {
       "inputs": {
+        "courses": "courses",
         "disko": "disko",
         "home-manager": "home-manager",
         "magic-engine": "magic-engine",
