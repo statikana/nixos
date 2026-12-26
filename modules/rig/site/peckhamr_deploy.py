@@ -38,7 +38,7 @@ BUILD_EXPR = os.environ.get("DEPLOY_EXPR", "")
 DATABASES = Path("/var/lib/peckhamr/db")
 STREAMING = Path("/run/rig-gpu/game")
 SITE = "http://127.0.0.1:3000"  # through the front door, like everyone (front-door.nix)
-UNITS = ["rig-files.service", "peckhamr.service"]
+UNITS = ["rig-files.service", "peckhamr.service", "peckhamr-public.service"]
 KEEP_COPIES = 3
 # Decided for this commit: the timer leaves it alone until there's a newer one.
 SETTLED = {"failed", "held", "rolled_back"}
@@ -172,7 +172,7 @@ def pid(unit: str) -> str:
 
 
 def healthy(seconds: int = 60) -> bool:
-    """Do both programs run and does the site answer, and are they still the same ones a bit later?"""
+    """Do all programs run and does the site answer, and are they still the same ones a bit later?"""
     end = time.time() + seconds
     while time.time() < end:
         before = [pid(u) for u in UNITS]

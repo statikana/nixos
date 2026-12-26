@@ -196,7 +196,7 @@ def caddy() -> str:
 class FrontDoor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.services = {name: Service(name) for name in ("site", "magic", "courses")}
+        cls.services = {name: Service(name) for name in ("site", "public", "magic", "courses")}
         ports = {name: s.server_port for name, s in cls.services.items()}
         cls.today = Door(ports)
         cls.apart = Door(ports, magicSignsIn=True, coursesApart=True)
@@ -215,16 +215,23 @@ class FrontDoor(unittest.TestCase):
         magic = ["/magic", "/magic/", "/magic/api/lobby?x=1", "/magic/api/authors"]
         auth = ["/magic/api/auth", "/magic/api/auth?action=me", "/magic/api/auth/callback"]
         courses = ["/courses", "/courses/api?q=a%2Fb"]
-        rest = ["/", "/magical", "/coursesx", "/cosmo/magic/x", "/notes/?q=/magic"]
+        rest = ["/", "/magical", "/coursesx", "/notes/?q=/magic", "/cosmonaut", "/studio/", "/studio/apiary", "/blog/writer/", "/notes/api?action=tree"]
+        private = ["/cosmo/magic/x", "/cosmo", "/cosmo/k/abc", "/status/", "/api/auth?action=me", "/api/metrics/hit", "/studio/api?job=1", "/blog/write/"]
         for door, places in [
-            (self.today, {"site": magic + auth + courses + rest}),
-            (self.apart, {"magic": magic, "courses": courses, "site": auth + rest}),
-            (self.all_magic, {"magic": magic + auth, "site": courses + rest}),
+            (self.today, {"site": magic + auth + private, "public": courses + rest}),
+            (self.apart, {"magic": magic, "courses": courses, "site": auth + private, "public": rest}),
+            (self.all_magic, {"magic": magic + auth, "site": private, "public": courses + rest}),
         ]:
             for service, paths in places.items():
                 for path in paths:
                     seen = door.seen(path)
                     self.assertEqual((seen["by"], seen["path"]), (service, path))
+
+    def test_whoever_has_a_sign_in_or_a_key_gets_the_private_site(self):
+        for headers in [{"Cookie": "a=b; peckhamr_session=x"}, {"Cookie": "peckhamr_session=x"}, {"Cookie": "magic_session=x; a=b"}, {"Authorization": "Bearer pk_x"}, {"X-Auth-Key": "pk_x"}, {"X-Notes-Sync-Key": "x"}]:
+            self.assertEqual(self.today.seen("/notes/", {**EDGE, **headers})["by"], "site", headers)
+        for cookie in ("a=b", "xpeckhamr_session=x", "magic_player=x; cosmo_door=tailnet"):
+            self.assertEqual(self.today.seen("/notes/", {**EDGE, "Cookie": cookie})["by"], "public", cookie)
 
     def test_around_the_worker_leads_to_the_real_address(self):
         wrong = [{}, {"X-Origin-Auth": "guess"}, {"X-Origin-Auth": ""}, {"X-Origin-Auth": SECRET + "x"}, {"X-Origin-Auth": f"{SECRET},{SECRET}"}, {"X-Origin-Auth": "*"}]
@@ -242,7 +249,7 @@ class FrontDoor(unittest.TestCase):
             self.assertNotIn("x-peckhamr-via", door.seen("/", {"X-Origin-Auth": ""})["headers"])
 
     def test_the_worker_is_believed(self):
-        for path, service in [("/", "site"), ("/magic", "magic"), ("/courses", "courses")]:
+        for path, service in [("/", "public"), ("/cosmo", "site"), ("/magic", "magic"), ("/courses", "courses")]:
             seen = self.apart.seen(path, {**EDGE, **FORGED, "Cookie": "a=b", "X-Magic-Session": "t"})
             h = seen["headers"]
             self.assertEqual(seen["by"], service)
@@ -261,7 +268,7 @@ class FrontDoor(unittest.TestCase):
     def test_programs_here_cannot_forge(self):
         forged = {**EDGE, **FORGED, "X-Origin-Auth": "guess", "X-Forwarded-For": "8.8.8.8", "X-Forwarded-Host": "peckhamr.com"}
         del forged["Cf-Ray"]
-        for path in ("/", "/magic", "/courses"):
+        for path in ("/", "/cosmo", "/magic", "/courses"):
             for headers in ({}, forged):
                 h = self.apart.seen(path, headers)["headers"]
                 for name in ("x-peckhamr-via", "x-peckhamr-cf", "x-peckhamr-user", "x-magic-proxy-secret", "x-origin-auth"):
@@ -285,7 +292,7 @@ class FrontDoor(unittest.TestCase):
     def test_streams_arrive_as_they_are_sent(self):
         for kind in ("application/x-ndjson", "text/event-stream"):
             for path in ("/stream", "/magic/stream"):
-                service = self.services["magic" if "magic" in path else "site"]
+                service = self.services["magic" if "magic" in path else "public"]
                 service.go_on.clear()
                 c = HTTPConnection("127.0.0.1", self.apart.port, timeout=5)
                 c.request("GET", path, headers={**EDGE, "Accept": kind, "Accept-Encoding": "gzip"})
@@ -296,7 +303,7 @@ class FrontDoor(unittest.TestCase):
                 c.close()
 
     def test_a_visitor_who_leaves_a_stream_is_gone(self):
-        site = self.services["site"]
+        site = self.services["public"]
         site.go_on.clear()
         site.left.clear()
         c = HTTPConnection("127.0.0.1", self.today.port, timeout=5)

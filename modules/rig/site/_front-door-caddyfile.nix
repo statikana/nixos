@@ -3,6 +3,7 @@
 {
     listen ? 3000,
     site ? 3003,
+    public ? 3004,
     magic ? 8787,
     courses ? 8788,
     magicSignsIn ? false,
@@ -107,11 +108,19 @@ in
     		request_header @here X-Peckhamr-Client-Ip {remote_host}
     		request_header @here X-Forwarded-Proto https
     ${forMagic}${forCourses}
-    		handle {
+    		# Ryan's side of the site: its own addresses, the APIs, and whoever has a sign-in or a key.
+    		# Everybody else gets the program that has only what's published. Something missing here
+    		# doesn't leak: that program has nothing to leak.
+    		@private expression `path('/cosmo', '/cosmo/*', '/status', '/status/*', '/api', '/api/*', '/magic', '/magic/*', '/studio/api', '/studio/api/*', '/blog/write', '/blog/write/*') || header_regexp('Cookie', '(^|; *)(peckhamr|magic)_session=') || header({'Authorization': '*'}) || header({'X-Auth-Key': '*'}) || header({'X-Notes-Sync-Key': '*'})`
+    		handle @private {
     			# The site checks again for itself (server/site/main.ts, admit), with the secret it
     			# has anyway. Nobody else gets to see it.
     			request_header @edge X-Origin-Auth {env.ORIGIN_SECRET}
     			import ask ${to site}
+    		}
+    		handle {
+    			import own_sockets
+    			import ask ${to public}
     		}
     	}
     }

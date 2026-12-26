@@ -11,6 +11,7 @@ let
     services = [
         "front-door"
         "peckhamr"
+        "peckhamr-public"
         "magic"
         "courses"
         "cloudflared-rig"

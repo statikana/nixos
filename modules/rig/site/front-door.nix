@@ -6,14 +6,16 @@
 #          /magic     Magic on 8787 (magic.nix), once it signs players in by itself. Until then the
 #                     site passes it on, because it has to add who is asking
 #          /courses   the course planner on 8788, once that's a service of its own
-#          the rest   the site on 3003 (website.nix)
+#          Ryan's     the private site on 3003 (website.nix): /cosmo, /status, the APIs, and whoever
+#                     has a sign-in or a key
+#          the rest   the public site on 3004 (public.nix), which has only what's published
 #
 # It also decides who may connect, by the rules of `admit` in the site's server/site/main.ts:
 #   - What comes through Cloudflare must carry the edge Worker's secret (site repo, ops/edge). If it
 #     doesn't, it's sent to https://peckhamr.com.
 #   - What the Worker says about a visitor is passed on. From anyone else the same headers are
 #     thrown away, and the connection itself counts.
-#   - The secret stays here. Only the site gets it, because it had it already and checks again: port
+#   - The secret stays here. Only the private site gets it, because it had it already and checks again: port
 #     3003 is open to every program on the rig, just as 3000 always was.
 #   - A service's answers are marked. The door's own errors aren't, so the Worker shows its offline
 #     page when nobody answers.

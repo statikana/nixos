@@ -4,7 +4,8 @@
 #
 #   visitor -> peckhamr.com: the `peckhamr-edge` Worker (site repo, ops/edge; offline page when
 #   the rig is down) -> origin.peckhamr.com -> Cloudflare Tunnel `rig` (cloudflared-rig below,
-#   outbound only) -> front-door on 127.0.0.1:3000 (front-door.nix) -> peckhamr.service on 3003
+#   outbound only) -> front-door on 127.0.0.1:3000 (front-door.nix) -> peckhamr.service on 3003,
+#   or for strangers the same program as peckhamr-public.service (public.nix)
 #
 # Data, all in /var/lib/peckhamr: db/{site,index}.sqlite (migrations apply on start), on
 # the NVMe, and files/ (plain folders: note uploads, Studio jobs, uploads in progress, and the
@@ -62,6 +63,7 @@ in
             BODY_SIZE_LIMIT = "5G";
             RIG_ALERTS = "1"; # tell the owner's phone when something is wrong (status.nix gathers it)
             NODE_ENV = "production";
+            PUBLISH_TO = "/srv/public"; # what's published, for the public site (public.nix)
         };
         serviceConfig = {
             ExecStart = "${nodejs}/bin/node ${site}/build/server.mjs";
@@ -85,6 +87,7 @@ in
             ProtectHome = true;
             ReadWritePaths = [
                 "/var/lib/peckhamr"
+                "/srv/public"
                 "-/run/rig-gpu/ask" # to reserve the GPU from /status (gpu.nix)
             ];
             PrivateDevices = true;
