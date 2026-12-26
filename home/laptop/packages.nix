@@ -14,6 +14,7 @@
                 git
                 openssh
                 rsync
+                util-linux
             ];
             text = builtins.readFile ./scripts/on-rig.sh;
         })

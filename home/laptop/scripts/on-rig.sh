@@ -15,6 +15,10 @@ here=$(git rev-parse --show-toplevel)
 name() { basename "$(git -C "$1" remote get-url origin 2>/dev/null || echo "$1")" .git; }
 inside=$(realpath --relative-to="$here" "$PWD")
 
+# One after another, from before the files go: two checkouts of a repo share its folder there.
+exec 9> "${XDG_RUNTIME_DIR:-/tmp}/on-rig.lock"
+flock -n 9 || { echo "on-rig: waiting for the run before this one" >&2; flock 9; }
+
 # By content, and without dates: another checkout of the same thing doesn't mean building it all again.
 send() {
     local from=$1 rules=(--exclude=.git)
@@ -37,6 +41,6 @@ there="build/$(name "$here")"
 tools="nixpkgs#rustup nixpkgs#gcc nixpkgs#lld nixpkgs#nodejs_24 nixpkgs#python3 nixpkgs#gnumake"
 code=0
 # shellcheck disable=SC2029
-ssh "$rig" "cd ~/$there/$inside && export RUSTFLAGS=-Clinker-features=-lld CHROMIUM=\$HOME/build/chromium/bin/chromium && exec flock ~/build/.lock nice -n 15 ionice -c 3 nix shell $tools --command bash -c $(printf '%q' "$(printf '%q ' "$@")")" || code=$?
+ssh "$rig" "cd ~/$there/$inside && export RUSTFLAGS=-Clinker-features=-lld CHROMIUM=\$HOME/build/chromium/bin/chromium && exec nice -n 15 ionice -c 3 nix shell $tools --command bash -c $(printf '%q' "$(printf '%q ' "$@")")" || code=$?
 for f in "${get[@]}"; do rsync -a "$rig:$there/$inside/$f" "$PWD/$f"; done
 exit $code
