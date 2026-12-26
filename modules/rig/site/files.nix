@@ -30,6 +30,9 @@ let
         windows = "5C0E313D0E31118E"; # NVMe, C:
     };
     socket = "/run/rig-files/sock";
+    # Whose Tailscale account the rig is on: at the address above, that's who needs no sign-in (site
+    # repo, src/lib/server/auth/door.ts). Asked of Tailscale, because this repo is public.
+    ownerFile = "/run/peckhamr-door/owner";
     places = [
         {
             label = "Vault";
@@ -168,6 +171,7 @@ in
             RIG_FILES_SOCKET = socket;
             TAILNET_PORT = toString tailnetPort;
             RIG_TAILNET_URL = "https://rig.moose-hoki.ts.net:8443";
+            TAILNET_OWNER_FILE = ownerFile;
             PUBLIC_ORIGIN = "https://peckhamr.com";
         };
         serviceConfig = {
@@ -185,16 +189,21 @@ in
             "peckhamr.service"
             "tailscale-serve-webui.service"
         ];
-        path = [ config.services.tailscale.package ];
+        path = [
+            config.services.tailscale.package
+            pkgs.jq
+        ];
         serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
+            RuntimeDirectory = "peckhamr-door";
         };
         script = ''
             for _ in $(seq 60); do
                 tailscale status >/dev/null 2>&1 && break
                 sleep 2
             done
+            tailscale status --json | jq -er '.User[.Self.UserID | tostring].LoginName' > ${ownerFile}
             tailscale serve --bg --https=8443 http://127.0.0.1:${toString tailnetPort}
         '';
     };
