@@ -37,7 +37,7 @@ STATE_DIR = Path(os.environ.get("DEPLOY_STATE", "/var/lib/peckhamr-deploy"))
 BUILD_EXPR = os.environ.get("DEPLOY_EXPR", "")
 DATABASES = Path("/var/lib/peckhamr/db")
 STREAMING = Path("/run/rig-gpu/game")
-SITE = "http://127.0.0.1:3000"
+SITE = "http://127.0.0.1:3000"  # through the front door, like everyone (front-door.nix)
 UNITS = ["rig-files.service", "peckhamr.service"]
 KEEP_COPIES = 3
 # Decided for this commit: the timer leaves it alone until there's a newer one.

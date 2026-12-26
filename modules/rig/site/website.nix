@@ -4,7 +4,7 @@
 #
 #   visitor -> peckhamr.com: the `peckhamr-edge` Worker (site repo, ops/edge; offline page when
 #   the rig is down) -> origin.peckhamr.com -> Cloudflare Tunnel `rig` (cloudflared-rig below,
-#   outbound only) -> peckhamr.service on 127.0.0.1:3000
+#   outbound only) -> front-door on 127.0.0.1:3000 (front-door.nix) -> peckhamr.service on 3003
 #
 # Data, all in /var/lib/peckhamr: db/{site,index}.sqlite (migrations apply on start), on
 # the NVMe, and files/ (plain folders: note uploads, Studio jobs, uploads in progress, and the
@@ -18,7 +18,7 @@
     ...
 }:
 let
-    port = 3000;
+    port = 3003; # behind the front door, which has 3000
     nodejs = pkgs.nodejs_24;
 
     # The version that's live, put there by the updater (deploy.nix).
@@ -96,7 +96,7 @@ in
 
     # Cloudflare Tunnel `rig` (d226d665-582a-4675-a719-d8eb575c7556), outbound only: no ports
     # open at home. Its routing lives in Cloudflare (Zero Trust > Networks > Tunnels > rig):
-    # origin.peckhamr.com -> http://127.0.0.1:3000, anything else -> 404.
+    # origin.peckhamr.com -> http://127.0.0.1:3000 (front-door.nix), anything else -> 404.
     # Token: secrets/rig.yaml, cloudflared-token.
     sops.secrets.cloudflared-token.restartUnits = [ "cloudflared-rig.service" ];
     systemd.services.cloudflared-rig = {

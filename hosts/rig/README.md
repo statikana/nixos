@@ -11,6 +11,7 @@ Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` 
 | Service | Reach it at | Module | Logs |
 | --- | --- | --- | --- |
 | peckhamr.com | The public site, through a Cloudflare Tunnel. Its files are on the hard disk, its databases on the NVMe | `site/website.nix` | `journalctl -u peckhamr` |
+| The front door (Caddy): gives each address on peckhamr.com to its own service, and turns away what didn't come through the edge Worker | `127.0.0.1:3000` on the rig | `site/front-door.nix` | `journalctl -u front-door` |
 | rig-runner: TeX, Studio, note photos and lecture notes, sandboxed | Asks the site for jobs | `site/runner.nix` | `journalctl -u rig-runner` |
 | The vault, `/srv/vault`: sync with the laptop, WebDAV for the phone, GitHub every 15 min, and the one service that writes notes | Tailnet | `vault/` | `journalctl -u vault-service` |
 | Magic: Commander at peckhamr.com/magic | Through the site | `site/magic.nix` | `journalctl -u magic` |

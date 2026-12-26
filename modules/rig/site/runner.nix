@@ -25,7 +25,7 @@ in
     services.rig-runner = {
         enable = true;
         name = "rig";
-        # Straight to the site's Node server (server/site/main.ts serves local requests as they are).
+        # Past Cloudflare, through the front door (front-door.nix), which serves local requests as they are.
         site = "http://127.0.0.1:3000";
         tokenFile = config.sops.secrets.rig-runner-token.path;
         secretFile = config.sops.secrets.rig-runner-secret.path;

@@ -9,6 +9,7 @@
 { config, pkgs, ... }:
 let
     services = [
+        "front-door"
         "peckhamr"
         "magic"
         "cloudflared-rig"
