@@ -17,6 +17,7 @@ let
         "cloudflared-rig"
         "rig-files"
         "rig-runner"
+        "rig-runs"
         "ollama"
         "open-webui"
         "chat-tools"
