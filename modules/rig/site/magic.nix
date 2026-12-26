@@ -1,5 +1,5 @@
 # Commander at peckhamr.com/magic: the Rust server from ~/statikana/magic-web with the rules engine
-# from ~/statikana/mtg-engine. The site passes /magic on to it and says who is asking
+# from ~/statikana/magic-engine. The site passes /magic on to it and says who is asking
 # (server/site/magic.ts in the site repo), so accounts stay in one place.
 #
 #   magic          the server, on 127.0.0.1:8787
@@ -28,16 +28,16 @@ let
     src = pkgs.runCommand "magic-src" { } ''
         mkdir $out
         cp -r --no-preserve=mode ${inputs.magic-web} $out/magic-web
-        cp -r --no-preserve=mode ${inputs.mtg-engine} $out/mtg-engine
+        cp -r --no-preserve=mode ${inputs.magic-engine} $out/magic-engine
     '';
     # What it takes to replay a game: which engine and cards it had (server/src/games.rs).
     games = {
-        MAGIC_ENGINE_REV = builtins.substring 0 7 (inputs.mtg-engine.rev or "unknown");
+        MAGIC_ENGINE_REV = builtins.substring 0 7 (inputs.magic-engine.rev or "unknown");
         MAGIC_CARDS_BIN = "${state}/cards/cards.bin";
         MAGIC_OLD_CARDS = "${state}/cards-kept";
     };
     server = pkgs.rustPlatform.buildRustPackage {
-        name = "magic-web-server";
+        name = "magic-server";
         inherit src;
         sourceRoot = "magic-src/magic-web/server";
         cargoLock.lockFile = "${inputs.magic-web}/server/Cargo.lock";
@@ -48,20 +48,20 @@ let
             pkgs.zstd
         ];
         doCheck = false; # run before every commit there
-        meta.mainProgram = "magic-web-server";
+        meta.mainProgram = "magic-server";
     };
     engine-cli = pkgs.rustPlatform.buildRustPackage {
-        name = "mtg-cli";
-        src = inputs.mtg-engine;
-        cargoLock.lockFile = "${inputs.mtg-engine}/Cargo.lock";
+        name = "magic-cli";
+        src = inputs.magic-engine;
+        cargoLock.lockFile = "${inputs.magic-engine}/Cargo.lock";
         cargoBuildFlags = [
             "-p"
-            "mtg-cli"
+            "magic-cli"
         ];
         nativeBuildInputs = [ pkgs.pkg-config ];
         buildInputs = [ pkgs.zstd ];
         doCheck = false;
-        meta.mainProgram = "mtg-cli";
+        meta.mainProgram = "magic-cli";
     };
     web = pkgs.buildNpmPackage {
         name = "magic-web-app";
@@ -75,7 +75,7 @@ let
         name = "magic-cards";
         runtimeInputs = [
             pkgs.curl
-            pkgs.gzip # mtg-cli unpacks the download with it
+            pkgs.gzip # magic-cli unpacks the download with it
             pkgs.jq
             pkgs.python3
             pkgs.sqlite
@@ -97,7 +97,7 @@ let
             fetch() { curl -fsSL --retry 3 -H 'User-Agent: magic-cards/1' -H 'Accept: */*' "$@"; }
             fetch "$(fetch https://api.scryfall.com/bulk-data/oracle-cards | jq -r .jsonl_download_uri)" -o "$new/oracle-cards.jsonl.gz"
             python3 ${inputs.magic-web}/data/card-data.py "$new/oracle-cards.jsonl.gz" "$new"
-            mtg-cli build-db "$new/oracle-cards.jsonl.gz" --decks "$new/starter-decks.json" --out "$new/cards.bin"
+            magic-cli build-db "$new/oracle-cards.jsonl.gz" --decks "$new/starter-decks.json" --out "$new/cards.bin"
             rm "$new/oracle-cards.jsonl.gz"
             echo "${games.MAGIC_ENGINE_REV}" > "$new/engine"
             old=$(readlink cards || true)

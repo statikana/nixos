@@ -41,14 +41,30 @@
         "type": "github"
       }
     },
+    "magic-engine": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798257841,
+        "narHash": "sha256-cZjGI3ZV/7aEaaigrhobEziLHUFgr+wty+IZgWLUKHw=",
+        "owner": "statikana",
+        "repo": "magic-engine",
+        "rev": "c298922b44d855cb215034dab40f0b1e7fc06abf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "statikana",
+        "repo": "magic-engine",
+        "type": "github"
+      }
+    },
     "magic-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1798252421,
-        "narHash": "sha256-JbwmSI6droNmXMc3FzgHOKgg1yapk1OavM/Z9E9ufU8=",
+        "lastModified": 1798257979,
+        "narHash": "sha256-K5kVDUJQYx/g2lz2jV0ypcUS2ZNFFbp4rSU5w7DpvLQ=",
         "ref": "main",
-        "rev": "d96f974bac2b810ea07679c9aa3202debc6f29ca",
-        "revCount": 39,
+        "rev": "b14cfcbde9bf605eda3ec5b5f70c155860c9214e",
+        "revCount": 40,
         "type": "git",
         "url": "https://github.com/statikana/magic-web"
       },
@@ -56,22 +72,6 @@
         "ref": "main",
         "type": "git",
         "url": "https://github.com/statikana/magic-web"
-      }
-    },
-    "mtg-engine": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1798252145,
-        "narHash": "sha256-47KM7qMpij0TBIflUfURdq8oHkafiSJvZzNnW1ntM4c=",
-        "owner": "statikana",
-        "repo": "magic-engine",
-        "rev": "4027f26c4ecb398c32b135bfdaa1f0bee5e183ec",
-        "type": "github"
-      },
-      "original": {
-        "owner": "statikana",
-        "repo": "magic-engine",
-        "type": "github"
       }
     },
     "nix-index-database": {
@@ -167,8 +167,8 @@
       "inputs": {
         "disko": "disko",
         "home-manager": "home-manager",
+        "magic-engine": "magic-engine",
         "magic-web": "magic-web",
-        "mtg-engine": "mtg-engine",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs",
         "nixpkgs-ollama": "nixpkgs-ollama",

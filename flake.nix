@@ -37,7 +37,7 @@
             url = "git+https://github.com/statikana/magic-web?ref=main";
             flake = false;
         };
-        mtg-engine = {
+        magic-engine = {
             url = "github:statikana/magic-engine";
             flake = false;
         };
