@@ -114,7 +114,7 @@ class Machine:
         log = STATE / f"{run['id']}.log"
         # It stays when it ends well, so there's an ending to look at.
         cmd = ["systemd-run", "--quiet", "--remain-after-exit", f"--unit={unit(run)}", f"--description={run['run']} (Runs in Cosmo)", f"--uid={USER}", f"--gid={USER}"]
-        cmd += [f"--property={p}" for p in [*props, *devices, f'BindPaths="{folder}:/srv/run"', "WorkingDirectory=/srv/run", f"StandardOutput=append:{log}", f"StandardError=append:{log}", f"TimeoutStopSec={STOP_S}"]]
+        cmd += [f"--property={p}" for p in [*props, *devices, f'BindPaths="{folder}":/srv/run', "WorkingDirectory=/srv/run", f"StandardOutput=append:{log}", f"StandardError=append:{log}", f"TimeoutStopSec={STOP_S}"]]
         cmd += [f"--setenv=RUN_NAME={run['run']}", f"--setenv=RUN_ATTEMPT={run['starts'] + 1}", "--setenv=PYTHONUNBUFFERED=1"]
         subprocess.run([*cmd, "--", SCRIPTS[script], script], check=True, capture_output=True, text=True)
 
