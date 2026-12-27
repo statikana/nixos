@@ -60,11 +60,11 @@
     "magic-engine": {
       "flake": false,
       "locked": {
-        "lastModified": 1798365991,
-        "narHash": "sha256-U2IzZlFw25ui3+LkgxcU13TvG/n3Ui84oyC1Gnya5Ns=",
+        "lastModified": 1798384768,
+        "narHash": "sha256-RDunPpBGFQm/CpT3qbZL9twnn1Nd/5bJkHHj79/UZac=",
         "owner": "statikana",
         "repo": "magic-engine",
-        "rev": "ae87854d59276822ff5e8bc3d105a5656cf4d364",
+        "rev": "865d1b691847da1eb48e9931759c665a30b407d8",
         "type": "github"
       },
       "original": {
