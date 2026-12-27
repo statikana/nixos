@@ -60,11 +60,11 @@
     "magic-engine": {
       "flake": false,
       "locked": {
-        "lastModified": 1798391910,
-        "narHash": "sha256-Nln0h69ZzIR0SxOMa6psnP3KsjFHQuHagdUGUuQD95c=",
+        "lastModified": 1798397484,
+        "narHash": "sha256-9G+rTZ3RCxjdHLDpu4UX2p+8rauajW/TxfzEGSxbHTg=",
         "owner": "statikana",
         "repo": "magic-engine",
-        "rev": "9a39670fb1173b76ac522792ac1956d28c4b91dd",
+        "rev": "336a69da66b9e0831b290754cc24201d654664a6",
         "type": "github"
       },
       "original": {
@@ -76,11 +76,11 @@
     "magic-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1798330607,
-        "narHash": "sha256-WhIopeYbVXzfIzkDf574vQqI3CeD7Gg18ppjjvvO2q4=",
+        "lastModified": 1798397470,
+        "narHash": "sha256-KBKUd0je31nfaiaNIbH1uvrlUuCr9SfNZOvxN0Oxg2g=",
         "ref": "main",
-        "rev": "055956f1db760e53e201734d62c879f8c578a70a",
-        "revCount": 48,
+        "rev": "5e2833f830ca041c3b1175cce5f8955649f7bbef",
+        "revCount": 49,
         "type": "git",
         "url": "https://github.com/statikana/magic-web"
       },
