@@ -18,7 +18,7 @@ My NixOS and home-manager config, one flake for two machines. Public for referen
 | `statix check .` and `deadnix .` | Lint |
 | `sops secrets/<file>.yaml` | Edit secrets |
 
-`reb*` are aliases for [`rebuild.sh`](rebuild.sh). Neither asks for a password.
+`reb*` are aliases for [`rebuild.sh`](rebuild.sh). Neither asks for a password. If another one is running, it waits its turn.
 
 ## Layout
 

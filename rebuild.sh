@@ -3,6 +3,16 @@ set -euo pipefail
 
 EXEC_DIR=$(pwd)
 CFG_DIR="/home/ryan/nixos"
+
+# One at a time, for both machines: a second switch fails while the first is still at it. flock holds
+# the lock itself (-o), so nothing left running in the background can keep it. What's edited here
+# during a rebuild still ends up in that rebuild's commit.
+LOCK="${CFG_DIR}/.git/rebuild.lock"
+if [[ -z "${REBUILD_LOCKED:-}" ]]; then
+    flock -n "$LOCK" true || echo "(another rebuild is running, waiting for it to finish)"
+    exec env REBUILD_LOCKED=1 flock -o "$LOCK" bash "${CFG_DIR}/rebuild.sh" "$@"
+fi
+
 NOW=$(date +'%Y-%m-%d %T')
 
 # `rebuild.sh rig [offline]` builds the rig's config here and deploys it over SSH.
