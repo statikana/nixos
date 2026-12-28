@@ -19,11 +19,11 @@
     "da-check": {
       "flake": false,
       "locked": {
-        "lastModified": 1798435010,
-        "narHash": "sha256-qaig+HUYml5W7x1l5GOyzXNGNZbaQJLQAgBmpWL5ku4=",
+        "lastModified": 1798435677,
+        "narHash": "sha256-j4VPiRr7bzQehcsLO67cQbyfQZl6FzCd8KdAqEPtdUI=",
         "ref": "main",
-        "rev": "f8f226b2def8d04abaa6c6edfca9bd10cf5a6792",
-        "revCount": 1,
+        "rev": "3c5de686cef69612b8b1b5c7c4d3e88f8ab3e37e",
+        "revCount": 3,
         "type": "git",
         "url": "https://github.com/statikana/da-check"
       },
@@ -77,11 +77,11 @@
     "magic-engine": {
       "flake": false,
       "locked": {
-        "lastModified": 1798429422,
-        "narHash": "sha256-GoGSDfL5SM8jndf3R1K9EXYTm+ts6YGdlMpz83m5muY=",
+        "lastModified": 1798434961,
+        "narHash": "sha256-txFD8Xg3VjOGr5AfAEcBCFExVWU62qUr/xu11cMkhqc=",
         "owner": "statikana",
         "repo": "magic-engine",
-        "rev": "7b970a192f928cc2cf5d6280a7366f42b8591ccf",
+        "rev": "e3ea41d8bf97c641238569be45478ee8be7d20ab",
         "type": "github"
       },
       "original": {
@@ -93,11 +93,11 @@
     "magic-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1798423749,
-        "narHash": "sha256-MgccrDa3g/KnGM80Pg99mJnN5CC6BqScWoaN9lmtAag=",
+        "lastModified": 1798435162,
+        "narHash": "sha256-beug0GxOrDSg0dnB7fvpsKWa68Le/acwcRQz0tMD7Fs=",
         "ref": "main",
-        "rev": "9d899e058ec575fcffa5629f21b5e5bc81b71d94",
-        "revCount": 54,
+        "rev": "1e19adaea8028ace63321a54b5e5fdace8fcaa6a",
+        "revCount": 56,
         "type": "git",
         "url": "https://github.com/statikana/magic-web"
       },
