@@ -48,6 +48,12 @@
             flake = false;
         };
 
+        # A small hourly check (modules/rig/da-check.nix)
+        da-check = {
+            url = "git+https://github.com/statikana/da-check?ref=main";
+            flake = false;
+        };
+
         # declarative disk layout (hosts/rig/disk.nix)
         disko = {
             url = "github:nix-community/disko";

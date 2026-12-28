@@ -16,6 +16,23 @@
         "type": "github"
       }
     },
+    "da-check": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798435010,
+        "narHash": "sha256-qaig+HUYml5W7x1l5GOyzXNGNZbaQJLQAgBmpWL5ku4=",
+        "ref": "main",
+        "rev": "f8f226b2def8d04abaa6c6edfca9bd10cf5a6792",
+        "revCount": 1,
+        "type": "git",
+        "url": "https://github.com/statikana/da-check"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "https://github.com/statikana/da-check"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -182,6 +199,7 @@
     "root": {
       "inputs": {
         "courses": "courses",
+        "da-check": "da-check",
         "disko": "disko",
         "home-manager": "home-manager",
         "magic-engine": "magic-engine",

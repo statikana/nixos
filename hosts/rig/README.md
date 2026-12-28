@@ -19,6 +19,8 @@ Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` 
 | Open WebUI: chat, web search, tools for notes, files, the vault and courses | https://rig.moose-hoki.ts.net (tailnet) | `gpu/chat.nix` | `journalctl -u open-webui` |
 | Sunshine: game streaming | Moonlight, over Tailscale | `gpu/gaming.nix` | [below](#game-streaming) |
 | Health for peckhamr.com/status | `/run/rig-status/status.json` | `status/status.nix` | `journalctl -u rig-status` |
+| Phone notifications from other services, sent by the site | A file in `/run/rig-notices` | `status/notices.nix` | `journalctl -u peckhamr` |
+| da-check: a small hourly check (private repo) | On a timer | `da-check.nix` | `journalctl -u da-check` |
 
 ## Day to day
 
