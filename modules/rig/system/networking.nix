@@ -35,8 +35,8 @@
 
         firewall = {
             enable = true;
-            # Admin services are reachable over Tailscale; nothing else is open
-            # except SSH (key-only) and Tailscale's UDP port.
+            # Admin services are reachable over Tailscale. Open at home: SSH (key-only), Tailscale's
+            # UDP port, and what a module opens itself (`rig-map` lists it).
             trustedInterfaces = [ "tailscale0" ];
             allowedTCPPorts = [ 22 ];
             checkReversePath = "loose"; # needed by Tailscale

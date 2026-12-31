@@ -115,6 +115,19 @@ in
         ];
     };
 
+    # Shows and films (modules/rig/media). A mount of its own, because whoever gets into /srv/hdd can
+    # read the site's nightly dumps. The service makes the subvolume when it isn't there yet.
+    fileSystems."/srv/media" = {
+        device = "/dev/disk/by-partlabel/rig-hdd";
+        fsType = "btrfs";
+        options = opts ++ [
+            "subvol=@media"
+            "nofail"
+            "x-systemd.device-timeout=30s"
+            "x-systemd.requires=media-folder.service"
+        ];
+    };
+
     # peckhamr.com's file bucket: note images, uploads, Studio files, nightly dumps. The
     # databases stay on the NVMe (modules/rig/site/website.nix). nofail: the rig still boots without
     # the disk, and the site stays stopped rather than start with an empty drive.

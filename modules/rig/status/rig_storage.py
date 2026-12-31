@@ -37,6 +37,7 @@ AREAS: dict[str, list[tuple[str, list[str], bool]]] = {
     "/srv/hdd": [
         ("Cosmo", ["/srv/cosmo"], True),
         ("The site's own files", ["/var/lib/peckhamr/files"], True),
+        ("Shows and films", ["/srv/media"], True),
     ],
 }
 # Snapshots: (label, the live files, where the snapshots are, how long they're kept)
