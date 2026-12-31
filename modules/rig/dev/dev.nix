@@ -232,6 +232,22 @@ in
         MemorySwapMax = "4G";
         TasksMax = 8192;
     };
+    # Tailscale makes connections for whoever asks it (`tailscale nc`), and those aren't dev's to the
+    # firewall. Its folder in /run is new each time it starts, so this goes along with it.
+    systemd.services.dev-no-tailscale = {
+        description = "Keep the user dev away from Tailscale's socket";
+        wantedBy = [
+            "multi-user.target"
+            "tailscaled.service"
+        ];
+        after = [ "tailscaled.service" ];
+        partOf = [ "tailscaled.service" ];
+        serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${pkgs.acl}/bin/setfacl -m u:dev:--- /run/tailscale";
+        };
+    };
     systemd.services.dev-limits = {
         description = "Less CPU for development during a game or when it's hot";
         wantedBy = [ "multi-user.target" ];
