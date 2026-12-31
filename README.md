@@ -13,12 +13,13 @@ My NixOS and home-manager config, one flake for two machines. Public for referen
 | --- | --- |
 | `reb` | Format, build and switch the laptop, then commit and push |
 | `reb-rig` | Same for the rig: evaluates here, builds there |
+| `ship NAME` | Put another repo that runs on the rig live: test, push, update its pin, `reb-rig`. For `rig-runner`, `courses`, `da-check` and `magic`. Without a name: what waits to be shipped |
 | `reb-offline` | `reb` without the push |
 | `nix build .#nixosConfigurations.<host>.config.system.build.toplevel --no-link` | Check that a host builds, without switching |
 | `statix check .` and `deadnix .` | Lint |
 | `sops secrets/<file>.yaml` | Edit secrets |
 
-`reb*` are aliases for [`rebuild.sh`](rebuild.sh). Neither asks for a password. If another one is running, it waits its turn.
+`reb*` are aliases for [`rebuild.sh`](rebuild.sh), and `ship` for [`ship.sh`](ship.sh). None asks for a password. If another one is running, it waits its turn.
 
 ## Layout
 

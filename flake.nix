@@ -27,7 +27,7 @@
         };
 
         # Ours, from GitHub, so what runs on the rig is always something that's pushed. The private ones
-        # are fetched with git's own sign-in (gh). After pushing there: nix flake update NAME, then reb-rig.
+        # are fetched with git's own sign-in (gh). To put a new version live: ship NAME (ship.sh).
 
         # Jobs for peckhamr.com, sandboxed, and the vault service (modules/rig/site/runner.nix, modules/rig/vault)
         rig-runner = {

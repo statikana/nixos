@@ -72,6 +72,8 @@ in
                 "*rebuild.sh*" = "ask";
                 "nixos-rebuild*" = "ask";
                 "reb-rig*" = "ask";
+                "*ship.sh*" = "ask";
+                "ship*" = "ask";
                 "sudo *" = "ask";
                 "rm -rf *" = "ask";
                 "wrangler deploy*" = "ask";

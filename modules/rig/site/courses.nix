@@ -2,7 +2,7 @@
 # own, with no accounts, database or secrets. The front door sends /courses here (front-door.nix).
 # The chat's planner tools use its API (gpu/chat_tools.py).
 #
-# To ship a new version: push there, then `nix flake update courses` and `reb-rig`.
+# To ship a new version: commit there, then `ship courses`.
 { inputs, pkgs, ... }:
 let
     planner = import "${inputs.courses}/nix/package.nix" {

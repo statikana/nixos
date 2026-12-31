@@ -12,6 +12,7 @@
         reb-offline = "~/nixos/rebuild.sh offline";
         reb = "~/nixos/rebuild.sh";
         reb-rig = "~/nixos/rebuild.sh rig";
+        ship = "~/nixos/ship.sh";
         gc = "nix-collect-garbage --delete-older-than 14d && sudo nix-collect-garbage --delete-older-than 14d";
         pks = "code ~/nixos/modules/laptop/software/packages.nix";
         t = "type -a";
