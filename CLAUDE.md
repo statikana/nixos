@@ -11,6 +11,9 @@ Flake config for the laptop (`ryan-nixos`) and the home server (`rig`). The rig 
 - Put a module in `common/` only if it's right for both a laptop and a headless server.
 - No GPU or model work on the laptop's A2000. It belongs on the rig.
 - Prefer nixpkgs packages; check with `nix-locate` or `, <cmd>` before writing a derivation.
+- When a rebuild of the rig restarts tailscaled, `reb-rig` loses its connection and exits with 255. The switch finishes there by itself: run it again to commit.
+- `ssh rig` lands in fish: for a script, `ssh rig 'bash -s' < script`. Now and then Tailscale wants a check in the browser that only Ryan can do. Ask for it, don't work around it.
+- The user `dev` on the rig is where sessions work on the site and Magic. Don't widen what it can reach without asking Ryan. A patch for this repo from a session there arrives in Cosmo's `Homelab/`; it couldn't try it, so do that here first.
 - Secrets never go in plain text. This repo is public.
 
 ## Docs
