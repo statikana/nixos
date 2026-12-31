@@ -50,8 +50,13 @@ in
         "$schema" = "https://opencode.ai/config.json";
         model = "rig/muse-glimmer-coder";
         small_model = "rig/muse-glimmer-coder";
-        # Added after opencode's own prompt and ~/.claude/CLAUDE.md. Read from this repo, not from
-        # the store, so an edit counts from the next session on, without a rebuild.
+        # Replaces opencode's own prompt, which it would pick by the model's name ("muse-glimmer"
+        # has one). Agents not named here have a small one of their own. Both files are read from
+        # this repo, not the store, so an edit counts from the next session on, without a rebuild.
+        agent = lib.genAttrs [ "build" "plan" "general" ] (_: {
+            prompt = "{file:~/nixos/home/laptop/opencode-prompt.md}";
+        });
+        # Added after the prompt and ~/.claude/CLAUDE.md.
         instructions = [ "~/nixos/home/laptop/opencode-instructions.md" ];
         # The rig's models only; nothing leaves the tailnet.
         enabled_providers = [ "rig" ];
@@ -94,7 +99,6 @@ in
                     headerTimeout = 600000;
                     chunkTimeout = 600000;
                 };
-                # "muse-glimmer" in the name gets it opencode's prompt for this model (ml.nix)
                 models.muse-glimmer-coder = {
                     name = "Muse Glimmer 1.5 30B (rig)";
                     tool_call = true;

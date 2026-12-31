@@ -32,9 +32,7 @@ let
         # so KV is ~7 KB/token. Measured 2026-12-23: 21.7 GB VRAM with a 212K-token prompt
         # (vs 20.2 GB at 64K), all on the GPU, prefill ~2400 tok/s, and it still recalled
         # facts from the start and middle of that prompt. 512K would leave no headroom.
-        # opencode picks its system prompt by the model's name: with "muse-glimmer" in it, the
-        # one written for this model, else a generic one. So a swap here renames it too, also in
-        # home/laptop/rig-ai.nix.
+        # Named after the model, so a swap here renames it too, also in home/laptop/rig-ai.nix.
         muse-glimmer-coder = {
             from = "muse-glimmer-1.5:30b";
             ctx = 262144;
