@@ -40,6 +40,15 @@ RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 SOCK_PATH = os.path.join(RUNTIME_DIR, "waybar-flyout.sock")
 SCRIPTS_DIR = "/home/ryan/nixos/home/laptop/scripts"
 
+# In the order of what opens them in the bar (test_order.py)
+TABS = [
+    ("privacy", "󰈈 Privacy"),
+    ("hwmon", "󰘚 Hardware"),
+    ("quick", "󰒓 Controls"),
+    ("screen", "󰌢 Screen"),
+    ("power", "󰁹 Power"),
+]
+
 sys.path.insert(0, f"{SCRIPTS_DIR}/privacy")
 import who_knows  # noqa: E402
 
@@ -882,7 +891,7 @@ class FlyoutWindow(Gtk.Window):
         super().__init__(application=app)
         self.app_ref = app
         self.telemetry = app.telemetry
-        self.active_tab = initial_tab if initial_tab in ("hwmon", "quick", "privacy", "screen", "power") else "quick"
+        self.active_tab = initial_tab if initial_tab in dict(TABS) else "quick"
         self.alive = True
         self.last_vol_drag = 0.0
         self.last_mic_drag = 0.0
@@ -947,13 +956,7 @@ class FlyoutWindow(Gtk.Window):
         tab_bar.add_css_class("tab-bar")
         tab_bar.set_homogeneous(True)
         self.tab_btns = {}
-        for tid, label in [
-            ("hwmon", "󰘚 Hardware"),
-            ("quick", "󰒓 Controls"),
-            ("privacy", "󰈈 Privacy"),
-            ("screen", "󰌢 Screen"),
-            ("power", "󰁹 Power"),
-        ]:
+        for tid, label in TABS:
             b = Gtk.Button(label=label)
             b.add_css_class("tab-btn")
             b.connect("clicked", lambda _, t=tid: self.switch_tab(t))

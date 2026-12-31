@@ -48,7 +48,8 @@ window#waybar > box {
 #clock,
 #custom-privacy,
 #custom-screen,
-#system {
+#system,
+#power {
   background: @crust;
   border: 1px solid @surface0;
   border-radius: 4px;
@@ -185,7 +186,11 @@ tooltip label {
   border-color: alpha(@accent, 0.45);
 }
 
-/* ============ 4. Unified System Tray Island ============ */
+/* ============ 4. System and Battery Islands ============ */
+#system {
+  margin-right: 6px;
+}
+
 #custom-hwmon,
 #quick,
 #battery {

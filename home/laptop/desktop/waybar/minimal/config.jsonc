@@ -18,9 +18,11 @@
         "clock"
     ],
     "modules-right": [
+        // The flyout's tabs are in this order too (scripts/flyout/test_order.py)
         "custom/privacy",
+        "group/system",
         "custom/screen",
-        "group/system"
+        "group/power"
     ],
 
     // ============ LEFT: WORKSPACES ISLAND ============
@@ -160,8 +162,7 @@
         "orientation": "horizontal",
         "modules": [
             "custom/hwmon",
-            "group/quick",
-            "battery"
+            "group/quick"
         ]
     },
 
@@ -208,6 +209,14 @@
         "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle quick",
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "tooltip-format": "{desc} · {volume}%\nScroll: Volume  ·  Left-click: Quick Settings  ·  Right-click: Mute"
+    },
+
+    // ============ RIGHT: BATTERY ISLAND ============
+    "group/power": {
+        "orientation": "horizontal",
+        "modules": [
+            "battery"
+        ]
     },
 
     "battery": {
