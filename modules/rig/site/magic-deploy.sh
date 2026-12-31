@@ -6,6 +6,7 @@ profile=/nix/var/nix/profiles/magic
 data=/var/lib/magic
 health=http://127.0.0.1:8787/healthz # the one address that answers without the site's secret
 say() { echo "magic-deploy: $*"; }
+cd / # what runs as dev or magic below must be able to come back to where it started
 
 exec 9> /run/magic-deploy.lock
 flock -n 9 || { say "another one is running" >&2; exit 1; }
