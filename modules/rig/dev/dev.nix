@@ -9,7 +9,8 @@
 #     trust whoever asks from here: Syncthing's settings, the chat's tools. Tailscale and nix builds
 #     are no way around it: system/home-walls.nix
 #   - GitHub only through a deploy key for each of its repos (~/.ssh/<repo>, made by hand)
-# It can push to the site's master, which goes live once CI passes. What the updater holds back, and
+# It can push to the site's master, which goes live once CI passes, and put Magic live
+# (dev-magic-deploy). What the updater holds back, and
 # ~/nixos with everything in it, stays on the laptop.
 #
 # CPU: 10 of the 16 threads, less while a game streams or the CPU is hot (dev-limits).
@@ -34,6 +35,10 @@ let
         dev-deploy = ''
             [[ $# -eq 1 && "$1" =~ ^[0-9a-f]{40}$ ]] || { echo "dev-deploy COMMIT (all 40 characters)" >&2; exit 2; }
             exec /run/current-system/sw/bin/peckhamr-deploy now "$1"
+        '';
+        # The end of magic-web's deploy.sh. It checks both commits itself, and that they're pushed.
+        dev-magic-deploy = ''
+            exec /run/current-system/sw/bin/magic-deploy "$@"
         '';
         dev-logs = ''
             units="peckhamr peckhamr-public peckhamr-deploy front-door magic magic-cards"

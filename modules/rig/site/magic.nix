@@ -10,7 +10,8 @@
 #                  machine can speak for a player. It's never written to a disk.
 #   magic-import   once: the decks from the site's old Magic database
 #
-# To put commits there live: ~/statikana/magic-web/deploy.sh (tests, robots, then this).
+# To put commits there live: ~/statikana/magic-web/deploy.sh (tests, robots, then `magic-deploy`).
+# Back to the version before: `magic-deploy rollback`.
 # Data: /var/lib/magic (magic.sqlite, cards/, and in cards-kept/ the card data older games need). A copy of the database goes to /var/lib/peckhamr/db
 # every night, which the laptop backs up.
 {
@@ -25,52 +26,50 @@ let
     state = "/var/lib/magic";
     secret = "/run/magic-secret/env";
 
-    # The server uses the engine by path, as the two repos lie next to each other.
-    src = pkgs.runCommand "magic-src" { } ''
-        mkdir $out
-        cp -r --no-preserve=mode ${inputs.magic-web} $out/magic-web
-        cp -r --no-preserve=mode ${inputs.magic-engine} $out/magic-engine
-    '';
+    # What's live, apart from this system's config, as with the site (deploy.nix). `magic-deploy` changes it.
+    profile = "/nix/var/nix/profiles/magic";
+    build = args: import ./_magic-build.nix ({ inherit pkgs; } // args);
+    # Only until there is a profile.
+    first = build {
+        web = inputs.magic-web;
+        engine = inputs.magic-engine;
+        engineRev = builtins.substring 0 7 (inputs.magic-engine.rev or "unknown");
+    };
+    deploy = pkgs.writeShellApplication {
+        name = "magic-deploy";
+        runtimeInputs = [
+            config.nix.package
+            config.systemd.package
+            pkgs.coreutils
+            pkgs.curl
+            pkgs.findutils
+            pkgs.git
+            pkgs.gnutar
+            pkgs.jq
+            pkgs.openssh
+            pkgs.sqlite
+            pkgs.util-linux
+        ];
+        text = ''
+            export MAGIC_BUILD=${pkgs.writeText "magic-build.nix" ''
+                { web, engine, engineRev, revs }@args:
+                import ${./_magic-build.nix} (
+                    { pkgs = import ${inputs.nixpkgs} { system = "${pkgs.stdenv.hostPlatform.system}"; }; } // args
+                )
+            ''}
+        ''
+        + builtins.readFile ./magic-deploy.sh;
+    };
     # What it takes to replay a game: which engine and cards it had (server/src/games.rs).
     games = {
-        MAGIC_ENGINE_REV = builtins.substring 0 7 (inputs.magic-engine.rev or "unknown");
         MAGIC_CARDS_BIN = "${state}/cards/cards.bin";
         MAGIC_OLD_CARDS = "${state}/cards-kept";
     };
-    server = pkgs.rustPlatform.buildRustPackage {
-        name = "magic-server";
-        inherit src;
-        sourceRoot = "magic-src/magic-web/server";
-        cargoLock.lockFile = "${inputs.magic-web}/server/Cargo.lock";
-        buildFeatures = [ "real-engine" ];
-        nativeBuildInputs = [ pkgs.pkg-config ];
-        buildInputs = [
-            pkgs.sqlite
-            pkgs.zstd
-        ];
-        doCheck = false; # run before every commit there
-        meta.mainProgram = "magic-server";
-    };
-    engine-cli = pkgs.rustPlatform.buildRustPackage {
-        name = "magic-cli";
-        src = inputs.magic-engine;
-        cargoLock.lockFile = "${inputs.magic-engine}/Cargo.lock";
-        cargoBuildFlags = [
-            "-p"
-            "magic-cli"
-        ];
-        nativeBuildInputs = [ pkgs.pkg-config ];
-        buildInputs = [ pkgs.zstd ];
-        doCheck = false;
-        meta.mainProgram = "magic-cli";
-    };
-    web = pkgs.buildNpmPackage {
-        name = "magic-web-app";
-        src = "${inputs.magic-web}/web";
-        nodejs = pkgs.nodejs_24;
-        npmDepsHash = "sha256-Dh8FRowQAAKVgPm9VsCs2/MtanyEh+clqwwJa8ZFtCw=";
-        installPhase = "cp -r build $out";
-    };
+    # With the engine it was built with.
+    serve = pkgs.writeShellScript "magic-server" ''
+        export MAGIC_ENGINE_REV=$(cat ${profile}/engine-rev)
+        exec ${profile}/bin/magic-server "$@"
+    '';
 
     cards = pkgs.writeShellApplication {
         name = "magic-cards";
@@ -80,14 +79,14 @@ let
             pkgs.jq
             pkgs.python3
             pkgs.sqlite
-            engine-cli
         ];
         text = ''
             cd ${state}
+            engine=$(cat ${profile}/engine-rev)
             # The engine can only be sure to read card data it made itself.
             made_by=$(cat cards/engine 2>/dev/null || true)
-            if [ "''${1:-}" = "--if-needed" ] && [ "$made_by" = "${games.MAGIC_ENGINE_REV}" ]; then exit 0; fi
-            if [ -e cards ] && [ -e magic.sqlite ] && [ "$made_by" = "${games.MAGIC_ENGINE_REV}" ]; then
+            if [ "''${1:-}" = "--if-needed" ] && [ "$made_by" = "$engine" ]; then exit 0; fi
+            if [ -e cards ] && [ -e magic.sqlite ] && [ "$made_by" = "$engine" ]; then
                 # A game remembers cards by their place in the database, so that can't change under it.
                 playing=$(sqlite3 "file:magic.sqlite?mode=ro" "SELECT count(*) FROM MagicLobbiesV2 WHERE status = 'active' AND updated_at > (unixepoch() - 7 * 86400) * 1000")
                 if [ "$playing" -gt 0 ]; then echo "$playing game(s) going on: next time"; exit 0; fi
@@ -97,10 +96,10 @@ let
             trap 'rm -rf "$new"' ERR
             fetch() { curl -fsSL --retry 3 -H 'User-Agent: magic-cards/1' -H 'Accept: */*' "$@"; }
             fetch "$(fetch https://api.scryfall.com/bulk-data/oracle-cards | jq -r .jsonl_download_uri)" -o "$new/oracle-cards.jsonl.gz"
-            python3 ${inputs.magic-web}/data/card-data.py "$new/oracle-cards.jsonl.gz" "$new"
-            magic-cli build-db "$new/oracle-cards.jsonl.gz" --decks "$new/starter-decks.json" --out "$new/cards.bin"
+            python3 ${profile}/data/card-data.py "$new/oracle-cards.jsonl.gz" "$new"
+            ${profile}/bin/magic-cli build-db "$new/oracle-cards.jsonl.gz" --decks "$new/starter-decks.json" --out "$new/cards.bin"
             rm "$new/oracle-cards.jsonl.gz"
-            echo "${games.MAGIC_ENGINE_REV}" > "$new/engine"
+            echo "$engine" > "$new/engine"
             old=$(readlink cards || true)
             ln -sfn "$new" cards
             if [ -n "$old" ]; then
@@ -148,6 +147,21 @@ in
     };
 
     systemd.services = {
+        magic-first = {
+            description = "Magic as this system was built with it, until magic-deploy has put another one live";
+            before = [
+                "magic.service"
+                "magic-cards.service"
+                "magic-import.service"
+            ];
+            requiredBy = [
+                "magic.service"
+                "magic-cards.service"
+            ];
+            unitConfig.ConditionPathExists = "!${profile}";
+            serviceConfig.Type = "oneshot";
+            script = "${config.nix.package}/bin/nix-env -p ${profile} --set ${first}";
+        };
         magic-secret = {
             description = "A secret for the site and its Magic server, new at every boot";
             wantedBy = [ "multi-user.target" ];
@@ -183,10 +197,10 @@ in
                 PORT = toString port;
                 MAGIC_SQLITE_PATH = "${state}/magic.sqlite";
                 MAGIC_REQUIRE_CARDS_BIN = "1";
-                MAGIC_WEB_DIR = "${web}";
+                MAGIC_WEB_DIR = "${profile}/web";
             };
             serviceConfig = sandbox // {
-                ExecStart = "${lib.getExe server} serve";
+                ExecStart = "${serve} serve";
                 EnvironmentFile = secret;
                 Restart = "always";
                 RestartSec = 3;
@@ -234,7 +248,7 @@ in
                 install -d -o magic -g magic -m 0750 ${state}
                 sqlite3 /var/lib/peckhamr/db/magic.sqlite ".backup /tmp/old.sqlite"
                 chown magic /tmp/old.sqlite
-                runuser -u magic -- env MAGIC_SQLITE_PATH=$MAGIC_SQLITE_PATH ${lib.getExe server} import-decks /tmp/old.sqlite
+                runuser -u magic -- env MAGIC_SQLITE_PATH=$MAGIC_SQLITE_PATH ${serve} import-decks /tmp/old.sqlite
                 runuser -u magic -- touch ${state}/.imported
             '';
         };
@@ -262,13 +276,14 @@ in
     # What players reported as wrong: `magic-reports`, or `magic-reports 3` for all of one.
     # The games so far: `magic-games`, with --check to replay them and --export - for all of them as JSON.
     environment.systemPackages = [
+        deploy
         (pkgs.writeShellScriptBin "magic-games" ''
             exec ${pkgs.util-linux}/bin/runuser -u magic -- env MAGIC_SQLITE_PATH=${state}/magic.sqlite ${
                 lib.concatStringsSep " " (lib.mapAttrsToList (k: v: "${k}=${v}") games)
-            } ${lib.getExe server} games "$@"
+            } ${serve} games "$@"
         '')
         (pkgs.writeShellScriptBin "magic-reports" ''
-            exec ${pkgs.util-linux}/bin/runuser -u magic -- env MAGIC_SQLITE_PATH=${state}/magic.sqlite ${lib.getExe server} reports "$@"
+            exec ${pkgs.util-linux}/bin/runuser -u magic -- env MAGIC_SQLITE_PATH=${state}/magic.sqlite ${serve} reports "$@"
         '')
     ];
 
