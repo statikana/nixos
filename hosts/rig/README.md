@@ -6,7 +6,7 @@ Installing or reinstalling it: [INSTALL.md](INSTALL.md). Plans, decisions and to
 
 ## What runs on it
 
-Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` (local AI, the card's queue, games), `vault/`, `status/` (health for the status page) and `system/` (boot, network, disks, users).
+Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` (local AI, the card's queue, games), `vault/`, `status/` (health for the status page), `dev/` (where the site and Magic are worked on) and `system/` (boot, network, disks, users).
 
 | Service | Reach it at | Module | Logs |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` 
 | Sunshine: game streaming | Moonlight, over Tailscale | `gpu/gaming.nix` | [below](#game-streaming) |
 | Health for peckhamr.com/status | `/run/rig-status/status.json` | `status/status.nix` | `journalctl -u rig-status` |
 | Phone notifications from other services, sent by the site | A file in `/run/rig-notices` | `status/notices.nix` | `journalctl -u peckhamr` |
+| The user `dev`: Claude Code on peckhamr.com and Magic, walled off from the rest | [below](#development) | `dev/dev.nix` | `journalctl -u dev-limits` |
 | da-check: a small hourly check (private repo) | On a timer | `da-check.nix` | `journalctl -u da-check` |
 
 ## Day to day
@@ -35,6 +36,14 @@ Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` 
 After using Windows, check that "Linux Boot Manager" is still first in the BIOS boot order. Windows updates sometimes move their own entry to the top, and the rig would then start Windows after a power cut.
 
 **While it's off or in Windows:** the site shows its offline page, chat is unreachable, `opencode` waits, and jobs from Studio and Cosmo stay queued. **While a game streams:** Ollama is stopped, and GPU jobs wait for the stream to end.
+
+## Development
+
+`ssh dev@rig`, then `work` for the site or `work magic-engine`: a tmux session that stays when you leave (Ctrl-b d). What `dev` can and can't reach, and why, is at the top of [`dev.nix`](../../modules/rig/dev/dev.nix).
+
+- A development server needs a port from 3900 to 5999, and `--host` to be seen from the laptop or phone at `http://100.101.139.22:<port>`.
+- `dev-logs UNIT`, `dev-magic-reports` and `npm run deploy` work there. OKs for held versions, live SQL, Magic's `deploy.sh` and `reb-rig` are for the laptop.
+- When the rig is off or broken, work on the laptop's clones.
 
 ## Game streaming
 
