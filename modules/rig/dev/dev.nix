@@ -151,24 +151,8 @@ in
             work
             (callPackage "${inputs.nixpkgs-claude}/pkgs/by-name/cl/claude-code/package.nix" { })
             chromium # the site's walk, Magic's robots
-            curl
-            fd
-            file
-            gcc
-            gh
-            gnumake
-            jq
             kitty.terminfo # so tmux works from the laptop's terminal
-            lld
-            nodejs_24
-            openssl
-            pkg-config
-            python3
-            ripgrep
-            rustup
-            sqlite
-            unzip
-            zstd
+            # everything else: system/toolbox.nix
         ];
     };
 

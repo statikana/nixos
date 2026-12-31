@@ -46,6 +46,7 @@ After using Windows, check that "Linux Boot Manager" is still first in the BIOS 
 `ssh dev@rig`, then `work` for the site or `work magic-engine`: a tmux session that stays when you leave (Ctrl-b d). What `dev` can and can't reach, and why, is at the top of [`dev.nix`](../../modules/rig/dev/dev.nix).
 
 - A development server needs a port from 3900 to 5999, and `--host` to be seen from the laptop or phone at `http://100.101.139.22:<port>`.
+- Tools are the same for every user: [`system/toolbox.nix`](../../modules/rig/system/toolbox.nix). One that's missing: `nix run nixpkgs#NAME -- ARGS`.
 - `dev-logs UNIT`, `dev-magic-reports`, `npm run deploy` and Magic's `./deploy.sh` work there. OKs for held versions, live SQL, `ship` and `reb-rig` are for the laptop.
 - Cosmo's `Homelab` folder is at `~/Homelab`. The rest of Cosmo isn't there.
 - Update Claude Code there: `nix flake update nixpkgs-claude` here, then `reb-rig`.
