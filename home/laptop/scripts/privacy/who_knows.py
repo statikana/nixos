@@ -343,7 +343,7 @@ def rig():
 
 # ---------------------------------------------------------------- the pill
 
-ICONS = {"direct": "󰖩", "rig": "󰒋", "warp": "󰅠", "mullvad": "󰦝", "tor": "󰒃", "other": "󰖂", "offline": "󰤭"}
+ICONS = {"direct": "󰖩", "rig": "󰈆", "warp": "󰅠", "mullvad": "󰦝", "tor": "󰒃", "other": "󰖂", "offline": "󰤭"}
 DOTS = {ALL: "●", PART: "◐", NONE: "○"}
 
 

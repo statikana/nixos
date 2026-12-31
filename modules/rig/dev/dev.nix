@@ -92,12 +92,16 @@ let
                 t=$(($(cat "$sensor") / 1000))
                 if ((t >= 88)); then hot=1; elif ((t <= 78)); then hot=""; fi
                 if [[ -e /run/rig-gpu/game ]]; then
-                    want=200%
+                    want=2
                 elif [[ -n "$hot" ]]; then
-                    want=400%
+                    want=4
                 else
-                    want=1000%
+                    want=10
                 fi
+                # `rig-config set dev-cores` can take it lower, never higher.
+                most=$(cat /var/lib/rig-config/dev-cores 2>/dev/null || echo 10)
+                if ((most < want)); then want=$most; fi
+                want=''${want}00%
                 if [[ "$want" != "$now" ]]; then
                     systemctl set-property --runtime ${slice} "CPUQuota=$want"
                     echo "CPU for dev: $want (CPU at $t °C)"

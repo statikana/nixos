@@ -12,8 +12,8 @@
 # and takes no extra space while the torrent is still shared.
 #
 # Jellyfin is open on the home network, for TVs without Tailscale. The rest is Tailscale only, and
-# nothing here is on the internet. No VPN: the torrent client talks to the internet directly, and
-# takes no connections from it.
+# nothing here is on the internet. The torrent client takes no connections from it. Whether all this
+# goes out through the VPN is a setting (../settings/vpn.nix).
 #
 # What's set in the apps themselves, once, and lives in /var/lib. They reach each other at
 # 127.0.0.1, and only on the ports in rig.walls below:

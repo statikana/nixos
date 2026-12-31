@@ -5,6 +5,7 @@ Its sharp-cornered tabs:
   - hwmon : Live CPU, RAM/Swap, Package/NVMe/dGPU thermals, ThinkFan mode switch, Top Procs
   - quick : Wi-Fi, Bluetooth, Mic & Night Light tiles, Volume/Mic/Brightness sliders + Sink/Source switch, Screen Cast, Media
   - privacy : Who knows what about this laptop's traffic (scripts/privacy/who_knows.py), the way out (rig, WARP, Tor), DNS, and the rig's own traffic
+  - rig : The rig's health and settings (scripts/rig/rig.py), its VPN, services and restart
   - screen : Whether the screen locks when idle, and whether closing the lid suspends
   - power : Battery hero + 85%/100% Charge Cap, Power Profile, Optimizations grid, Power Actions (Lock/Suspend/Reboot/Power Off)
 
@@ -42,14 +43,16 @@ SCRIPTS_DIR = "/home/ryan/nixos/home/laptop/scripts"
 
 # In the order of what opens them in the bar (test_order.py)
 TABS = [
-    ("privacy", "󰈈 Privacy"),
-    ("hwmon", "󰘚 Hardware"),
-    ("quick", "󰒓 Controls"),
-    ("screen", "󰌢 Screen"),
-    ("power", "󰁹 Power"),
+    ("privacy", "󰈈", "Privacy"),
+    ("rig", "󰒋", "Rig"),
+    ("hwmon", "󰘚", "Hardware"),
+    ("quick", "󰒓", "Controls"),
+    ("screen", "󰌢", "Screen"),
+    ("power", "󰁹", "Power"),
 ]
 
-sys.path.insert(0, f"{SCRIPTS_DIR}/privacy")
+sys.path[:0] = [f"{SCRIPTS_DIR}/privacy", f"{SCRIPTS_DIR}/rig"]
+import rig as the_rig  # noqa: E402
 import who_knows  # noqa: E402
 
 CSS = """
@@ -86,6 +89,9 @@ button.tab-btn {
     font-size: 12.5px;
     box-shadow: none;
 }
+
+.tab-icon { font-size: 16px; }
+.tab-label { font-size: 11.5px; }
 
 button.tab-btn:hover {
     color: #fcfcfa;
@@ -401,6 +407,9 @@ scale slider {
     color: #a9a7a9;
     font-size: 12px;
 }
+
+.seg-bar.tight { padding: 2px; }
+.seg-bar.tight button.seg-btn { padding: 4px 6px; font-size: 12px; }
 
 .verdict {
     font-weight: 600;
@@ -891,7 +900,7 @@ class FlyoutWindow(Gtk.Window):
         super().__init__(application=app)
         self.app_ref = app
         self.telemetry = app.telemetry
-        self.active_tab = initial_tab if initial_tab in dict(TABS) else "quick"
+        self.active_tab = initial_tab if initial_tab in [t[0] for t in TABS] else "quick"
         self.alive = True
         self.last_vol_drag = 0.0
         self.last_mic_drag = 0.0
@@ -908,6 +917,8 @@ class FlyoutWindow(Gtk.Window):
         self._privacy_shown = None
         self._switching = False
         self._rig_asked = 0.0
+        self._rig_busy = False
+        self._rig_changing = False
         self._audio_sinks = []
         self._audio_sources = []
         self._armed_power_action = None
@@ -956,8 +967,14 @@ class FlyoutWindow(Gtk.Window):
         tab_bar.add_css_class("tab-bar")
         tab_bar.set_homogeneous(True)
         self.tab_btns = {}
-        for tid, label in TABS:
-            b = Gtk.Button(label=label)
+        for tid, icon, label in TABS:
+            words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            for css, text in (("tab-icon", icon), ("tab-label", label)):
+                line = Gtk.Label(label=text)
+                line.add_css_class(css)
+                words.append(line)
+            b = Gtk.Button()
+            b.set_child(words)
             b.add_css_class("tab-btn")
             b.connect("clicked", lambda _, t=tid: self.switch_tab(t))
             tab_bar.append(b)
@@ -973,6 +990,7 @@ class FlyoutWindow(Gtk.Window):
         self._build_hwmon_tab()
         self._build_quick_tab()
         self._build_privacy_tab()
+        self._build_rig_tab()
         self._build_screen_tab()
         self._build_power_tab()
 
@@ -1032,6 +1050,8 @@ class FlyoutWindow(Gtk.Window):
             threading.Thread(target=self._bg_quick, daemon=True).start()
         elif self.active_tab == "privacy":
             self._refresh_privacy()
+        elif self.active_tab == "rig":
+            self._refresh_rig()
         elif self.active_tab == "screen":
             state = self.telemetry.read_lid_screen_state()
             self._apply_lid_screen_labels(state["screen_mode"], state["lid_mode"])
@@ -1925,7 +1945,191 @@ class FlyoutWindow(Gtk.Window):
     def _set_dns(self, dns: str):
         self._switch(self.dns_btns, dns, "dns", {"doh": "doh", "plain": "network"}[dns])
 
-    # ===================== TAB 4: LID & SCREEN =====================
+    # ===================== TAB 4: RIG =====================
+    # rig-config's settings, as they're called here: section -> (name there, label, {value: label}, tip)
+    RIG_ROWS = [
+        (
+            "󰖂  VPN",
+            [
+                ("vpn-mode", "Scope", {"off": "Off", "torrents": "Torrents", "all": "All"}, "What's routed into mullvad0. Kill switch: unreachable default"),
+                ("vpn-city", "Exit", {"us-chi": "CHI", "us-det": "DET", "ca-tor": "TOR", "us-nyc": "NYC", "ch-zrh": "ZRH"}, "Mullvad relay city. RTT from home: 18, 28, 30, 45, 136 ms"),
+                ("vpn-exit-node", "TS exit", {"on": "→ VPN", "off": "→ ISP"}, "Egress for tailnet devices using the rig as exit node. A VPN IP can get work accounts locked"),
+            ],
+        ),
+        (
+            "󰓅  Limits",
+            [
+                ("gpu-watts", "GPU", {"450": "450 W", "350": "350 W", "250": "250 W"}, "nvidia-smi -pl, reapplied at boot"),
+                ("gpu-for", "VRAM", {"shared": "Shared", "reserved": "Reserve 3 h"}, "gpu reserve: stops Ollama and queued jobs"),
+                ("cpu-boost", "Boost", {"on": "On", "off": "Off"}, "cpufreq/boost. Off: base clock, much cooler"),
+                ("dev-cores", "dev", {"10": "10 thr", "6": "6 thr", "3": "3 thr"}, "CPUQuota of dev's slice, of 16 threads"),
+            ],
+        ),
+        (
+            "󰒍  Services",
+            [
+                ("torrents", "Torrents", {"on": "On", "off": "Off"}, "qbittorrent.service"),
+                ("jellyfin", "Jellyfin", {"on": "On", "off": "Off"}, "jellyfin.service"),
+                ("public-site", "Site", {"on": "Public", "off": "Tailnet only"}, "cloudflared-rig.service. Off: visitors get the edge's last copy"),
+            ],
+        ),
+    ]
+
+    def _build_rig_tab(self):
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+
+        cells = Gtk.Grid(column_spacing=8, row_spacing=8)
+        cells.set_column_homogeneous(True)
+        self.rig_cells = {}
+        for n, (key, label) in enumerate(
+            [("cpu", "CPU"), ("gpu", "GPU"), ("vram", "VRAM"), ("disks", "/ · hdd · games"), ("up", "Uptime"), ("failed", "Failed units")]
+        ):
+            slot = Gtk.Box()
+            self.rig_cells[key] = self._make_stat_cell(slot, label, "--")
+            slot.get_first_child().set_hexpand(True)
+            cells.attach(slot, n % 3, n // 3, 1, 1)
+        root.append(cells)
+
+        self.rig_btns = {}
+        for title, rows in self.RIG_ROWS:
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+            box.add_css_class("section-box")
+            head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            name = self._make_text("section-title", title, wrap=False)
+            name.set_hexpand(True)
+            head.append(name)
+            box.append(head)
+            if "VPN" in title:
+                self.lbl_rig_vpn = Gtk.Label(label="", xalign=1)
+                self.lbl_rig_vpn.add_css_class("note")
+                head.append(self.lbl_rig_vpn)
+                self.btn_rig_login = Gtk.Button(label="Enroll")
+                self.btn_rig_login.add_css_class("mini-icon-btn")
+                self.btn_rig_login.set_tooltip_text("rig-vpn login: asks for the Mullvad account number, registers a WireGuard key")
+                self.btn_rig_login.set_visible(False)
+                self.btn_rig_login.connect("clicked", lambda *_: self._launch_and_close(the_rig.LOGIN))
+                head.append(self.btn_rig_login)
+            for key, label, values, tip in rows:
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                lbl = Gtk.Label(label=label, width_chars=8, xalign=0)
+                lbl.add_css_class("behavior-label")
+                bar, btns = self._make_segments(
+                    [(value, text, tip) for value, text in values.items()],
+                    lambda value, k=key: self._set_rig(k, value),
+                )
+                bar.add_css_class("tight")
+                self.rig_btns[key] = btns
+                row.append(lbl)
+                row.append(bar)
+                box.append(row)
+            root.append(box)
+
+        self.lbl_rig_note = self._make_text("note")
+        self.lbl_rig_note.set_visible(False)
+        root.append(self.lbl_rig_note)
+
+        foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        foot.set_homogeneous(True)
+        for label, tip, cmd in [
+            ("󰆍 SSH", "ssh rig", ["kitty", "--class", "rig", "ssh", "rig"]),
+            ("󰄨 Status", "peckhamr.com/status", ["xdg-open", "https://peckhamr.com/status"]),
+        ]:
+            b = Gtk.Button(label=label)
+            b.add_css_class("power-act-btn")
+            b.set_tooltip_text(tip)
+            b.connect("clicked", lambda _, c=cmd: self._launch_and_close(c))
+            foot.append(b)
+        for act, label, tip in [
+            ("rig-reboot", "󰜉 Reboot", "systemctl reboot. Twice within 4 s"),
+            ("rig-windows", "󰖳 Windows", "efibootmgr --bootnext, then reboot. Once: the next boot is NixOS. Twice within 4 s"),
+        ]:
+            b = Gtk.Button(label=label)
+            b.add_css_class("power-act-btn")
+            b.add_css_class("danger")
+            b.set_tooltip_text(tip)
+            b.connect("clicked", lambda _, a=act: self._on_power_action(a))
+            foot.append(b)
+            self._rig_acts = getattr(self, "_rig_acts", {}) | {act: (b, label)}
+        root.append(foot)
+        self.stack.add_named(root, "rig")
+
+    def _refresh_rig(self):
+        if self._rig_busy or self._rig_changing:
+            return
+        self._rig_busy = True
+
+        def worker():
+            state = the_rig.ask()
+            self._rig_busy = False
+            GLib.idle_add(self._apply_rig_state, state)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_rig_state(self, state):
+        if not self.alive or self._rig_changing:
+            return False
+        for btns in self.rig_btns.values():
+            for btn in btns.values():
+                btn.set_sensitive(state is not None)
+        if state is None:
+            self._rig_note("rig offline")
+            return False
+        h, vpn = state["health"], state["vpn"]
+        text = {
+            "cpu": f"{h['cpu_c']} °C · {h['load']}",
+            "gpu": f"{h['gpu_c']} °C · {h['gpu_w']} W",
+            "vram": f"{h['vram'][0] / 1024:.1f} / {h['vram'][1] / 1024:.0f} GiB" if h["vram"] else "--",
+            "disks": " · ".join(f"{used}%" for _name, used in h["disks"]),
+            "up": the_rig.up_for(h["up_s"]),
+            "failed": ", ".join(u.removesuffix(".service") for u in h["failed"]) or "none",
+        }
+        bad = {
+            "cpu": (h["cpu_c"] or 0) >= the_rig.HOT_CPU,
+            "gpu": (h["gpu_c"] or 0) >= the_rig.HOT_GPU,
+            "disks": any(used >= the_rig.FULL_DISK for _name, used in h["disks"]),
+            "failed": bool(h["failed"]),
+        }
+        for key, lbl in self.rig_cells.items():
+            lbl.set_text(text[key])
+            if bad.get(key):
+                lbl.add_css_class("crit")
+            else:
+                lbl.remove_css_class("crit")
+        for key, btns in self.rig_btns.items():
+            self._mark_segment(btns, state["settings"].get(key, {}).get("value"))
+        self.lbl_rig_vpn.set_text(the_rig.vpn_line(vpn))
+        self.btn_rig_login.set_visible(not vpn.get("ready"))
+        for btn in self.rig_btns["vpn-mode"].values():
+            btn.set_sensitive(bool(vpn.get("ready")))
+        return False
+
+    def _rig_note(self, text):
+        self.lbl_rig_note.set_text(text)
+        self.lbl_rig_note.set_visible(bool(text))
+
+    def _set_rig(self, name: str, value: str):
+        if self._rig_changing:
+            return
+        self._rig_changing = True
+        self._mark_segment(self.rig_btns[name], value)
+        self._rig_note(f"rig-config set {name} {value} ...")
+
+        def worker():
+            wrong = the_rig.change(name, value)
+            run_out(["pkill", "-x", "-RTMIN+13", r"(\.waybar-wrapped|waybar)"], timeout=0.4)
+            GLib.idle_add(done, wrong)
+
+        def done(wrong):
+            self._rig_changing = False
+            self._rig_asked = 0.0
+            if self.alive:
+                self._rig_note(wrong)
+                self._refresh_rig()
+            return False
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    # ===================== TAB 5: LID & SCREEN =====================
     def _build_screen_tab(self):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         screen_bar, self.screen_btns = self._make_segments(
@@ -1991,7 +2195,7 @@ class FlyoutWindow(Gtk.Window):
 
         threading.Thread(target=worker, daemon=True).start()
 
-    # ===================== TAB 5: POWER & BATTERY =====================
+    # ===================== TAB 6: POWER & BATTERY =====================
     def _build_power_tab(self):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 
@@ -2201,12 +2405,15 @@ class FlyoutWindow(Gtk.Window):
         if self._arm_timer_id:
             GLib.source_remove(self._arm_timer_id)
             self._arm_timer_id = None
-        if self._armed_power_action and self._armed_power_action in self.power_act_btns:
-            btn = self.power_act_btns[self._armed_power_action]
+        if self._armed_power_action:
+            btn, label = self._power_btn(self._armed_power_action)
             btn.remove_css_class("armed")
-            btn.set_label(self.power_act_labels[self._armed_power_action])
+            btn.set_label(label)
         self._armed_power_action = None
         return False
+
+    def _power_btn(self, action: str):
+        return self._rig_acts.get(action) or (self.power_act_btns[action], self.power_act_labels[action])
 
     def _on_power_action(self, action: str):
         if action == "lock":
@@ -2217,14 +2424,18 @@ class FlyoutWindow(Gtk.Window):
             self._disarm_power_action()
             self._launch_and_close(["systemctl", "suspend"])
             return
-        if action in ("reboot", "poweroff"):
+        if action in ("reboot", "poweroff", "rig-reboot", "rig-windows"):
             if self._armed_power_action == action:
                 self._disarm_power_action()
-                self._launch_and_close(["systemctl", action])
+                if action.startswith("rig-"):
+                    threading.Thread(target=the_rig.do, args=(action.removeprefix("rig-"),), daemon=True).start()
+                    self._rig_note(f"rig-config do {action.removeprefix('rig-')}")
+                else:
+                    self._launch_and_close(["systemctl", action])
                 return
             self._disarm_power_action()
             self._armed_power_action = action
-            btn = self.power_act_btns[action]
+            btn, _label = self._power_btn(action)
             btn.add_css_class("armed")
             btn.set_label("Confirm?")
             self._arm_timer_id = GLib.timeout_add_seconds(4, self._disarm_power_action)

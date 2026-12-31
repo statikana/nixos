@@ -105,5 +105,10 @@
                 system = "x86_64-linux";
                 modules = [ ./hosts/rig-installer ];
             };
+
+            # Whether anything gets out beside the rig's VPN, in virtual machines
+            checks.x86_64-linux.rig-vpn = import ./modules/rig/settings/_vpn-test.nix {
+                pkgs = nixpkgs.legacyPackages.x86_64-linux;
+            };
         };
 }

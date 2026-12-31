@@ -1,0 +1,109 @@
+# The rig's traffic through Mullvad, hidden from the ISP. How it works, and the kill switch: the top of
+# rig_vpn.py. Which traffic, and the city, are settings that are changed while it runs (`rig-vpn`, or the
+# Rig tab in the laptop's bar), so they're in /var/lib/rig-vpn with the key and not here.
+{
+    config,
+    lib,
+    pkgs,
+    ...
+}:
+let
+    cfg = config.rig.vpn;
+    rigVpn = pkgs.writeShellScriptBin "rig-vpn" ''
+        export PATH=${
+            lib.makeBinPath [
+                pkgs.coreutils
+                pkgs.curl
+                pkgs.iproute2
+                pkgs.util-linux
+                pkgs.wireguard-tools
+            ]
+        }
+        export RIG_VPN_CONFIG=${
+            pkgs.writeText "rig-vpn.json" (builtins.toJSON { inherit (cfg) direct torrents; })
+        }
+        exec ${pkgs.python3}/bin/python3 ${./rig_vpn.py} "$@"
+    '';
+    remove = ''
+        iptables -D OUTPUT -o mullvad0 -j rig-vpn 2>/dev/null || true
+        iptables -F rig-vpn 2>/dev/null || true
+        iptables -X rig-vpn 2>/dev/null || true
+        iptables -D FORWARD -i mullvad0 -m conntrack ! --ctstate ESTABLISHED,RELATED -j DROP 2>/dev/null || true
+        iptables -D OUTPUT -o mullvad-dead -j rig-vpn-dead 2>/dev/null || true
+        iptables -D FORWARD -o mullvad-dead -j rig-vpn-dead 2>/dev/null || true
+        iptables -F rig-vpn-dead 2>/dev/null || true
+        iptables -X rig-vpn-dead 2>/dev/null || true
+    '';
+in
+{
+    options.rig.vpn = {
+        direct = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Users whose traffic never goes through the VPN.";
+        };
+        torrents = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Users that go through the VPN in the mode `torrents`.";
+        };
+    };
+
+    config = {
+        environment.systemPackages = [ rigVpn ];
+
+        # Before there's a network, so nothing gets out ahead of it. Never stopped, only done again: a
+        # rebuild leaves no gap.
+        systemd.services.rig-vpn = {
+            description = "Traffic through Mullvad, and nowhere if that's down";
+            wantedBy = [ "multi-user.target" ];
+            wants = [ "network-pre.target" ];
+            before = [ "network-pre.target" ];
+            unitConfig.ConditionPathExists = "/var/lib/rig-vpn/device.json";
+            serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                ExecStart = "${lib.getExe rigVpn} up";
+            };
+        };
+
+        systemd.services.rig-vpn-watch = {
+            description = "Another Mullvad server when this one stops answering";
+            serviceConfig = {
+                Type = "oneshot";
+                ExecStart = "${lib.getExe rigVpn} watch";
+            };
+        };
+        systemd.timers.rig-vpn-watch = {
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+                OnBootSec = "1min";
+                OnUnitInactiveSec = "1min";
+                AccuracySec = "10s";
+            };
+        };
+
+        networking.networkmanager.unmanaged = [ "interface-name:mullvad*" ];
+
+        networking.firewall = {
+            # Connections from before a switch still have the home address, and would hang in the tunnel:
+            # end them, so programs make new ones. And nobody comes in from Mullvad's side.
+            extraCommands = remove + ''
+                iptables -N rig-vpn
+                iptables -A rig-vpn -s 10.64.0.0/10 -j RETURN
+                iptables -A rig-vpn -p tcp -j REJECT --reject-with tcp-reset
+                iptables -A rig-vpn -j REJECT
+                iptables -I OUTPUT -o mullvad0 -j rig-vpn
+                iptables -I nixos-fw -i mullvad0 -m conntrack ! --ctstate ESTABLISHED,RELATED -j DROP
+                iptables -I FORWARD -i mullvad0 -m conntrack ! --ctstate ESTABLISHED,RELATED -j DROP
+                # The kill switch: at once, so programs don't sit and wait.
+                iptables -N rig-vpn-dead
+                iptables -A rig-vpn-dead -p tcp -j REJECT --reject-with tcp-reset
+                iptables -A rig-vpn-dead -j REJECT
+                iptables -I OUTPUT -o mullvad-dead -j rig-vpn-dead
+                iptables -I FORWARD -o mullvad-dead -j rig-vpn-dead
+            '';
+            extraStopCommands = remove;
+        };
+    };
+}

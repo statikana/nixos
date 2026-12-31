@@ -3,7 +3,7 @@
 The always-on home server: Ryzen 7 9850X3D, RTX 4090, 32 GB, NixOS next to Windows 11. Headless; reach it with `ssh rig` (its login shell is fish).
 
 - **What runs on it:** `rig-map` there, or peckhamr.com/status/map/. It's read from the running system: services with their module, ports and who can reach them, timers, users, versions. `rig-map magic` shows only what has that word in it.
-- **How a part works and why:** the top of its module in [`modules/rig/`](../../modules/rig). `site/` is peckhamr.com and what it needs, `gpu/` local AI, the card's queue and games, `runs/` my own scripts, `vault/` my notes, `status/` health for the status page, `dev/` where the site and Magic are worked on, `system/` boot, network, disks and users.
+- **How a part works and why:** the top of its module in [`modules/rig/`](../../modules/rig). `site/` is peckhamr.com and what it needs, `gpu/` local AI, the card's queue and games, `runs/` my own scripts, `vault/` my notes, `status/` health for the status page, `dev/` where the site and Magic are worked on, `settings/` the VPN and what can be changed while it runs, `system/` boot, network, disks and users.
 - **When it's down:** [the site's operations page](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md#when-its-down).
 - **Installing it again:** [INSTALL.md](INSTALL.md).
 - **Plans, decisions and to-dos:** Cosmo, `Homelab/`.
@@ -20,6 +20,8 @@ The always-on home server: Ryzen 7 9850X3D, RTX 4090, 32 GB, NixOS next to Windo
 | Put the site live | Push it. Undo: `peckhamr-deploy rollback`, which lasts until the next push |
 | Swap a model or its context size | The `aliases` in [`ml.nix`](../../modules/rig/gpu/ml.nix) |
 | Keep the 4090 free, or use it | `gpu --help` |
+| Change what can be changed while it runs: VPN, power limits, services on or off | The Rig tab in the laptop's bar, or `ssh root@rig rig-config` |
+| Sign the VPN in, or try another city | `ssh -t root@rig rig-vpn --help` |
 | Send everything through home, on Wi-Fi you don't trust | Laptop: right-click the eye in the bar. Phone: Exit Node in the Tailscale app |
 | Boot Windows | Pick it in the BIOS boot menu |
 

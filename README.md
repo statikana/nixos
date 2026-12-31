@@ -16,6 +16,7 @@ My NixOS and home-manager config, one flake for two machines. Public for referen
 | `ship NAME` | Put another repo that runs on the rig live: test, push, update its pin, `reb-rig`. For `rig-runner`, `courses` and `da-check`. `ship magic` runs Magic's own `deploy.sh`, which needs no pin. Without a name: what waits to be shipped |
 | `reb-offline` | `reb` without the push |
 | `nix build .#nixosConfigurations.<host>.config.system.build.toplevel --no-link` | Check that a host builds, without switching |
+| `nix build .#checks.x86_64-linux.rig-vpn -L` | Check in virtual machines that nothing gets out beside the rig's VPN. After touching it |
 | `statix check .` and `deadnix .` | Lint |
 | `sops secrets/<file>.yaml` | Edit secrets |
 | `ssh rig rig-map` | What there is on the rig, from the running system: services, ports, timers, users, versions |
@@ -31,7 +32,7 @@ My NixOS and home-manager config, one flake for two machines. Public for referen
 | `modules/common/` | System config for both machines |
 | `modules/laptop/`, `modules/rig/` | System config for one |
 | `home/common/`, `home/laptop/` | home-manager config, same split |
-| `home/laptop/scripts/` | Waybar, privacy, power, fan and keybind scripts |
+| `home/laptop/scripts/` | Waybar, privacy, rig, power, fan and keybind scripts |
 | `pkgs/` | Packages that aren't in nixpkgs |
 | `lib/` | Helpers: auto-import, sudo rules, the shared NVIDIA driver pin |
 | `secrets/` | sops-encrypted; `.sops.yaml` says who can read what |

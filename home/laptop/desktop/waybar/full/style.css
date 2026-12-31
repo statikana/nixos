@@ -46,6 +46,7 @@ window#waybar > box {
 #media,
 #connectivity,
 #custom-privacy,
+#custom-rig,
 #clock,
 #custom-screen,
 #display,
@@ -209,8 +210,9 @@ menu menuitem:active {
   border: 1px solid @teal;
 }
 
-/* ============ Privacy, and Lid & Screen: an island each ============ */
+/* ============ Privacy, Rig, and Lid & Screen: an island each ============ */
 #custom-privacy,
+#custom-rig,
 #custom-screen {
   padding: 1px 11px;
   color: @text;
@@ -229,6 +231,15 @@ menu menuitem:active {
   border: 1px solid @red;
 }
 
+#custom-rig.offline {
+  color: @overlay0;
+}
+
+#custom-rig.warn {
+  color: @peach;
+  border: 1px solid @peach;
+}
+
 #custom-screen.normal {
   color: @subtext0;
 }
@@ -245,6 +256,7 @@ menu menuitem:active {
 }
 
 #custom-privacy:hover,
+#custom-rig:hover,
 #custom-screen:hover {
   background-color: alpha(@blue, 0.12);
   border: 1px solid @blue;

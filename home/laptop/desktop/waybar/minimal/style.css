@@ -47,6 +47,7 @@ window#waybar > box {
 #workspaces,
 #clock,
 #custom-privacy,
+#custom-rig,
 #custom-screen,
 #system,
 #power {
@@ -144,8 +145,9 @@ tooltip label {
   background-color: alpha(@text, 0.04);
 }
 
-/* ============ 3. Privacy, and Lid & Screen: an island each ============ */
+/* ============ 3. Privacy, Rig, and Lid & Screen: an island each ============ */
 #custom-privacy,
+#custom-rig,
 #custom-screen {
   padding: 2px 13px;
   margin: 4px 6px 4px 0;
@@ -153,8 +155,18 @@ tooltip label {
   transition: all 0.12s ease;
 }
 
+#custom-rig,
 #custom-screen {
   font-size: 16px;
+}
+
+#custom-rig.offline {
+  color: @overlay0;
+}
+
+#custom-rig.warn {
+  color: @orange;
+  border-color: alpha(@orange, 0.55);
 }
 
 /* No ISP sees which sites */
@@ -181,6 +193,7 @@ tooltip label {
 }
 
 #custom-privacy:hover,
+#custom-rig:hover,
 #custom-screen:hover {
   background-color: alpha(@accent, 0.12);
   border-color: alpha(@accent, 0.45);

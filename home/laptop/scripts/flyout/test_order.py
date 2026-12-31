@@ -15,7 +15,7 @@ BAR = HERE.parent.parent / "desktop/waybar"
 def tabs():
     code = ast.parse((HERE / "waybar-flyout.py").read_text())
     named = (n for n in code.body if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "TABS")
-    return [tab for tab, _label in ast.literal_eval(next(named).value)]
+    return [tab for tab, _icon, _label in ast.literal_eval(next(named).value)]
 
 
 def opened_by(layout):

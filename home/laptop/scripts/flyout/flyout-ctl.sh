@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Fast controller for the GTK4 Layer-Shell Waybar Flyout Center.
 # Usage:
-#   flyout-ctl.sh toggle <hwmon|quick|privacy|screen|power>
-#   flyout-ctl.sh open   <hwmon|quick|privacy|screen|power>
+#   flyout-ctl.sh toggle <privacy|rig|hwmon|quick|screen|power>
+#   flyout-ctl.sh open   <privacy|rig|hwmon|quick|screen|power>
 #   flyout-ctl.sh close
 #   flyout-ctl.sh quit
 
@@ -27,8 +27,8 @@ send_sock() {
     printf "%s\n" "$1" | socat - "UNIX-CONNECT:${SOCK_PATH}" 2>/dev/null
 }
 
-# The newest of the two files it's made of
-cur_mtime=$(stat -c %Y "$FLYOUT_PY" "${FLYOUT_PY%/flyout/*}/privacy/who_knows.py" 2>/dev/null | sort -n | tail -n 1)
+# The newest of the files it's made of
+cur_mtime=$(stat -c %Y "$FLYOUT_PY" "${FLYOUT_PY%/flyout/*}"/{privacy/who_knows,rig/rig}.py 2>/dev/null | sort -n | tail -n 1)
 old_mtime=$(cat "$STAMP_FILE" 2>/dev/null || echo 0)
 
 # Restart warm daemon automatically if its code was updated

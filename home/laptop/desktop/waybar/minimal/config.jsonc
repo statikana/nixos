@@ -20,6 +20,7 @@
     "modules-right": [
         // The flyout's tabs are in this order too (scripts/flyout/test_order.py)
         "custom/privacy",
+        "custom/rig",
         "group/system",
         "custom/screen",
         "group/power"
@@ -143,6 +144,18 @@
         "format": "{text}",
         "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle privacy",
         "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/privacy/route.sh toggle-rig"
+    },
+
+    // ============ RIGHT: RIG ISLAND ============
+    // The rig: how it's doing, and its settings
+    "custom/rig": {
+        "interval": 60,
+        "signal": 13,
+        "exec": "python3 /home/ryan/nixos/home/laptop/scripts/rig/rig.py waybar",
+        "return-type": "json",
+        "format": "{text}",
+        "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle rig",
+        "on-click-right": "kitty --class rig ssh rig"
     },
 
     // ============ RIGHT: LID & SCREEN ISLAND ============
