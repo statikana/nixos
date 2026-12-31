@@ -18,6 +18,8 @@ let
     tailscale = lib.getExe config.services.tailscale.package;
     # Tailscale not running is no reason to fail: then there's no exit node either.
     leaveRig = "${tailscale} set --exit-node= || true";
+    # It keeps its connection to Cloudflare, and that one hangs for seconds when the way out changes.
+    freshDns = "/run/current-system/sw/bin/systemctl try-restart dnscrypt-proxy-direct.service";
     sudo = import ../../../../lib/sudo.nix;
     inherit (import ./scripts.nix { inherit pkgs; })
         dnscryptDirectConf
@@ -170,6 +172,7 @@ in
                 ExecStart = [
                     "/run/current-system/sw/bin/systemctl start dns-proxy-direct.service"
                     "${tailscale} set --exit-node=rig"
+                    freshDns
                 ];
             };
         };
@@ -178,7 +181,10 @@ in
             description = "Nothing through the rig any more";
             serviceConfig = {
                 Type = "oneshot";
-                ExecStart = "${tailscale} set --exit-node=";
+                ExecStart = [
+                    "${tailscale} set --exit-node="
+                    freshDns
+                ];
             };
         };
     };
