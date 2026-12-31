@@ -127,6 +127,7 @@ in
         hyperfine # command benchmarking
         jq # json
         tree
+        cloc # count lines of code
         file
         unzip
         p7zip
