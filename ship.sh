@@ -3,13 +3,14 @@
 # updates the pin and rebuilds. Commit there first.
 #   ship              what's pinned, and what waits to be shipped
 #   ship NAME         rig-runner, courses or da-check
-#   ship magic        magic-web and magic-engine together, with their own deploy.sh (robots included)
+#   ship magic        magic-web and magic-engine together, with their own deploy.sh (robots included).
+#                     They aren't pinned: `magic-deploy` on the rig puts them live (modules/rig/site/magic.nix)
 # The site isn't pinned here: pushing it is enough. This repo's own changes: reb and reb-rig.
 set -euo pipefail
 
 CFG_DIR="$HOME/nixos"
 CODE_DIR="$HOME/statikana"
-PINNED=(rig-runner courses da-check magic-web magic-engine)
+PINNED=(rig-runner courses da-check)
 
 say() { printf '\n== %s\n' "$*"; }
 die() { echo "ship: $*" >&2; exit 1; }
@@ -76,6 +77,7 @@ overview() {
         [[ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ]] || state+=", changes not committed"
         printf '%-13s %s  %s\n' "$r" "${pinned:0:7}" "$state"
     done
+    printf '%-13s %s\n' magic "$(ssh -o BatchMode=yes -o ConnectTimeout=5 root@rig magic-deploy status 2>/dev/null | sed 's/^magic-deploy: live: //' || true)"
 }
 
 name="${1:-}"
@@ -83,7 +85,6 @@ name="${1:-}"
 case "$name" in
     "") overview; exit ;;
     magic | magic-web | magic-engine)
-        config_clean
         fresh magic-engine
         fresh magic-web
         exec "$CODE_DIR/magic-web/deploy.sh"

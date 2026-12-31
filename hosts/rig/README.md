@@ -30,7 +30,8 @@ What answers the internet (the tunnel, the front door, the site, Magic, the plan
 | To | Do |
 | --- | --- |
 | Deploy a config change | Edit here on the laptop, then `reb-rig`. It builds on the rig, then commits and pushes |
-| Deploy rig-runner, the course planner, da-check or Magic | Commit there, then `ship NAME` on the laptop (`ship` alone shows what waits) |
+| Deploy rig-runner, the course planner or da-check | Commit there, then `ship NAME` on the laptop (`ship` alone shows what waits) |
+| Deploy Magic | Commit, then `./deploy.sh` in magic-web, as `dev` on the rig or on the laptop (`ship magic`): tests and robots, then `magic-deploy`, which goes back by itself if Magic doesn't answer. By hand: `magic-deploy rollback` |
 | Undo a config change | On the rig as root: `nixos-rebuild switch --rollback` |
 | Deploy the site | Push to its `master`. It goes live by itself (`site/deploy.nix`, [operations.md](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md)) |
 | Swap a model or its context size | The `aliases` block in `gpu/ml.nix`, then `reb-rig` |
@@ -45,7 +46,7 @@ After using Windows, check that "Linux Boot Manager" is still first in the BIOS 
 `ssh dev@rig`, then `work` for the site or `work magic-engine`: a tmux session that stays when you leave (Ctrl-b d). What `dev` can and can't reach, and why, is at the top of [`dev.nix`](../../modules/rig/dev/dev.nix).
 
 - A development server needs a port from 3900 to 5999, and `--host` to be seen from the laptop or phone at `http://100.101.139.22:<port>`.
-- `dev-logs UNIT`, `dev-magic-reports` and `npm run deploy` work there. OKs for held versions, live SQL, Magic's `deploy.sh`, `ship` and `reb-rig` are for the laptop.
+- `dev-logs UNIT`, `dev-magic-reports`, `npm run deploy` and Magic's `./deploy.sh` work there. OKs for held versions, live SQL, `ship` and `reb-rig` are for the laptop.
 - Cosmo's `Homelab` folder is at `~/Homelab`. The rest of Cosmo isn't there.
 - Update Claude Code there: `nix flake update nixpkgs-claude` here, then `reb-rig`.
 - When the rig is off or broken, work on the laptop's clones.
