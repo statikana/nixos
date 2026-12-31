@@ -90,7 +90,8 @@ databases need restoring.
 16. `ssh ryan@<the rig's address>` (the router's client list, or `ip -4 addr` on the rig). SSH shows the host key's fingerprint; it must match
     `ssh-keygen -lf ~/nixos/hosts/rig/ssh_host_ed25519_key.pub`.
 17. `sudo tailscale up --ssh` and open the link on the laptop. In the admin console, keep the
-    machine name `rig` and turn off key expiry for it. From then on, `ssh rig` works from
+    machine name `rig`, turn off key expiry for it and allow it as exit node (its menu, "Edit
+    route settings"). From then on, `ssh rig` works from
     anywhere, with the host key already pinned on the laptop.
 18. Your sudo password: `sops -d --extract '["ryan-password"]' secrets/rig-install.yaml`.
     To change it: `mkpasswd -m yescrypt`, put the hash in `secrets/rig.yaml`

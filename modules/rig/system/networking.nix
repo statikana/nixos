@@ -47,6 +47,10 @@
     services.tailscale = {
         enable = true;
         openFirewall = true; # UDP 41641, for direct (not relayed) links
+        # An exit node: on someone else's Wi-Fi, a phone or laptop can send everything through home.
+        # The home network itself stays out of reach that way. Allowed once in the admin console.
+        useRoutingFeatures = "server";
+        extraSetFlags = [ "--advertise-exit-node" ];
     };
 
     services.openssh = {
