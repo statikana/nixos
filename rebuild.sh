@@ -66,5 +66,8 @@ else
     echo "(no config changes to commit)"
 fi
 
+# The last thing, so it's read. A wrong doc doesn't hold a rebuild back.
+if command -v docs-check >/dev/null; then docs-check "$CFG_DIR" || true; fi
+
 cd "$EXEC_DIR"
 echo "(moved back to ${EXEC_DIR})"

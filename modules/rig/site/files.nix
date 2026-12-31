@@ -74,6 +74,7 @@ in
     users.users.rig-files = {
         isSystemUser = true;
         group = "rig-files";
+        description = "May look at the disks, not write";
         extraGroups = [ "rig-disks" ];
     };
     users.groups.rig-files = { };

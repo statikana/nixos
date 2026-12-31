@@ -1,4 +1,4 @@
-# btrfs upkeep and disk health. Snapshots and offsite backups come with rollout step 5.
+# btrfs upkeep and disk health. Snapshots are with what they protect: site/cosmo.nix, vault/default.nix.
 { pkgs, ... }:
 {
     # Cap the datasets subvolume (simple quotas, kernel 6.7+) so a dataset that runs away

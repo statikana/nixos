@@ -80,6 +80,7 @@ in
     users.users.rig-run = {
         isSystemUser = true;
         group = "rig-run";
+        description = "Ryan's own scripts, from Status > Runs";
         home = "/var/cache/rig-run";
     };
     users.groups.rig-run = { };

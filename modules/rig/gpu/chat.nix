@@ -8,7 +8,12 @@
 #   site    everything for the classes (notes, slides, recordings, homework, exams), through the
 #           website's own search, and the course planner (chat_tools.py below)
 #   vault   the whole vault: search by words, read, edit (vault/default.nix)
-{ config, pkgs, ... }:
+{
+    config,
+    lib,
+    pkgs,
+    ...
+}:
 let
     webuiPort = 8080;
     searxPort = 8888;
@@ -110,6 +115,9 @@ in
     # The website as tools for the chat models: its search over notes and files, and the course
     # planner. The token ("Chat's search" in Cosmo, Account, Access) can search and nothing else.
     sops.secrets.chat-search-token.restartUnits = [ "chat-tools.service" ];
+    systemd.services.open-webui.description = lib.mkForce "Chat with the local models (Open WebUI)";
+    systemd.services.searx.description = lib.mkForce "Web search for the chat (SearXNG)";
+
     systemd.services.chat-tools = {
         description = "What the chat models can look up on peckhamr.com (MCP)";
         wantedBy = [ "multi-user.target" ];

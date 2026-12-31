@@ -18,6 +18,8 @@ My NixOS and home-manager config, one flake for two machines. Public for referen
 | `nix build .#nixosConfigurations.<host>.config.system.build.toplevel --no-link` | Check that a host builds, without switching |
 | `statix check .` and `deadnix .` | Lint |
 | `sops secrets/<file>.yaml` | Edit secrets |
+| `ssh rig rig-map` | What there is on the rig, from the running system: services, ports, timers, users, versions |
+| `docs-check --all` | What the docs of all my projects name and isn't there any more. `reb`, `reb-rig` and `ship` say it too |
 
 `reb*` are aliases for [`rebuild.sh`](rebuild.sh), and `ship` for [`ship.sh`](ship.sh). None asks for a password. If another one is running, it waits its turn.
 
@@ -42,7 +44,7 @@ Any `.nix` file under `modules/` or `home/` is imported automatically ([`lib/imp
 | --- | --- |
 | A system tool or app (laptop) | `modules/laptop/software/packages.nix` |
 | A desktop-session tool | `home/laptop/packages.nix` |
-| A rig package | `modules/rig/system/server.nix` |
+| A tool on the rig | `modules/rig/system/toolbox.nix` |
 | Something not in nixpkgs | A file in `pkgs/`, registered in `pkgs/default.nix` |
 | A service | A new file in that machine's `modules/` folder |
 | A secret | The right `secrets/*.yaml`, then `sops.secrets.<name>` in the module that uses it |

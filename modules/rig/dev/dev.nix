@@ -141,7 +141,7 @@ in
     users.users.dev = {
         inherit uid;
         isNormalUser = true;
-        description = "Development";
+        description = "Claude Code sessions on the site and Magic";
         group = "dev";
         homeMode = "700";
         shell = pkgs.fish;
@@ -164,6 +164,11 @@ in
             sessionVariables = {
                 CHROMIUM = lib.getExe pkgs.chromium;
                 RUSTFLAGS = "-Clinker-features=-lld"; # as in magic-web's deploy.sh
+            };
+            # What a session here is told, whatever it works on.
+            file.".claude/CLAUDE.md" = {
+                source = ./sessions.md;
+                force = true;
             };
             # GitHub wants another key for each repo, so each gets a name of its own.
             file.".ssh/config".text = lib.concatMapStrings (r: ''

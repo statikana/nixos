@@ -1,6 +1,6 @@
 # System-wide packages. Every installed program is listed here (or in
-# home/packages.nix), even if a programs.*/services.* module would also pull it in.
-# Desktop-session tools (wofi, grim, mako, ...) live in home/packages.nix.
+# home/laptop/packages.nix), even if a programs.*/services.* module would also pull it in.
+# Desktop-session tools (wofi, grim, mako, ...) live in home/laptop/packages.nix.
 {
     config,
     pkgs,
@@ -122,8 +122,8 @@ in
         tldr # man summary
         ripgrep
         fd # faster find
-        bat # cat with syntax highlighting (home/git.nix sets theme)
-        delta # git diff pager (home/git.nix)
+        bat # cat with syntax highlighting (home/common/git.nix sets theme)
+        delta # git diff pager (home/common/git.nix)
         hyperfine # command benchmarking
         jq # json
         tree

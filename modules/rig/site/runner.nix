@@ -7,7 +7,12 @@
 #   rig-runner-token   a peckhamr.com API token (pk_...) with the scope "runner": good for jobs only
 #   rig-runner-secret  RUNNER_SECRET, the same value as RIG_RUNNER_SECRET in peckhamr-env
 # Logs: journalctl -u rig-runner. Jobs: /var/lib/rig-runner/jobs.
-{ config, inputs, ... }:
+{
+    config,
+    inputs,
+    lib,
+    ...
+}:
 let
     shared = {
         sopsFile = ../../../secrets/secrets.yaml;
@@ -36,6 +41,7 @@ in
     };
 
     systemd.services.rig-runner = {
+        description = lib.mkForce "Jobs for the site, each in a sandbox: TeX, Studio, notes, reading pages";
         after = [ "peckhamr.service" ];
         wants = [ "peckhamr.service" ];
     };

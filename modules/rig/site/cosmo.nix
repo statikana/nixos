@@ -9,7 +9,7 @@
 # and one to look: rig-files, for earlier versions of a file (site repo: src/lib/server/cosmo/versions.ts).
 # Snapshots: hourly for a day, daily for a month, in /srv/hdd/snapshots (root; rig-files sees them
 # at /srv/cosmo-snapshots, files.nix).
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
     sftpPort = 2222;
 in
@@ -74,5 +74,8 @@ in
             };
         };
     };
-    systemd.services.btrbk-cosmo.unitConfig.RequiresMountsFor = [ "/srv/hdd" ];
+    systemd.services.btrbk-cosmo = {
+        description = lib.mkForce "Snapshots of Cosmo's folder: hourly for a day, daily for a month";
+        unitConfig.RequiresMountsFor = [ "/srv/hdd" ];
+    };
 }

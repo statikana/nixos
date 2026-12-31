@@ -55,6 +55,7 @@ in
     users.users.vault = {
         isSystemUser = true;
         group = "vault";
+        description = "Owns the vault";
         home = state;
     };
     users.groups.vault = { };
@@ -108,7 +109,10 @@ in
     };
     systemd.services.syncthing = lib.mkMerge [
         needsVault
-        { serviceConfig.UMask = lib.mkForce "0027"; }
+        {
+            description = lib.mkForce "Keeps the vault here and on the laptop the same (Syncthing)";
+            serviceConfig.UMask = lib.mkForce "0027";
+        }
     ];
 
     # ---------------------------------------------------------------- iPhone
@@ -237,7 +241,10 @@ in
             };
         };
     };
-    systemd.services.btrbk-vault.after = [ "vault-folder.service" ];
+    systemd.services.btrbk-vault = {
+        description = lib.mkForce "Snapshots of the vault: hourly for two days, daily for two months";
+        after = [ "vault-folder.service" ];
+    };
 
     # ---------------------------------------------------------------- website
     # Class notes only, and only to read. The rest of the vault opens in Cosmo over Tailscale,

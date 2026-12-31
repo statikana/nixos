@@ -105,6 +105,10 @@ fi
 say "Tests"
 (run_tests "$name")
 
+if command -v docs-check >/dev/null; then
+    docs-check "$CODE_DIR/$name" || die "its docs name things that aren't there. Fix those, commit, and ship again"
+fi
+
 say "Going live: $name ${rev:0:7}"
 git -C "$CODE_DIR/$name" push --quiet
 nix flake update "$name" --flake "$CFG_DIR"

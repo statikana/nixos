@@ -17,7 +17,7 @@
 
     # https://wiki.nixos.org/wiki/Hyprland#Display_Manager_Support
     wayland.windowManager.hyprland = {
-        # system side (programs.hyprland, UWSM) is in modules/desktop/hyprland.nix
+        # system side (programs.hyprland, UWSM) is in modules/laptop/desktop/hyprland.nix
         enable = true;
         xwayland.enable = true;
         systemd.enable = false; # handled by uwsm

@@ -5,7 +5,7 @@
 #     -> front-door on 127.0.0.1:3000
 #          /magic     Magic on 8787 (magic.nix), once it signs players in by itself. Until then the
 #                     site passes it on, because it has to add who is asking
-#          /courses   the course planner on 8788, once that's a service of its own
+#          /courses   the course planner on 8788 (courses.nix)
 #          Ryan's     the private site on 3003 (website.nix): /cosmo, /status, the APIs, and whoever
 #                     has a sign-in or a key
 #          the rest   the public site on 3004 (public.nix), which has only what's published
