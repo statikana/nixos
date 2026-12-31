@@ -16,7 +16,7 @@ let
     };
     # Short names everything else uses. Each is the model below with a bigger context window
     # (Ollama's default is too small for agents and long notes). Swapping a model is a change
-    # here only.
+    # here only, except for the coding agent's.
     aliases = {
         # General chat: strongest abliterated model that runs well here. Benchmarked 2026-12-23
         # against huihui_ai/Qwen3.8-abliterated:27b-q5_K: 120-200 tok/s vs 75-125 (MoE, ~12 GB
@@ -32,7 +32,10 @@ let
         # so KV is ~7 KB/token. Measured 2026-12-23: 21.7 GB VRAM with a 212K-token prompt
         # (vs 20.2 GB at 64K), all on the GPU, prefill ~2400 tok/s, and it still recalled
         # facts from the start and middle of that prompt. 512K would leave no headroom.
-        coder = {
+        # opencode picks its system prompt by the model's name: with "muse-glimmer" in it, the
+        # one written for this model, else a generic one. So a swap here renames it too, also in
+        # home/laptop/rig-ai.nix.
+        muse-glimmer-coder = {
             from = "muse-glimmer-1.5:30b";
             ctx = 262144;
         };
@@ -87,7 +90,7 @@ in
     # (Re)create the aliases once their models are pulled (the first pull is ~80 GB, so this
     # waits for it). `ollama create` only writes a small manifest; the weights are shared.
     systemd.services.ollama-aliases = {
-        description = "Create the chat/coder/vault Ollama model aliases";
+        description = "Create the Ollama model aliases (${lib.concatStringsSep ", " (lib.attrNames aliases)})";
         wantedBy = [ "multi-user.target" ];
         wants = [ "ollama.service" ];
         after = [ "ollama.service" ];

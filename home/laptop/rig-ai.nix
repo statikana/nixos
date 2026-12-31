@@ -1,6 +1,6 @@
 # The laptop's side of the rig's local AI (modules/rig/gpu/ml.nix, modules/rig/gpu/chat.nix):
 #   - `chat` / the "Rig Chat" launcher entry open Open WebUI on the rig.
-#   - `opencode` uses the rig's `coder` model only, and waits for the rig when it's off (no
+#   - `opencode` uses the rig's `muse-glimmer-coder` model only, and waits for the rig when it's off (no
 #     laptop fallback: the laptop's A2000 does no real work).
 {
     inputs,
@@ -13,7 +13,7 @@ let
     opencodePkgs = inputs.nixpkgs-opencode.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 in
 {
-    # `opencode` on the rig's `coder` model, ahead of the system's plain opencode on PATH. When
+    # `opencode` on the rig's coding model, ahead of the system's plain opencode on PATH. When
     # the rig's Ollama isn't answering (rig off, in Windows, or streaming a game), it waits.
     home.packages = [
         (pkgs.writeShellScriptBin "opencode" ''
@@ -48,8 +48,8 @@ in
 
     xdg.configFile."opencode/opencode.jsonc".text = builtins.toJSON {
         "$schema" = "https://opencode.ai/config.json";
-        model = "rig/coder";
-        small_model = "rig/coder";
+        model = "rig/muse-glimmer-coder";
+        small_model = "rig/muse-glimmer-coder";
         # The rig's models only; nothing leaves the tailnet.
         enabled_providers = [ "rig" ];
         autoupdate = false;
@@ -91,13 +91,14 @@ in
                     headerTimeout = 600000;
                     chunkTimeout = 600000;
                 };
-                models.coder = {
+                # "muse-glimmer" in the name gets it opencode's prompt for this model (ml.nix)
+                models.muse-glimmer-coder = {
                     name = "Muse Glimmer 1.5 30B (rig)";
                     tool_call = true;
                     reasoning = true;
                     attachment = true;
                     limit = {
-                        context = 262144; # modules/rig/gpu/ml.nix: the coder alias's num_ctx
+                        context = 262144; # modules/rig/gpu/ml.nix: the alias's num_ctx
                         output = 16384;
                     };
                 };
