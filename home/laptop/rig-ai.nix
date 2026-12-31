@@ -50,6 +50,9 @@ in
         "$schema" = "https://opencode.ai/config.json";
         model = "rig/muse-glimmer-coder";
         small_model = "rig/muse-glimmer-coder";
+        # Added after opencode's own prompt and ~/.claude/CLAUDE.md. Read from this repo, not from
+        # the store, so an edit counts from the next session on, without a rebuild.
+        instructions = [ "~/nixos/home/laptop/opencode-instructions.md" ];
         # The rig's models only; nothing leaves the tailnet.
         enabled_providers = [ "rig" ];
         autoupdate = false;
