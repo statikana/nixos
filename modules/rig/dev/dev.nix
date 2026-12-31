@@ -3,7 +3,8 @@
 #
 # Agents run here next to the live site and everything private, so `dev` is a stranger to the rest:
 #   - no sudo, except the few commands in `root` below
-#   - no Cosmo, vault, databases, secrets (file permissions), Windows disks (the ACL below)
+#   - no vault, databases, secrets (file permissions), Windows disks (the ACL below)
+#   - of Cosmo only the folder Homelab, with the plans and to-dos, at ~/Homelab. It can write there
 #   - no service on this machine, nothing at home or on the tailnet (the firewall below). Some of those
 #     trust whoever asks from here: Syncthing's settings, the chat's tools
 #   - GitHub only through a deploy key for each of its repos (~/.ssh/<repo>, made by hand)
@@ -218,6 +219,30 @@ in
             }) (lib.attrValues rootCommands);
         }
     ];
+
+    # A view of that one folder, where everything is dev's. What it makes is the site's in Cosmo, like
+    # all the rest, and permissions there can't be changed from here.
+    system.fsPackages = [ pkgs.bindfs ];
+    fileSystems."/home/dev/Homelab" = {
+        device = "/srv/cosmo/Homelab";
+        fsType = "fuse.bindfs";
+        options = [
+            "force-user=dev"
+            "force-group=dev"
+            "perms=0600:u+D"
+            "create-for-user=peckhamr"
+            "create-for-group=peckhamr"
+            "create-with-perms=ug+rwX:o-rwx"
+            "chown-ignore"
+            "chgrp-ignore"
+            "chmod-ignore"
+            "nosuid"
+            "nodev"
+            "noexec"
+            "nofail"
+            "x-systemd.requires-mounts-for=/srv/cosmo"
+        ];
+    };
 
     # The Windows disks are open to everyone here: NTFS knows no owners.
     systemd.tmpfiles.rules = [ "a+ /mnt - - - - u:dev:---" ];
