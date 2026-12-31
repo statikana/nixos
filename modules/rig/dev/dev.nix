@@ -200,6 +200,10 @@ in
         };
     };
 
+    # From https://api.github.com/meta
+    programs.ssh.knownHosts."github.com".publicKey =
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+
     # `dev-logs magic` rather than `sudo /nix/store/...`
     environment.systemPackages = lib.mapAttrsToList (
         name: script: pkgs.writeShellScriptBin name ''exec /run/wrappers/bin/sudo -n ${script} "$@"''
