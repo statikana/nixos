@@ -150,6 +150,7 @@ in
             gh
             gnumake
             jq
+            kitty.terminfo # so tmux works from the laptop's terminal
             lld
             nodejs_24
             openssl
