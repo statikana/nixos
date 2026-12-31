@@ -91,7 +91,7 @@ def api(path: str, body: dict | None = None, token: str = "") -> object:
             said = json.load(e)
         except ValueError:
             said = {}
-        why = said.get("error") or said.get("detail") or f"HTTP {e.code}"
+        why = said.get("error") or said.get("detail") or f"HTTP {e.code} {json.dumps(said)}"
         if said.get("code") == "MAX_DEVICES_REACHED":
             why = "the account has 5 devices already. Take one off at https://mullvad.net/account/devices"
         raise SystemExit(f"rig-vpn: Mullvad says: {why}") from None
@@ -278,8 +278,8 @@ def change(**new) -> None:
 def login() -> None:
     print("The account number is on https://mullvad.net/account. It's used once, and not kept.")
     number = "".join(getpass.getpass("Account number: ").split())
-    if not number.isdigit():
-        raise SystemExit("rig-vpn: that's not a number")
+    if not (number.isdigit() and len(number) == 16):
+        raise SystemExit("rig-vpn: an account number is 16 digits")
     token = api("/auth/v1/token", {"account_number": number})["access_token"]
     private = sh("wg", "genkey")
     public = sh("wg", "pubkey", stdin=private)

@@ -1788,7 +1788,7 @@ class FlyoutWindow(Gtk.Window):
         way.add_css_class("section-box")
         routes = [
             ("direct", "󰖩 Direct", "No tunnel"),
-            ("rig", "󰒋 TS exit", "tailscale set --exit-node=rig"),
+            ("rig", "󰈆 TS exit", "tailscale set --exit-node=rig"),
             ("warp", "󰅠 WARP", "wg-quick full tunnel on warp0"),
             ("tor", "󰒃 Tor", "Transparent proxy to TransPort 9040, UDP rejected"),
         ]
@@ -1952,7 +1952,7 @@ class FlyoutWindow(Gtk.Window):
             "󰖂  VPN",
             [
                 ("vpn-mode", "Scope", {"off": "Off", "torrents": "Torrents", "all": "All"}, "What's routed into mullvad0. Kill switch: unreachable default"),
-                ("vpn-city", "Exit", {"us-chi": "CHI", "us-det": "DET", "ca-tor": "TOR", "us-nyc": "NYC", "ch-zrh": "ZRH"}, "Mullvad relay city. RTT from home: 18, 28, 30, 45, 136 ms"),
+                ("vpn-city", "City", {"us-chi": "Chicago", "us-det": "Detroit", "ca-tor": "Toronto", "us-nyc": "New York", "ch-zrh": "Zürich"}, "Mullvad relay city. RTT from home: 18, 28, 30, 45, 136 ms"),
                 ("vpn-exit-node", "TS exit", {"on": "→ VPN", "off": "→ ISP"}, "Egress for tailnet devices using the rig as exit node. A VPN IP can get work accounts locked"),
             ],
         ),

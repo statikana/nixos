@@ -186,7 +186,8 @@ pkgs.testers.runNixOSTest {
 
         with subtest("signing in"):
             login = lambda n: f"(sleep 2; echo '{n}'; sleep 3) | script -qec 'rig-vpn login' /dev/null 2>&1"
-            said = rig.fail(login(1111))
+            assert "16 digits" in rig.fail(login(1111))
+            said = rig.fail(login("1111 1111 1111 1111"))
             assert "Bad account number" in said, said
             print(rig.succeed(login("1234 5678 1234 5678")))
             assert "1234" not in rig.succeed("cat /var/lib/rig-vpn/*")
