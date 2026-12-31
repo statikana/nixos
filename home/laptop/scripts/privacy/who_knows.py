@@ -167,7 +167,7 @@ def describe(f: Facts) -> View:
             Party("This network's DNS", ALL, ALL, "Every name you look up, if it answers at all.", "DNS")
         )
 
-    seen_as = f"{f.ip}, {f.place}" if f.ip and f.place else (f.ip or "an address")
+    seen_as = ", ".join(x for x in (f.ip, f.place) if x) or "still looking"
     if hidden:
         site = Party("The sites", NONE, PART, f"{seen_as}, shared with others. And you, if you sign in.")
     elif f.route == "warp":
