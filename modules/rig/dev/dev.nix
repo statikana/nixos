@@ -13,6 +13,7 @@
 #
 # CPU: 10 of the 16 threads, less while a game streams or the CPU is hot (dev-limits).
 {
+    inputs,
     lib,
     pkgs,
     ...
@@ -142,7 +143,7 @@ in
         openssh.authorizedKeys.keys = [ (import ../../../lib/ssh-keys.nix).laptop ];
         packages = with pkgs; [
             work
-            claude-code
+            (callPackage "${inputs.nixpkgs-claude}/pkgs/by-name/cl/claude-code/package.nix" { })
             chromium # the site's walk, Magic's robots
             curl
             fd

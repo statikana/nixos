@@ -11,6 +11,10 @@
         # rig only, modules/rig/gpu/ml.nix
         nixpkgs-ollama.url = "github:NixOS/nixpkgs/958358e88db4a2bb86f4a9459acc1f4097193ada";
 
+        # nixpkgs with a newer Claude Code than the release has; rig only, modules/rig/dev/dev.nix.
+        # To update it: nix flake update nixpkgs-claude, then reb-rig
+        nixpkgs-claude.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
         home-manager = {
             url = "github:nix-community/home-manager/release-26.11";
             inputs.nixpkgs.follows = "nixpkgs";

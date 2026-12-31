@@ -43,6 +43,8 @@ After using Windows, check that "Linux Boot Manager" is still first in the BIOS 
 
 - A development server needs a port from 3900 to 5999, and `--host` to be seen from the laptop or phone at `http://100.101.139.22:<port>`.
 - `dev-logs UNIT`, `dev-magic-reports` and `npm run deploy` work there. OKs for held versions, live SQL, Magic's `deploy.sh` and `reb-rig` are for the laptop.
+- Cosmo's `Homelab` folder is at `~/Homelab`. The rest of Cosmo isn't there.
+- Update Claude Code there: `nix flake update nixpkgs-claude` here, then `reb-rig`.
 - When the rig is off or broken, work on the laptop's clones.
 
 ## Game streaming
