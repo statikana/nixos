@@ -2,7 +2,7 @@
 # (home/laptop/scripts/dns/dns-*.sh -> `sudo systemctl start dns-proxy-<mode>.service`):
 #
 #   off     NetworkManager DHCP DNS, direct routing
-#   direct  dnscrypt-proxy (Cloudflare DoH) on 127.0.0.1
+#   direct  dnscrypt-proxy (Cloudflare DoH) on 127.0.0.1. The one it starts in
 #   warp    direct + Cloudflare WARP WireGuard full tunnel (warp0)
 #   tor     Tor transparent TCP proxy + DoH over Tor + .onion DNSPort
 { pkgs, lib, ... }:
@@ -96,6 +96,19 @@ in
                     ${waitDnsPort53}
                     printf "nameserver 127.0.0.1\n" | /run/current-system/sw/bin/resolvconf -a lo.dnscrypt -x
                 '';
+            };
+        };
+
+        # A unit of its own that stays active, so it runs once per boot. A rebuild would start
+        # dns-proxy-direct again, and end the mode that was picked since.
+        dns-proxy-default = {
+            description = "Encrypted DNS from the start";
+            wantedBy = [ "multi-user.target" ];
+            restartIfChanged = false;
+            serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                ExecStart = "/run/current-system/sw/bin/systemctl start dns-proxy-direct.service";
             };
         };
 
