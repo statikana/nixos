@@ -10,6 +10,10 @@
 }:
 let
     opencodePkgs = inputs.nixpkgs-opencode.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+    antigravityPkgs = import inputs.nixpkgs-antigravity {
+        inherit (pkgs.stdenv.hostPlatform) system;
+        config.allowUnfree = true;
+    };
 in
 {
     environment.systemPackages = with pkgs; [
@@ -108,7 +112,7 @@ in
         playwright
         claude-code
         opencodePkgs.opencode # wrapped for ryan in home/laptop/rig-ai.nix (rig model, laptop fallback)
-        antigravity-cli
+        antigravityPkgs.antigravity-cli
         harbor-cli
         sleepytoken
 
