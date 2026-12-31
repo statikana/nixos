@@ -54,9 +54,10 @@ in
 
     # btrfs mounts with root:root 0700, so the media user cannot enter /srv/hdd
     # at all. Open the mount point itself to the media group (once, after the
-    # mount); the media tree below it keeps its own 2770 modes from tmpfiles.
+    # mount) and build the media tree below it. This must be a service, not
+    # systemd.tmpfiles: tmpfiles-setup runs before srv-hdd.mount is mounted.
     systemd.services.media-open-hdd = {
-        description = "Let the media user enter /srv/hdd";
+        description = "Let the media user enter /srv/hdd and build the media tree";
         after = [ "srv-hdd.mount" ];
         unitConfig.RequiresMountsFor = [ "/srv/hdd" ];
         wantedBy = [ "multi-user.target" ];
@@ -65,30 +66,18 @@ in
         script = ''
             ${pkgs.coreutils}/bin/chgrp media /srv/hdd
             ${pkgs.coreutils}/bin/chmod 2770 /srv/hdd
+            # 2770 (setgid) so files Sonarr/Radarr move in keep the media group.
+            for dir in ${media} ${media}/_torrents ${media}/_torrents/.incomplete ${media}/tv ${media}/movies; do
+                ${pkgs.coreutils}/bin/install -d -m 2770 -o media -g media "$dir"
+            done
         '';
     };
 
-    # Media tree on the HDD. Created on activation, before any of the services start.
-    # 2770 (setgid) so files Sonarr/Radarr move in keep the media group.
+    # The media tree itself is built by media-open-hdd above (after the mount).
+    # Only the NVMe-side state dirs go through tmpfiles here.
     systemd.tmpfiles.settings.media = {
-        "${media}"."d" = {
-            mode = "2770";
-            inherit user group;
-        };
-        "${media}/_torrents"."d" = {
-            mode = "2770";
-            inherit user group;
-        };
-        "${media}/tv"."d" = {
-            mode = "2770";
-            inherit user group;
-        };
-        "${media}/movies"."d" = {
-            mode = "2770";
-            inherit user group;
-        };
-        "${media}/_torrents/.incomplete"."d" = {
-            mode = "2770";
+        "/var/lib/media"."d" = {
+            mode = "0700";
             inherit user group;
         };
     };
