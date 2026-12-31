@@ -1754,7 +1754,7 @@ class FlyoutWindow(Gtk.Window):
 
         verdict = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         verdict.add_css_class("section-box")
-        self.lbl_verdict = self._make_text("verdict", "Looking...")
+        self.lbl_verdict = self._make_text("verdict", "...")
         self.lbl_path = self._make_text("sub-label")
         verdict.append(self.lbl_verdict)
         verdict.append(self.lbl_path)
@@ -1767,26 +1767,26 @@ class FlyoutWindow(Gtk.Window):
         way = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         way.add_css_class("section-box")
         routes = [
-            ("direct", "󰖩 Direct", "Straight out through this network"),
-            ("rig", "󰒋 Rig", "Through the rig at home, then out the way the rig goes"),
-            ("warp", "󰅠 WARP", "Cloudflare's tunnel: hides it from the ISP, shows it to Cloudflare"),
-            ("tor", "󰒃 Tor", "Slow. Nobody sees both ends. Calls and games don't work"),
+            ("direct", "󰖩 Direct", "No tunnel"),
+            ("rig", "󰒋 TS exit", "tailscale set --exit-node=rig"),
+            ("warp", "󰅠 WARP", "wg-quick full tunnel on warp0"),
+            ("tor", "󰒃 Tor", "Transparent proxy to TransPort 9040, UDP rejected"),
         ]
         if os.path.exists("/etc/systemd/system/dns-proxy-mullvad.service"):
-            routes.insert(2, ("mullvad", "󰦝 Mullvad", "Mullvad's tunnel, straight from this laptop"))
+            routes.insert(2, ("mullvad", "󰦝 Mullvad", "WireGuard full tunnel on mullvad0"))
         for title, choices, attr in [
-            ("Way out", routes, "route_btns"),
+            ("Egress", routes, "route_btns"),
             (
-                "Lookups",
+                "DNS",
                 [
-                    ("doh", "Cloudflare, encrypted", "The names of sites are looked up at 1.1.1.1 over HTTPS"),
-                    ("plain", "This network's", "Not encrypted. For Wi-Fi with a sign-in page"),
+                    ("doh", "DoH 1.1.1.1", "dnscrypt-proxy on 127.0.0.1:53 → Cloudflare, TCP 443"),
+                    ("plain", "DHCP", "Resolver from the DHCP lease, cleartext UDP 53. For captive portals"),
                 ],
                 "dns_btns",
             ),
         ]:
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            lbl = Gtk.Label(label=title, width_chars=9, xalign=0)
+            lbl = Gtk.Label(label=title, width_chars=6, xalign=0)
             lbl.add_css_class("behavior-label")
             pick = self._set_route if attr == "route_btns" else self._set_dns
             bar, btns = self._make_segments(choices, pick)
@@ -1798,9 +1798,9 @@ class FlyoutWindow(Gtk.Window):
 
         rig_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
         rig_box.add_css_class("section-box")
-        rig_box.append(self._make_text("section-title", "󰒋  The rig's own traffic"))
+        rig_box.append(self._make_text("section-title", "󰒋  Rig egress"))
         self.rig_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.rig_rows.append(self._make_text("note", "Asking the rig..."))
+        self.rig_rows.append(self._make_text("note", "ssh rig..."))
         rig_box.append(self.rig_rows)
         root.append(rig_box)
 
@@ -1833,7 +1833,7 @@ class FlyoutWindow(Gtk.Window):
         self._mark_segment(self.route_btns, facts.route)
         self._mark_segment(self.dns_btns, facts.dns)
         for btn in self.dns_btns.values():
-            # A tunnel brings its own lookups along.
+            # A tunnel brings its own DNS along.
             btn.set_sensitive(facts.route in ("direct", "rig", "offline"))
         if view == self._privacy_shown:
             return False
@@ -1848,10 +1848,10 @@ class FlyoutWindow(Gtk.Window):
         self._clear(self.party_box)
         self.party_box.set_visible(bool(view.parties))
         head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        title = self._make_text("section-title", "Who knows what", wrap=False)
+        title = self._make_text("section-title", "Visibility", wrap=False)
         title.set_hexpand(True)
         head.append(title)
-        for col in ("you", "sites"):
+        for col in ("src", "dst"):
             head.append(self._make_column("note", col))
         self.party_box.append(head)
         for party in view.parties:
@@ -1870,7 +1870,7 @@ class FlyoutWindow(Gtk.Window):
         self.party_box.append(
             self._make_text(
                 "note",
-                "What you do on a site only the site can read, and Cloudflare when it's behind that.",
+                "L7 payload: TLS to origin (or Cloudflare proxy)",
             )
         )
         return False
@@ -1930,23 +1930,23 @@ class FlyoutWindow(Gtk.Window):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         screen_bar, self.screen_btns = self._make_segments(
             [
-                ("auto", "󰾪  Auto Lock", "As usual (desktop/lock.nix)"),
-                ("awake", "󰈈  Stay Awake", "Holds an idle inhibitor, so hypridle does nothing"),
+                ("auto", "󰾪  Auto Lock", "hypridle timeouts (desktop/lock.nix)"),
+                ("awake", "󰈈  Stay Awake", "systemd-inhibit --what=idle"),
             ],
             self._set_screen_mode,
         )
         lid_bar, self.lid_btns = self._make_segments(
             [
-                ("suspend", "󰤄  Suspend", "Normal behavior: suspend laptop when lid is closed"),
-                ("keep", "󰌢  Keep On", "Keep laptop running when lid is closed (inhibits lid-switch & sleep)"),
+                ("suspend", "󰤄  Suspend", "logind default"),
+                ("keep", "󰌢  Keep On", "systemd-inhibit --what=handle-lid-switch:sleep"),
             ],
             self._set_lid_mode,
         )
         self.lbl_screen_sub = self._make_text("note")
         self.lbl_lid_sub = self._make_text("note")
         for title, bar, sub in [
-            ("󰍹  When you walk away", screen_bar, self.lbl_screen_sub),
-            ("󰌢  When you close the lid", lid_bar, self.lbl_lid_sub),
+            ("󰍹  Idle", screen_bar, self.lbl_screen_sub),
+            ("󰌢  Lid switch", lid_bar, self.lbl_lid_sub),
         ]:
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             box.add_css_class("section-box")
@@ -1960,14 +1960,14 @@ class FlyoutWindow(Gtk.Window):
         self._mark_segment(self.screen_btns, screen_mode)
         self._mark_segment(self.lid_btns, lid_mode)
         self.lbl_screen_sub.set_text(
-            "The screen stays on and unlocked."
+            "Idle inhibitor held · no dim, no lock"
             if screen_mode == "awake"
-            else "Dims after 2.5 minutes, locks after 5, goes dark after 5.5. It doesn't suspend."
+            else "Dim 2.5 min · lock 5 min · backlight off 5.5 min · no suspend"
         )
         self.lbl_lid_sub.set_text(
-            "Keeps running. Mind the heat in a bag."
+            "handle-lid-switch + sleep inhibitor held"
             if lid_mode == "keep"
-            else "Suspends, and locks first."
+            else "Lock, then suspend"
         )
 
     def _set_screen_mode(self, mode: str):

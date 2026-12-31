@@ -55,7 +55,7 @@ class Facts:
 class Party:
     name: str
     you: int  # knows it's you: your address, or your account
-    sites: int  # knows which sites you go to
+    sites: int  # knows which sites you go to: src and dst on the screen
     text: str
     short: str = ""
 
@@ -75,117 +75,95 @@ class View:
 
 
 def describe(f: Facts) -> View:
-    isp = f.isp or "your ISP"
-    home_isp = f.home_isp or "your ISP at home"
-    where = f"{f.network} and its ISP" if f.network else "This network's ISP"
+    isp = f.isp or "ISP"
+    home_isp = f.home_isp or "home ISP"
+    upstream = f"{f.network} + upstream ISP" if f.network else "LAN + upstream ISP"
     address = " · ".join(x for x in (f.ip, f.place, f.org) if x)
 
     if f.route == "offline":
-        return View("Not connected, so nobody sees anything.", "alarm", ["laptop"], [], "")
+        return View("No default route", "alarm", ["laptop"], [], "")
     if f.route == "rig" and not f.exit_online:
-        return View(
-            "The rig is off, so nothing gets out. Pick another way.", "alarm", ["laptop", "rig"], [], ""
-        )
+        return View("Exit node offline · no egress", "alarm", ["laptop", "rig"], [], "")
 
     parties, path = [], ["laptop"]
-    tunnel = "Only a locked tunnel to {}: how much, and when."
-    names = "Which sites, and when. Not what you do there."
+    tunnel = "WireGuard → {}: volume, timing"
+    flows = "SNI, dst IPs, volume, timing"
     hidden = f.route in ("tor", "mullvad") or (f.route == "rig" and f.mullvad)
     level = "hidden"
 
     if f.route == "direct":
         level = "seen"
         path += [isp]
-        text = names + (" Every lookup too, it's not encrypted." if f.dns == "plain" else "")
-        parties.append(Party(isp[:1].upper() + isp[1:], ALL, ALL, text, "ISP"))
-        headline = f"{isp[:1].upper() + isp[1:]} sees which sites you visit."
+        text = flows + (", DNS queries (cleartext)" if f.dns == "plain" else "")
+        parties.append(Party(isp, ALL, ALL, text, "ISP"))
+        headline = "No tunnel" + (" · cleartext DNS" if f.dns == "plain" else "")
 
     elif f.route == "rig":
         path += ["rig"]
         if not f.at_home:
-            parties.append(Party(where, ALL, NONE, tunnel.format("your home"), "Wi-Fi"))
-        name = home_isp[:1].upper() + home_isp[1:]
+            parties.append(Party(upstream, ALL, NONE, tunnel.format("rig"), "Wi-Fi"))
         if f.mullvad:
             path += ["Mullvad"]
-            parties.append(Party(name, ALL, NONE, tunnel.format("Mullvad"), "ISP"))
-            parties.append(
-                Party("Mullvad", ALL, ALL, "Your home address and which sites. It says it keeps neither.")
-            )
-            headline = "No ISP sees your sites. Mullvad could."
+            parties.append(Party(home_isp, ALL, NONE, tunnel.format("Mullvad"), "ISP"))
+            parties.append(Party("Mullvad", ALL, ALL, "Home WAN IP, SNI, dst IPs · no-logs policy"))
+            headline = "Exit node: rig → Mullvad"
         else:
             level = "seen"
             path += [home_isp]
-            parties.append(Party(name, ALL, ALL, names, "ISP"))
-            headline = (
-                "The rig hides nothing here: it's on the same line as you."
-                if f.at_home
-                else f"This Wi-Fi sees nothing. {name} still does, at home."
-            )
+            parties.append(Party(home_isp, ALL, ALL, flows, "ISP"))
+            headline = "Exit node: rig · " + ("same WAN IP, no gain" if f.at_home else "home WAN IP")
 
     elif f.route == "warp":
         path += ["Cloudflare"]
-        parties.append(Party(where, ALL, NONE, tunnel.format("Cloudflare"), "ISP"))
-        parties.append(
-            Party("Cloudflare", ALL, ALL, "What an ISP sees: your address and which sites. Every lookup too.")
-        )
-        headline = "Your ISP sees nothing. Cloudflare sees it instead."
+        parties.append(Party(upstream, ALL, NONE, tunnel.format("Cloudflare"), "ISP"))
+        parties.append(Party("Cloudflare WARP + DoH", ALL, ALL, "WAN IP, SNI, dst IPs, DNS queries", "Cloudflare"))
+        headline = "WireGuard: Cloudflare WARP"
 
     elif f.route == "mullvad":
         path += ["Mullvad"]
-        parties.append(Party(where, ALL, NONE, tunnel.format("Mullvad"), "ISP"))
-        parties.append(Party("Mullvad", ALL, ALL, "Your address and which sites. It says it keeps neither."))
-        headline = "Your ISP sees nothing. Mullvad could."
+        parties.append(Party(upstream, ALL, NONE, tunnel.format("Mullvad"), "ISP"))
+        parties.append(Party("Mullvad", ALL, ALL, "WAN IP, SNI, dst IPs · no-logs policy"))
+        headline = "WireGuard: Mullvad"
         if f.ip and not f.mullvad:
             level = "alarm"
-            headline = "Mullvad is on, but traffic comes out somewhere else."
+            headline = "mullvad0 up · egress IP not Mullvad's"
 
     elif f.route == "tor":
         path += ["Tor"]
-        parties.append(Party(where, ALL, NONE, "That you use Tor: how much, and when.", "ISP"))
-        parties.append(
-            Party("Tor's volunteers", PART, PART, "The first one knows you, the last one the site. None knows both.")
-        )
-        headline = "Nobody sees both you and your sites."
+        parties.append(Party(upstream, ALL, NONE, "TLS → guard relay: volume, timing", "ISP"))
+        parties.append(Party("Tor relays", PART, PART, "Guard: WAN IP · exit: SNI, dst IP · none has both"))
+        headline = "Tor TransPort · TCP only"
 
     else:
         path += [f.dev]
-        parties.append(Party(where, ALL, NONE, tunnel.format(f.dev), "ISP"))
-        parties.append(Party(f"Whoever runs {f.dev}", ALL, ALL, names, f.dev))
-        headline = f"Everything goes through {f.dev}, which this panel doesn't know."
+        parties.append(Party(upstream, ALL, NONE, f"Tunnel {f.dev}: volume, timing", "ISP"))
+        parties.append(Party(f"{f.dev} operator", ALL, ALL, flows, f.dev))
+        headline = f"Default route: {f.dev} (unknown)"
 
-    # Lookups. In WARP it's Cloudflare anyway, so that's one line above.
+    # In WARP it's Cloudflare anyway, so that's one row above.
     if f.dns == "doh" and f.route != "warp":
         parties.append(
-            Party("Cloudflare, for DNS", NONE, ALL, "Every name that's looked up, but not by whom.")
+            Party("Cloudflare DoH", NONE, ALL, "DNS queries · src: exit IP")
             if hidden
-            else Party(
-                "Cloudflare, for DNS", ALL, ALL, "Every name you look up, and your address.", "Cloudflare"
-            )
+            else Party("Cloudflare DoH", ALL, ALL, "DNS queries · src: WAN IP", "Cloudflare")
         )
     elif f.dns == "plain" and f.route != "direct":
-        parties.append(
-            Party("This network's DNS", ALL, ALL, "Every name you look up, if it answers at all.", "DNS")
-        )
+        parties.append(Party("DHCP resolver", ALL, ALL, "DNS queries (cleartext)", "DNS"))
 
-    seen_as = ", ".join(x for x in (f.ip, f.place) if x) or "still looking"
-    if hidden:
-        site = Party("The sites", NONE, PART, f"{seen_as}, shared with others. And you, if you sign in.")
-    elif f.route == "warp":
-        site = Party("The sites", PART, PART, f"{seen_as}: Cloudflare's, not yours. And you, if you sign in.")
-    else:
-        site = Party("The sites", PART, PART, f"Your address: {seen_as}. And you, if you sign in.")
-    parties.append(site)
-    path += ["sites"]
+    ours = "Exit IP" if hidden or f.route == "warp" else "WAN IP"
+    seen_as = ", ".join(x for x in (f.ip, f.place) if x) or "pending"
+    parties.append(
+        Party("Destination servers", NONE if hidden else PART, PART, f"{ours} {seen_as} · cookies, fingerprint")
+    )
+    path += ["internet"]
 
     if f.tailscale:
-        parties.append(
-            Party("Tailscale", ALL, NONE, "Which devices you have, their addresses, and when they're on.")
-        )
+        parties.append(Party("Tailscale", ALL, NONE, "Control plane: node keys, endpoints, presence"))
 
     if f.warp_up and f.route != "warp":
-        level, headline = "alarm", "WARP is on, but traffic goes around it."
+        level, headline = "alarm", "warp0 up · default route bypasses it"
     if f.dns == "dead":
-        level, headline = "alarm", "Lookups go nowhere: the DNS program on this laptop isn't running."
+        level, headline = "alarm", "DNS down · dnscrypt-proxy not running"
     elif f.dns == "plain":
         level = "alarm"
 
@@ -345,23 +323,17 @@ def rig_lines(out: str):
     """[(what, who sees it, level)] from the script's three lines."""
     got = out.split()
     if len(got) != 3:
-        return [("The rig", "Can't be asked right now.", "unknown")]
+        return [("ssh rig", "No answer", "unknown")]
     web, torrents, client = got
+    if client != "active":
+        swarm = ("qbittorrent.service inactive", "hidden")
+    elif torrents == "vpn":
+        swarm = ("WireGuard · exit IP in swarm", "hidden")
+    else:
+        swarm = ("No tunnel · BitTorrent visible to ISP, WAN IP in swarm", "alarm")
     return [
-        (
-            "Web",
-            "The ISP sees only a tunnel." if web == "vpn" else "The ISP sees which sites.",
-            "hidden" if web == "vpn" else "seen",
-        ),
-        (
-            "Torrents",
-            "Off."
-            if client != "active"
-            else "The ISP sees only a tunnel, and peers see the VPN's address."
-            if torrents == "vpn"
-            else "The ISP sees that it's torrents, and peers see your home address.",
-            "hidden" if torrents == "vpn" or client != "active" else "alarm",
-        ),
+        ("Default", *(("WireGuard", "hidden") if web == "vpn" else ("No tunnel · SNI, dst IPs visible to ISP", "seen"))),
+        ("Torrents", *swarm),
     ]
 
 
@@ -380,20 +352,20 @@ def pill(f: Facts, v: View):
     if f.route == "offline":
         text = icon
     elif not v.parties:
-        text = f"{icon} rig is off"
+        text = f"{icon} exit offline"
     else:
-        text = f"{icon}   󰈈  {', '.join(v.watchers)}" if v.watchers else f"{icon}   󰈉  nobody"
+        text = f"{icon}   󰈈  {', '.join(v.watchers)}" if v.watchers else f"{icon}   󰈉  none"
 
     rows = [f"<b>{escape(v.headline)}</b>", f"<span foreground='#939293'>{escape(' → '.join(v.path))}</span>"]
     if v.parties:
         width = max(len(p.name) for p in v.parties)
-        rows += ["", f"<span foreground='#727072'>{'':<{width}}  you  sites</span>"]
+        rows += ["", f"<span foreground='#727072'>{'':<{width}}  src  dst</span>"]
         for p in v.parties:
             color = "#ff6188" if p.watches else "#e2e1de"
             rows.append(
-                f"<span foreground='{color}'>{escape(p.name):<{width}}   {DOTS[p.you]}     {DOTS[p.sites]}</span>"
+                f"<span foreground='{color}'>{escape(p.name.ljust(width))}   {DOTS[p.you]}    {DOTS[p.sites]}</span>"
             )
-    rows += ["", "<span foreground='#727072'>Click: details  ·  Right-click: through the rig, or not</span>"]
+    rows += ["", "<span foreground='#727072'>Click: details  ·  Right-click: toggle exit node</span>"]
     return {"text": text, "class": v.level, "tooltip": "\n".join(rows)}
 
 

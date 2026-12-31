@@ -26,11 +26,11 @@ class WhoWatches(unittest.TestCase):
 
     def test_direct_with_the_networks_dns(self):
         view = self.check(["ISP"], "alarm", route="direct", dns="plain", **PLAIN)
-        self.assertIn("lookup", party(view, "Acme").text)
+        self.assertIn("DNS", party(view, "Acme").text)
 
     def test_the_rig_at_home_hides_nothing(self):
         view = self.check(["ISP", "Cloudflare"], "seen", route="rig", at_home=True, **PLAIN)
-        self.assertIn("hides nothing", view.headline)
+        self.assertIn("no gain", view.headline)
 
     def test_the_rig_from_elsewhere_hides_it_from_the_wifi_only(self):
         view = self.check(["ISP", "Cloudflare"], "seen", route="rig", at_home=False, network="Cafe", **PLAIN)
@@ -79,9 +79,9 @@ class Pill(unittest.TestCase):
         facts = Facts(route="warp", network="Tom & <Jerry>", **PLAIN)
         self.assertIn("Tom &amp; &lt;Jerry&gt;", pill(facts, describe(facts))["tooltip"])
 
-    def test_nobody(self):
+    def test_none(self):
         facts = Facts(route="tor", **PLAIN)
-        self.assertIn("nobody", pill(facts, describe(facts))["text"])
+        self.assertIn("none", pill(facts, describe(facts))["text"])
 
 
 class Reading(unittest.TestCase):

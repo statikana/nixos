@@ -7,10 +7,10 @@ export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=${XDG_RUN
 
 mapfile -t states < <(systemctl --user is-active waybar-lid-inhibit.service waybar-screen-awake.service 2>/dev/null || true)
 
-screen="Dims and locks when idle"
-lid="Closing the lid suspends"
-[ "${states[1]:-}" = "active" ] && screen="Stays on"
-[ "${states[0]:-}" = "active" ] && lid="Keeps running with the lid closed"
+screen="dim, lock"
+lid="lock, suspend"
+[ "${states[1]:-}" = "active" ] && screen="inhibited"
+[ "${states[0]:-}" = "active" ] && lid="inhibited"
 
 case "${states[0]:-} ${states[1]:-}" in
     "active active") icon="󰈈 󰌢" cls="both" ;;
@@ -19,6 +19,6 @@ case "${states[0]:-} ${states[1]:-}" in
     *)               icon="󰾪" cls="normal" ;;
 esac
 
-tt="<b>Screen</b>  ${screen}\n<b>Lid</b>     ${lid}\n"
-tt+="<span foreground='#727072'>Click: change  ·  Right-click: back to normal</span>"
+tt="<b>Idle</b>  ${screen}\n<b>Lid</b>   ${lid}\n"
+tt+="<span foreground='#727072'>Click: details  ·  Right-click: release both</span>"
 printf '{"text":"%s","class":"%s","tooltip":"%s"}\n' "$icon" "$cls" "$tt"
