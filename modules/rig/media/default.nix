@@ -19,8 +19,9 @@
 # and the rig's firewall only opens 22 publicly. No Cloudflare, no public Jellyfin.
 # To reach them: http://192.168.1.47:<port> at home, http://100.101.139.22:<port> over Tailscale.
 #
-# qBittorrent's first login is admin / adminadmin until changed in its web UI (Settings >
-# Web UI > Authentication). Its download folder is already /srv/hdd/media/_torrents, set
+# qBittorrent's login is admin with the password set 2026-12-31 (see the
+# Password_PBKDF2 hash in Nix below). Change it in the Web UI, then copy the new
+# hash back into Nix. Its download folder is already /srv/hdd/media/_torrents, set
 # in Nix above. The *arr services use /srv/hdd/media/_torrents as their download client
 # root folder,
 # /srv/hdd/media/tv and /srv/hdd/media/movies as their root folders, and Jellyfin gets
@@ -151,12 +152,14 @@ in
                     TempPathEnabled = true;
                 };
             };
-            # WebUI auth goes in the [WebUI] section, not Preferences.WebUI.
-            # No PBKDF2 hash in Nix (it would be a password in the world-readable
-            # store), so first login is admin/adminadmin; change it in the Web UI.
+            # WebUI auth goes in the [WebUI] section, not Preferences.WebUI. The
+            # password is a PBKDF2 hash (generated once in the Web UI, 2026-12-31),
+            # because qBittorrent ignores a plaintext Password and prints a random
+            # temporary one instead. Change it in the Web UI, then copy the new
+            # Password_PBKDF2 value back here.
             WebUI = {
                 Username = "admin";
-                Password = "adminadmin";
+                Password_PBKDF2 = "@ByteArray(HsEXg4qT/aIsscTtUi4k6A==:1Ij4xrxt3bufqICUMcnvT3tRlMlda/4OGlkOfACvQiUa19w5orlYIMJkaQOO6gX4HV5zNZJYyEMdeVe0U1r/PA==)";
             };
         };
     };
