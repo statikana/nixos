@@ -19,11 +19,11 @@
     "da-check": {
       "flake": false,
       "locked": {
-        "lastModified": 1798435677,
-        "narHash": "sha256-j4VPiRr7bzQehcsLO67cQbyfQZl6FzCd8KdAqEPtdUI=",
+        "lastModified": 1798689878,
+        "narHash": "sha256-vnbtPvqCNhwJvR9FkgJEAPpuDROF5tw95Q8FvEujC5I=",
         "ref": "main",
-        "rev": "3c5de686cef69612b8b1b5c7c4d3e88f8ab3e37e",
-        "revCount": 3,
+        "rev": "e3dee0c8eaa0da9ec7fe7493567cf41e88d3e22e",
+        "revCount": 5,
         "type": "git",
         "url": "https://github.com/statikana/da-check"
       },
