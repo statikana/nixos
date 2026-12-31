@@ -31,6 +31,7 @@
 # No VPN is set up: the torrent client talks to the internet directly. If the ISP gets
 # picky, run qbittorrent behind a VPN tunnel or a proxy and leave everything else alone.
 {
+    pkgs,
     ...
 }:
 let
@@ -44,25 +45,50 @@ in
         isSystemUser = true;
         inherit group;
         description = "Downloads and streams the media library";
+        # A real home: Sonarr/Radarr run as .NET apps and want one (HOME=/var/empty
+        # is Prowlarr's, not theirs).
+        home = "/var/lib/media";
+        createHome = true;
     };
     users.groups.media = { };
 
+    # btrfs mounts with root:root 0700, so the media user cannot enter /srv/hdd
+    # at all. Open the mount point itself to the media group (once, after the
+    # mount); the media tree below it keeps its own 2770 modes from tmpfiles.
+    systemd.services.media-open-hdd = {
+        description = "Let the media user enter /srv/hdd";
+        after = [ "srv-hdd.mount" ];
+        unitConfig.RequiresMountsFor = [ "/srv/hdd" ];
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig.Type = "oneshot";
+        serviceConfig.RemainAfterExit = true;
+        script = ''
+            ${pkgs.coreutils}/bin/chgrp media /srv/hdd
+            ${pkgs.coreutils}/bin/chmod 2770 /srv/hdd
+        '';
+    };
+
     # Media tree on the HDD. Created on activation, before any of the services start.
+    # 2770 (setgid) so files Sonarr/Radarr move in keep the media group.
     systemd.tmpfiles.settings.media = {
         "${media}"."d" = {
-            mode = "0750";
+            mode = "2770";
             inherit user group;
         };
         "${media}/_torrents"."d" = {
-            mode = "0750";
+            mode = "2770";
             inherit user group;
         };
         "${media}/tv"."d" = {
-            mode = "0750";
+            mode = "2770";
             inherit user group;
         };
         "${media}/movies"."d" = {
-            mode = "0750";
+            mode = "2770";
+            inherit user group;
+        };
+        "${media}/_torrents/.incomplete"."d" = {
+            mode = "2770";
             inherit user group;
         };
     };
