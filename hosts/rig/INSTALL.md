@@ -2,7 +2,7 @@
 
 The runbook for putting NixOS on the rig next to Windows. Done on 2026-12-19; kept for a reinstall. Day-to-day use is in [README.md](README.md).
 
-**Reinstalling:** rerun `install.sh`. It keeps the partitions and reuses the host key from `secrets/rig-install.yaml`, so the secrets still decrypt. To start the btrfs volume fresh, first wipe only `rig-nixos`: `wipefs -a /dev/disk/by-partlabel/rig-nixos`. Then restore the site's data ([operations.md](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md#backups-and-restore)).
+**Reinstalling:** rerun `install.sh`. It keeps the partitions and reuses the host key from `secrets/rig-install.yaml`, so the secrets still decrypt. To start the btrfs volume fresh, first wipe only `rig-nixos`: `wipefs -a /dev/disk/by-partlabel/rig-nixos`. Then restore the site's data ([operations.md](https://github.com/statikana/peckhamr.com/blob/master/docs/operations.md#data)).
 
 | File | What |
 | --- | --- |

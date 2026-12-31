@@ -4,7 +4,7 @@
 # the site's nightly SQL dumps of its database (files/backups/<date>/, 30 days), which are the
 # consistent restore points; the live db/*.sqlite copies can be mid-write. It tells the site how it
 # went (peckhamr.com/status/storage), which speaks up when it hasn't worked for five days.
-# Restore: docs/operations.md in the site repo.
+# To put it back: scripts/restore.sh in the site repo.
 { pkgs, ... }:
 let
     backup = pkgs.writeShellApplication {

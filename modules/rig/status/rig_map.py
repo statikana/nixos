@@ -97,8 +97,10 @@ def listeners(ss: str, open_at_home: list[int], cgroup_of) -> dict[tuple[str, st
         who = service_of(cgroup_of(pid[1]))
         if who is None:
             continue
-        ports = out.setdefault(who, {})
         now = reach(address, int(port), open_at_home)
+        if now == "rig" and 32768 <= int(port) <= 60999:
+            continue  # handed out by the system for a while, like Ollama's to each model it runs
+        ports = out.setdefault(who, {})
         ports[int(port)] = max(ports.get(int(port), "rig"), now, key=order.index)
     return out
 

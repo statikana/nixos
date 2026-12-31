@@ -10,6 +10,8 @@
 #   photos and lectures   vault-service files what the rig's jobs wrote (~/statikana/rig-runner/vault)
 #   website  reads classes/ and "Lecture Data"/ and nothing else (below)
 #
+# Two edits to one note at the same time leave a second file with `sync-conflict` in its name.
+#
 # All of it is tailnet only and runs as the user `vault`. Its group may read. Undo: old versions in
 # /var/lib/vault/versions (90 days), snapshots in /srv/vault-snapshots, git history on GitHub.
 {
