@@ -20,9 +20,9 @@
 # To reach them: http://192.168.1.47:<port> at home, http://100.101.139.22:<port> over Tailscale.
 #
 # qBittorrent's first login is admin / adminadmin until changed in its web UI (Settings >
-# Web UI > Authentication). Change it, then set the download folder there to
-# /srv/hdd/media/_torrents and tick "Use qBittorrent category" style paths as needed.
-# The *arr services use /srv/hdd/media/_torrents as their download client root folder,
+# Web UI > Authentication). Its download folder is already /srv/hdd/media/_torrents, set
+# in Nix above. The *arr services use /srv/hdd/media/_torrents as their download client
+# root folder,
 # /srv/hdd/media/tv and /srv/hdd/media/movies as their root folders, and Jellyfin gets
 # one library per folder. Add indexers in Prowlarr (Settings > Indexers > Add > Public),
 # then link Prowlarr into Sonarr and Radarr (Settings > Indexers > + > Prowlarr) and
@@ -145,18 +145,18 @@ in
             LegalNotice.Accepted = true;
             Preferences = {
                 General.Locale = "en";
-                WebUI = {
-                    # No PBKDF2 hash in Nix (it would be a password in the world-
-                    # readable store). First login is admin/adminadmin; change it
-                    # in the Web UI.
-                    Username = "admin";
-                    Password = "adminadmin";
-                };
                 Downloads = {
                     SavePath = "${media}/_torrents";
                     TempPath = "${media}/_torrents/.incomplete";
                     TempPathEnabled = true;
                 };
+            };
+            # WebUI auth goes in the [WebUI] section, not Preferences.WebUI.
+            # No PBKDF2 hash in Nix (it would be a password in the world-readable
+            # store), so first login is admin/adminadmin; change it in the Web UI.
+            WebUI = {
+                Username = "admin";
+                Password = "adminadmin";
             };
         };
     };
