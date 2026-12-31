@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
 Monokai Pro Dark GTK4 Layer-Shell Flyout Center for Waybar.
-Provides 3 crisp, sharp-cornered tabs:
+Its sharp-cornered tabs:
   - hwmon : Live CPU, RAM/Swap, Package/NVMe/dGPU thermals, ThinkFan mode switch, Top Procs
-  - quick : Wi-Fi, Bluetooth, Mic & Night Light tiles, Volume/Mic/Brightness sliders + Sink/Source switch, Screen Cast, DNS/WARP/Tor, Media
-  - power : Battery hero + 85%/100% Charge Cap, Power Profile, unified Lid & Screen Behavior, Optimizations grid, Power Actions (Lock/Suspend/Reboot/Power Off)
+  - quick : Wi-Fi, Bluetooth, Mic & Night Light tiles, Volume/Mic/Brightness sliders + Sink/Source switch, Screen Cast, Media
+  - privacy : Who knows what about this laptop's traffic (scripts/privacy/who_knows.py), the way out (rig, WARP, Tor), DNS, and the rig's own traffic
+  - screen : Whether the screen locks when idle, and whether closing the lid suspends
+  - power : Battery hero + 85%/100% Charge Cap, Power Profile, Optimizations grid, Power Actions (Lock/Suspend/Reboot/Power Off)
 
 Runs as a lightweight warm daemon (0% CPU when hidden, <5ms popup on click)
 controlled via $XDG_RUNTIME_DIR/waybar-flyout.sock.
@@ -38,6 +40,9 @@ RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 SOCK_PATH = os.path.join(RUNTIME_DIR, "waybar-flyout.sock")
 SCRIPTS_DIR = "/home/ryan/nixos/home/laptop/scripts"
 
+sys.path.insert(0, f"{SCRIPTS_DIR}/privacy")
+import who_knows  # noqa: E402
+
 CSS = """
 window.flyout-backdrop {
     background-color: transparent;
@@ -66,10 +71,10 @@ button.tab-btn {
     background: transparent;
     border: 1px solid transparent;
     border-radius: 3px;
-    padding: 8px 12px;
+    padding: 8px 4px;
     color: #939293;
     font-weight: 600;
-    font-size: 13px;
+    font-size: 12.5px;
     box-shadow: none;
 }
 
@@ -188,6 +193,10 @@ button.seg-btn {
 button.seg-btn:hover {
     color: #fcfcfa;
     background-color: rgba(252, 252, 250, 0.06);
+}
+
+button.seg-btn:disabled {
+    color: #524e53;
 }
 
 button.seg-btn.active {
@@ -377,6 +386,41 @@ scale slider {
     font-size: 12px;
     color: #e2e1de;
 }
+
+/* Not .dim-label: GTK fades that one further, too far for something to read */
+.note {
+    color: #a9a7a9;
+    font-size: 12px;
+}
+
+.verdict {
+    font-weight: 600;
+    font-size: 14.5px;
+    color: #fcfcfa;
+}
+
+.verdict.hidden, .rig-line.hidden { color: #a9dc76; }
+.verdict.alarm, .rig-line.alarm { color: #ff6188; }
+
+.rig-line {
+    color: #e2e1de;
+    font-size: 12.5px;
+}
+
+.party {
+    color: #e2e1de;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.dot {
+    font-size: 15px;
+    color: #524e53;
+}
+
+.dot.part { color: #939293; }
+.dot.all { color: #ffd866; }
+.watches .party, .watches .dot.all { color: #ff6188; }
 
 .behavior-label {
     color: #939293;
@@ -598,7 +642,6 @@ class TelemetryReader:
         return {
             "lid_mode": "keep" if lid_active else "suspend",
             "screen_mode": "awake" if awake_active else "auto",
-            "awake_on": awake_active,
         }
 
     def read_power_fast(self):
@@ -633,7 +676,6 @@ class TelemetryReader:
         m_aspm = re.search(r"\[([^\]]+)\]", aspm_raw)
         aspm = m_aspm.group(1) if m_aspm else (aspm_raw or "?")
         dgpu = read_file("/sys/bus/pci/devices/0000:01:00.0/power_state", "?")
-        ls_state = self.read_lid_screen_state()
 
         return {
             "ac": ac,
@@ -645,9 +687,6 @@ class TelemetryReader:
             "stop_thr": stop_thr,
             "eta_str": eta_str,
             "mode": mode,
-            "lid_mode": ls_state["lid_mode"],
-            "screen_mode": ls_state["screen_mode"],
-            "awake_on": ls_state["awake_on"],
             "acpi_prof": acpi_prof,
             "turbo": "Off" if no_turbo == 1 else "On",
             "epp": epp,
@@ -760,20 +799,6 @@ class TelemetryReader:
                 else:
                     bt_sub = "On"
 
-        _, rc_tor = run_out(["systemctl", "is-active", "--quiet", "tor.service"], timeout=0.5)
-        _, rc_dir = run_out(["systemctl", "is-active", "--quiet", "dnscrypt-proxy-direct.service"], timeout=0.5)
-        _, rc_tdns = run_out(["systemctl", "is-active", "--quiet", "dnscrypt-proxy-tor.service"], timeout=0.5)
-        warp_up = os.path.isdir("/sys/class/net/warp0")
-
-        if rc_tdns == 0 and rc_tor == 0:
-            dns_mode, dns_detail = "tor", "Tor 9040 + DoH"
-        elif warp_up and rc_dir == 0:
-            dns_mode, dns_detail = "warp", "WARP Tunnel + DoH"
-        elif rc_dir == 0:
-            dns_mode, dns_detail = "direct", "Cloudflare DoH"
-        else:
-            dns_mode, dns_detail = "off", "DHCP Direct"
-
         p_stat, rc_p = run_out(["playerctl", "status"], timeout=0.5)
         media_active = rc_p == 0 and p_stat in ("Playing", "Paused")
         media_title = ""
@@ -846,8 +871,6 @@ class TelemetryReader:
             "active_source": active_source,
             "cast_mode": cast_mode,
             "cast_detail": cast_detail,
-            "dns_mode": dns_mode,
-            "dns_detail": dns_detail,
             "media_active": media_active,
             "media_playing": p_stat == "Playing",
             "media_title": media_title,
@@ -859,7 +882,7 @@ class FlyoutWindow(Gtk.Window):
         super().__init__(application=app)
         self.app_ref = app
         self.telemetry = app.telemetry
-        self.active_tab = initial_tab if initial_tab in ("hwmon", "quick", "power") else "quick"
+        self.active_tab = initial_tab if initial_tab in ("hwmon", "quick", "privacy", "screen", "power") else "quick"
         self.alive = True
         self.last_vol_drag = 0.0
         self.last_mic_drag = 0.0
@@ -872,6 +895,10 @@ class FlyoutWindow(Gtk.Window):
         self._pending_bri = None
         self._updating_sliders = False
         self._cast_busy = False
+        self._privacy_busy = False
+        self._privacy_shown = None
+        self._switching = False
+        self._rig_asked = 0.0
         self._audio_sinks = []
         self._audio_sources = []
         self._armed_power_action = None
@@ -912,7 +939,7 @@ class FlyoutWindow(Gtk.Window):
         card.set_valign(Gtk.Align.START)
         card.set_margin_top(8)
         card.set_margin_end(10)
-        card.set_size_request(436, -1)
+        card.set_size_request(500, -1)
         overlay.add_overlay(card)
 
         # Top Tab Switcher
@@ -921,9 +948,11 @@ class FlyoutWindow(Gtk.Window):
         tab_bar.set_homogeneous(True)
         self.tab_btns = {}
         for tid, label in [
-            ("hwmon", "󰘚  Hardware"),
-            ("quick", "󰒓  Controls"),
-            ("power", "󰁹  Power"),
+            ("hwmon", "󰘚 Hardware"),
+            ("quick", "󰒓 Controls"),
+            ("privacy", "󰈈 Privacy"),
+            ("screen", "󰌢 Screen"),
+            ("power", "󰁹 Power"),
         ]:
             b = Gtk.Button(label=label)
             b.add_css_class("tab-btn")
@@ -935,10 +964,13 @@ class FlyoutWindow(Gtk.Window):
         self.stack = Gtk.Stack()
         self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
         self.stack.set_transition_duration(110)
+        self.stack.set_vhomogeneous(False)  # each tab as tall as it needs
         card.append(self.stack)
 
         self._build_hwmon_tab()
         self._build_quick_tab()
+        self._build_privacy_tab()
+        self._build_screen_tab()
         self._build_power_tab()
 
         self.switch_tab(self.active_tab)
@@ -995,6 +1027,11 @@ class FlyoutWindow(Gtk.Window):
             self._update_power_ui(self.telemetry.read_power_fast())
         elif self.active_tab == "quick":
             threading.Thread(target=self._bg_quick, daemon=True).start()
+        elif self.active_tab == "privacy":
+            self._refresh_privacy()
+        elif self.active_tab == "screen":
+            state = self.telemetry.read_lid_screen_state()
+            self._apply_lid_screen_labels(state["screen_mode"], state["lid_mode"])
 
     # ===================== TAB 1: HARDWARE MONITOR =====================
     def _build_hwmon_tab(self):
@@ -1359,32 +1396,6 @@ class FlyoutWindow(Gtk.Window):
         cast_box.append(seg_cast)
         root.append(cast_box)
 
-        # DNS / Privacy Route Segmented Control
-        dns_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        dns_box.add_css_class("section-box")
-        rd = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        td = Gtk.Label(label="󰦝  Network Privacy / DNS", xalign=0)
-        td.add_css_class("section-title")
-        td.set_hexpand(True)
-        self.lbl_dns_sub = Gtk.Label(label="DHCP Direct", xalign=1)
-        self.lbl_dns_sub.add_css_class("dim-label")
-        rd.append(td)
-        rd.append(self.lbl_dns_sub)
-        dns_box.append(rd)
-
-        seg_dns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
-        seg_dns.add_css_class("seg-bar")
-        seg_dns.set_homogeneous(True)
-        self.dns_btns = {}
-        for mode, label in [("off", "DHCP"), ("direct", "DoH"), ("warp", "WARP"), ("tor", "Tor")]:
-            b = Gtk.Button(label=label)
-            b.add_css_class("seg-btn")
-            b.connect("clicked", lambda _, m=mode: self._set_dns_mode(m))
-            seg_dns.append(b)
-            self.dns_btns[mode] = b
-        dns_box.append(seg_dns)
-        root.append(dns_box)
-
         # Media Player Strip (shown dynamically when media is active)
         self.media_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.media_box.add_css_class("section-box")
@@ -1515,13 +1526,6 @@ class FlyoutWindow(Gtk.Window):
                     btn.add_css_class("active")
                 else:
                     btn.remove_css_class("active")
-
-        self.lbl_dns_sub.set_text(s["dns_detail"])
-        for m, btn in self.dns_btns.items():
-            if m == s["dns_mode"]:
-                btn.add_css_class("active")
-            else:
-                btn.remove_css_class("active")
 
         self.media_box.set_visible(s["media_active"])
         if s["media_active"]:
@@ -1702,20 +1706,6 @@ class FlyoutWindow(Gtk.Window):
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _set_dns_mode(self, mode: str):
-        for m, btn in self.dns_btns.items():
-            if m == mode:
-                btn.add_css_class("active")
-            else:
-                btn.remove_css_class("active")
-        self.lbl_dns_sub.set_text("Switching...")
-
-        def worker():
-            run_out(["bash", f"{SCRIPTS_DIR}/dns/dns-{mode}.sh"], timeout=8.0)
-            self._bg_quick()
-
-        threading.Thread(target=worker, daemon=True).start()
-
     def _media_cmd(self, action: str):
         def worker():
             run_out(["playerctl", action], 0.6)
@@ -1724,7 +1714,281 @@ class FlyoutWindow(Gtk.Window):
 
         threading.Thread(target=worker, daemon=True).start()
 
-    # ===================== TAB 3: POWER & BATTERY =====================
+    # ===================== TAB 3: PRIVACY =====================
+    def _make_segments(self, choices, on_pick):
+        bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
+        bar.add_css_class("seg-bar")
+        bar.set_homogeneous(True)
+        bar.set_hexpand(True)
+        btns = {}
+        for key, label, tip in choices:
+            b = Gtk.Button(label=label)
+            b.add_css_class("seg-btn")
+            b.set_tooltip_text(tip)
+            b.connect("clicked", lambda _, k=key: on_pick(k))
+            bar.append(b)
+            btns[key] = b
+        return bar, btns
+
+    def _mark_segment(self, btns, active):
+        for key, btn in btns.items():
+            if key == active:
+                btn.add_css_class("active")
+            else:
+                btn.remove_css_class("active")
+
+    def _make_text(self, css, text="", wrap=True):
+        lbl = Gtk.Label(label=text, xalign=0)
+        lbl.add_css_class(css)
+        if wrap:
+            lbl.set_wrap(True)
+            lbl.set_max_width_chars(1)  # wrap at the card's width instead of widening it
+            lbl.set_hexpand(True)
+        return lbl
+
+    def _build_privacy_tab(self):
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+
+        verdict = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        verdict.add_css_class("section-box")
+        self.lbl_verdict = self._make_text("verdict", "Looking...")
+        self.lbl_path = self._make_text("sub-label")
+        verdict.append(self.lbl_verdict)
+        verdict.append(self.lbl_path)
+        root.append(verdict)
+
+        self.party_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9)
+        self.party_box.add_css_class("section-box")
+        root.append(self.party_box)
+
+        way = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        way.add_css_class("section-box")
+        routes = [
+            ("direct", "󰖩 Direct", "Straight out through this network"),
+            ("rig", "󰒋 Rig", "Through the rig at home, then out the way the rig goes"),
+            ("warp", "󰅠 WARP", "Cloudflare's tunnel: hides it from the ISP, shows it to Cloudflare"),
+            ("tor", "󰒃 Tor", "Slow. Nobody sees both ends. Calls and games don't work"),
+        ]
+        if os.path.exists("/etc/systemd/system/dns-proxy-mullvad.service"):
+            routes.insert(2, ("mullvad", "󰦝 Mullvad", "Mullvad's tunnel, straight from this laptop"))
+        for title, choices, attr in [
+            ("Way out", routes, "route_btns"),
+            (
+                "Lookups",
+                [
+                    ("doh", "Cloudflare, encrypted", "The names of sites are looked up at 1.1.1.1 over HTTPS"),
+                    ("plain", "This network's", "Not encrypted. For Wi-Fi with a sign-in page"),
+                ],
+                "dns_btns",
+            ),
+        ]:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            lbl = Gtk.Label(label=title, width_chars=9, xalign=0)
+            lbl.add_css_class("behavior-label")
+            pick = self._set_route if attr == "route_btns" else self._set_dns
+            bar, btns = self._make_segments(choices, pick)
+            setattr(self, attr, btns)
+            row.append(lbl)
+            row.append(bar)
+            way.append(row)
+        root.append(way)
+
+        rig_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        rig_box.add_css_class("section-box")
+        rig_box.append(self._make_text("section-title", "󰒋  The rig's own traffic"))
+        self.rig_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.rig_rows.append(self._make_text("note", "Asking the rig..."))
+        rig_box.append(self.rig_rows)
+        root.append(rig_box)
+
+        self.stack.add_named(root, "privacy")
+
+    def _clear(self, box):
+        while (child := box.get_first_child()) is not None:
+            box.remove(child)
+
+    def _refresh_privacy(self):
+        if not self._privacy_busy:
+            self._privacy_busy = True
+            threading.Thread(target=self._bg_privacy, daemon=True).start()
+        if time.monotonic() - self._rig_asked > 60:
+            self._rig_asked = time.monotonic()
+            threading.Thread(
+                target=lambda: GLib.idle_add(self._apply_rig, who_knows.rig()), daemon=True
+            ).start()
+
+    def _bg_privacy(self):
+        try:
+            facts = who_knows.facts(max_age=60)
+            GLib.idle_add(self._apply_privacy, facts, who_knows.describe(facts))
+        finally:
+            self._privacy_busy = False
+
+    def _apply_privacy(self, facts, view):
+        if not self.alive or self._switching:
+            return False
+        self._mark_segment(self.route_btns, facts.route)
+        self._mark_segment(self.dns_btns, facts.dns)
+        for btn in self.dns_btns.values():
+            # A tunnel brings its own lookups along.
+            btn.set_sensitive(facts.route in ("direct", "rig", "offline"))
+        if view == self._privacy_shown:
+            return False
+        self._privacy_shown = view
+
+        self.lbl_verdict.set_text(view.headline)
+        for level in ("hidden", "seen", "alarm"):
+            self.lbl_verdict.remove_css_class(level)
+        self.lbl_verdict.add_css_class(view.level)
+        self.lbl_path.set_text("  →  ".join(view.path))
+
+        self._clear(self.party_box)
+        self.party_box.set_visible(bool(view.parties))
+        head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        title = self._make_text("section-title", "Who knows what", wrap=False)
+        title.set_hexpand(True)
+        head.append(title)
+        for col in ("you", "sites"):
+            head.append(self._make_column("note", col))
+        self.party_box.append(head)
+        for party in view.parties:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+            if party.watches:
+                row.add_css_class("watches")
+            words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            words.append(self._make_text("party", party.name))
+            words.append(self._make_text("note", party.text))
+            row.append(words)
+            for amount in (party.you, party.sites):
+                dot = self._make_column("dot", who_knows.DOTS[amount])
+                dot.add_css_class(("none", "part", "all")[amount])
+                row.append(dot)
+            self.party_box.append(row)
+        self.party_box.append(
+            self._make_text(
+                "note",
+                "What you do on a site only the site can read, and Cloudflare when it's behind that.",
+            )
+        )
+        return False
+
+    def _make_column(self, css, text):
+        lbl = Gtk.Label(label=text)
+        lbl.add_css_class(css)
+        lbl.set_size_request(46, -1)
+        lbl.set_valign(Gtk.Align.CENTER)
+        return lbl
+
+    def _apply_rig(self, lines):
+        if not self.alive:
+            return False
+        self._clear(self.rig_rows)
+        for what, text, level in lines:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            lbl = Gtk.Label(label=what, width_chars=9, xalign=0)
+            lbl.set_valign(Gtk.Align.START)
+            lbl.add_css_class("behavior-label")
+            row.append(lbl)
+            words = self._make_text("rig-line", text)
+            words.add_css_class(level)
+            row.append(words)
+            self.rig_rows.append(row)
+        return False
+
+    def _switch(self, btns, key, *args):
+        """Runs route.sh. Until it's done the panel says so, and nothing older is shown over it."""
+        if self._switching:
+            return
+        self._switching = True
+        self._mark_segment(btns, key)
+        self.lbl_verdict.set_text("Switching...")
+
+        def worker():
+            run_out(["bash", f"{SCRIPTS_DIR}/privacy/route.sh", *args], timeout=30.0)
+            GLib.idle_add(done)
+
+        def done():
+            self._switching = False
+            self._privacy_shown = None
+            self._rig_asked = 0.0
+            self.refresh_active_tab()
+            return False
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _set_route(self, route: str):
+        self._switch(self.route_btns, route, route)
+
+    def _set_dns(self, dns: str):
+        self._switch(self.dns_btns, dns, "dns", {"doh": "doh", "plain": "network"}[dns])
+
+    # ===================== TAB 4: LID & SCREEN =====================
+    def _build_screen_tab(self):
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        screen_bar, self.screen_btns = self._make_segments(
+            [
+                ("auto", "󰾪  Auto Lock", "As usual (desktop/lock.nix)"),
+                ("awake", "󰈈  Stay Awake", "Holds an idle inhibitor, so hypridle does nothing"),
+            ],
+            self._set_screen_mode,
+        )
+        lid_bar, self.lid_btns = self._make_segments(
+            [
+                ("suspend", "󰤄  Suspend", "Normal behavior: suspend laptop when lid is closed"),
+                ("keep", "󰌢  Keep On", "Keep laptop running when lid is closed (inhibits lid-switch & sleep)"),
+            ],
+            self._set_lid_mode,
+        )
+        self.lbl_screen_sub = self._make_text("note")
+        self.lbl_lid_sub = self._make_text("note")
+        for title, bar, sub in [
+            ("󰍹  When you walk away", screen_bar, self.lbl_screen_sub),
+            ("󰌢  When you close the lid", lid_bar, self.lbl_lid_sub),
+        ]:
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            box.add_css_class("section-box")
+            box.append(self._make_text("section-title", title))
+            box.append(bar)
+            box.append(sub)
+            root.append(box)
+        self.stack.add_named(root, "screen")
+
+    def _apply_lid_screen_labels(self, screen_mode: str, lid_mode: str):
+        self._mark_segment(self.screen_btns, screen_mode)
+        self._mark_segment(self.lid_btns, lid_mode)
+        self.lbl_screen_sub.set_text(
+            "The screen stays on and unlocked."
+            if screen_mode == "awake"
+            else "Dims after 2.5 minutes, locks after 5, goes dark after 5.5. It doesn't suspend."
+        )
+        self.lbl_lid_sub.set_text(
+            "Keeps running. Mind the heat in a bag."
+            if lid_mode == "keep"
+            else "Suspends, and locks first."
+        )
+
+    def _set_screen_mode(self, mode: str):
+        cur_lid = "keep" if self.lid_btns["keep"].has_css_class("active") else "suspend"
+        self._apply_lid_screen_labels(mode, cur_lid)
+
+        def worker():
+            # screen-awake.sh signals Waybar and sends the notification itself.
+            run_out(["bash", f"{SCRIPTS_DIR}/power/screen-awake.sh", mode], 2.0)
+            GLib.idle_add(self.refresh_active_tab)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _set_lid_mode(self, mode: str):
+        cur_scr = "awake" if self.screen_btns["awake"].has_css_class("active") else "auto"
+        self._apply_lid_screen_labels(cur_scr, mode)
+
+        def worker():
+            run_out(["bash", f"{SCRIPTS_DIR}/power/lid-inhibit.sh", mode], timeout=3.0)
+            GLib.idle_add(self.refresh_active_tab)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    # ===================== TAB 5: POWER & BATTERY =====================
     def _build_power_tab(self):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 
@@ -1799,67 +2063,6 @@ class FlyoutWindow(Gtk.Window):
             self.pwr_btns[mode] = b
         prof_box.append(seg_pwr)
         root.append(prof_box)
-
-        # Unified Lid & Screen Behavior Box (Screen Idle + Lid Close in one place)
-        lid_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        lid_box.add_css_class("section-box")
-        rl = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        tl = Gtk.Label(label="󰌢  Lid & Screen Behavior", xalign=0)
-        tl.add_css_class("section-title")
-        tl.set_hexpand(True)
-        self.lbl_lid_screen_sub = Gtk.Label(label="Auto lock · Suspends", xalign=1)
-        self.lbl_lid_screen_sub.add_css_class("dim-label")
-        self.lbl_lid_screen_sub.set_ellipsize(Pango.EllipsizeMode.END)
-        rl.append(tl)
-        rl.append(self.lbl_lid_screen_sub)
-        lid_box.append(rl)
-
-        # Row 1: Screen Idle (waybar-screen-awake.service idle inhibitor)
-        scr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        lbl_scr = Gtk.Label(label="Screen", width_chars=9, xalign=0)
-        lbl_scr.add_css_class("behavior-label")
-        seg_scr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
-        seg_scr.add_css_class("seg-bar")
-        seg_scr.set_homogeneous(True)
-        seg_scr.set_hexpand(True)
-        self.screen_btns = {}
-        for mode, label, tip in [
-            ("auto", "󰾪  Auto Lock", "Normal idle behavior: dim 2.5m · lock 5m · screen off 5.5m"),
-            ("awake", "󰈈  Stay Awake", "Keep screen awake (pauses hypridle dim/lock/screen-off)"),
-        ]:
-            b = Gtk.Button(label=label)
-            b.add_css_class("seg-btn")
-            b.set_tooltip_text(tip)
-            b.connect("clicked", lambda _, m=mode: self._set_screen_mode(m))
-            seg_scr.append(b)
-            self.screen_btns[mode] = b
-        scr_row.append(lbl_scr)
-        scr_row.append(seg_scr)
-        lid_box.append(scr_row)
-
-        # Row 2: Lid Close (waybar-lid-inhibit.service)
-        lid_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        lbl_lid = Gtk.Label(label="Lid Close", width_chars=9, xalign=0)
-        lbl_lid.add_css_class("behavior-label")
-        seg_lid = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=3)
-        seg_lid.add_css_class("seg-bar")
-        seg_lid.set_homogeneous(True)
-        seg_lid.set_hexpand(True)
-        self.lid_btns = {}
-        for mode, label, tip in [
-            ("suspend", "󰤄  Suspend", "Normal behavior: suspend laptop when lid is closed"),
-            ("keep", "󰌢  Keep On", "Keep laptop running when lid is closed (inhibits lid-switch & sleep)"),
-        ]:
-            b = Gtk.Button(label=label)
-            b.add_css_class("seg-btn")
-            b.set_tooltip_text(tip)
-            b.connect("clicked", lambda _, m=mode: self._set_lid_mode(m))
-            seg_lid.append(b)
-            self.lid_btns[mode] = b
-        lid_row.append(lbl_lid)
-        lid_row.append(seg_lid)
-        lid_box.append(lid_row)
-        root.append(lid_box)
 
         # Active Optimizations Grid (reusing battery-changes.sh sysfs parameters)
         opt_grid = Gtk.Grid(column_spacing=8, row_spacing=8)
@@ -1975,38 +2178,8 @@ class FlyoutWindow(Gtk.Window):
             else:
                 btn.remove_css_class("active")
 
-        lid_mode = d.get("lid_mode", "suspend")
-        screen_mode = d.get("screen_mode", "auto")
-        self._apply_lid_screen_labels(screen_mode, lid_mode)
-
         for k, lbl in self.opt_cells.items():
             lbl.set_text(str(d.get(k, "--")))
-
-    def _apply_lid_screen_labels(self, screen_mode: str, lid_mode: str):
-        scr_txt = "Screen stays on" if screen_mode == "awake" else "Auto lock"
-        lid_txt = "Lid stays on" if lid_mode == "keep" else "Lid suspends"
-        self.lbl_lid_screen_sub.set_text(f"{scr_txt} · {lid_txt}")
-        for m, btn in self.screen_btns.items():
-            if m == screen_mode:
-                btn.add_css_class("active")
-            else:
-                btn.remove_css_class("active")
-        for m, btn in self.lid_btns.items():
-            if m == lid_mode:
-                btn.add_css_class("active")
-            else:
-                btn.remove_css_class("active")
-
-    def _set_screen_mode(self, mode: str):
-        cur_lid = "keep" if self.lid_btns["keep"].has_css_class("active") else "suspend"
-        self._apply_lid_screen_labels(mode, cur_lid)
-
-        def worker():
-            # screen-awake.sh signals Waybar and sends the notification itself.
-            run_out(["bash", f"{SCRIPTS_DIR}/power/screen-awake.sh", mode], 2.0)
-            GLib.idle_add(self.refresh_active_tab)
-
-        threading.Thread(target=worker, daemon=True).start()
 
     def _set_charge_cap(self, mode: str):
         for m, btn in self.cap_btns.items():
@@ -2052,16 +2225,6 @@ class FlyoutWindow(Gtk.Window):
             btn.add_css_class("armed")
             btn.set_label("Confirm?")
             self._arm_timer_id = GLib.timeout_add_seconds(4, self._disarm_power_action)
-
-    def _set_lid_mode(self, mode: str):
-        cur_scr = "awake" if self.screen_btns["awake"].has_css_class("active") else "auto"
-        self._apply_lid_screen_labels(cur_scr, mode)
-
-        def worker():
-            run_out(["bash", f"{SCRIPTS_DIR}/power/lid-inhibit.sh", mode], timeout=3.0)
-            GLib.idle_add(self.refresh_active_tab)
-
-        threading.Thread(target=worker, daemon=True).start()
 
     def _set_power_mode(self, mode: str):
         for m, btn in self.pwr_btns.items():

@@ -1,12 +1,23 @@
-# Switchable DNS / routing modes, driven by the Waybar DNS menu
-# (home/laptop/scripts/dns/dns-*.sh -> `sudo systemctl start dns-proxy-<mode>.service`):
+# Switchable DNS / routing modes, driven by the bar's privacy panel
+# (home/laptop/scripts/privacy/route.sh -> `sudo systemctl start dns-proxy-<mode>.service`):
 #
 #   off     NetworkManager DHCP DNS, direct routing
 #   direct  dnscrypt-proxy (Cloudflare DoH) on 127.0.0.1. The one it starts in
 #   warp    direct + Cloudflare WARP WireGuard full tunnel (warp0)
 #   tor     Tor transparent TCP proxy + DoH over Tor + .onion DNSPort
-{ pkgs, lib, ... }:
+#
+# exit-node-rig and exit-node-off send everything through the rig, or not. One way out at a time:
+# the rig ends warp and tor, and those two end the rig. Tailscale remembers it over a reboot.
+{
+    config,
+    pkgs,
+    lib,
+    ...
+}:
 let
+    tailscale = lib.getExe config.services.tailscale.package;
+    # Tailscale not running is no reason to fail: then there's no exit node either.
+    leaveRig = "${tailscale} set --exit-node= || true";
     sudo = import ../../../../lib/sudo.nix;
     inherit (import ./scripts.nix { inherit pkgs; })
         dnscryptDirectConf
@@ -117,6 +128,7 @@ in
             serviceConfig = {
                 Type = "oneshot";
                 ExecStart = pkgs.writeShellScript "dns-proxy-warp" ''
+                    ${leaveRig}
                     ${stopTorTransProxy}
                     /run/current-system/sw/bin/systemctl stop dnscrypt-proxy-tor.service tor.service || true
                     /run/current-system/sw/bin/systemctl start dnscrypt-proxy-direct.service
@@ -132,6 +144,7 @@ in
             serviceConfig = {
                 Type = "oneshot";
                 ExecStart = pkgs.writeShellScript "dns-proxy-tor" ''
+                    ${leaveRig}
                     ${stopWarpTunnel}
                     /run/current-system/sw/bin/systemctl stop dnscrypt-proxy-direct.service || true
                     /run/current-system/sw/bin/systemctl start tor.service
@@ -149,15 +162,36 @@ in
                 '';
             };
         };
+
+        exit-node-rig = {
+            description = "Everything through the rig (Tailscale exit node)";
+            serviceConfig = {
+                Type = "oneshot";
+                ExecStart = [
+                    "/run/current-system/sw/bin/systemctl start dns-proxy-direct.service"
+                    "${tailscale} set --exit-node=rig"
+                ];
+            };
+        };
+
+        exit-node-off = {
+            description = "Nothing through the rig any more";
+            serviceConfig = {
+                Type = "oneshot";
+                ExecStart = "${tailscale} set --exit-node=";
+            };
+        };
     };
 
     security.sudo.extraRules = [
         (sudo.allowSystemctl "power_ctl" (
-            map (mode: "start dns-proxy-${mode}.service") [
-                "off"
-                "direct"
-                "warp"
-                "tor"
+            map (unit: "start ${unit}.service") [
+                "dns-proxy-off"
+                "dns-proxy-direct"
+                "dns-proxy-warp"
+                "dns-proxy-tor"
+                "exit-node-rig"
+                "exit-node-off"
             ]
         ))
     ];

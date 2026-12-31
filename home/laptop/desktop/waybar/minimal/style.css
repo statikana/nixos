@@ -1,6 +1,6 @@
 /* Minimal Waybar stylesheet (Monokai Pro Dark):
  * - Flush top bar across full screen width (0 radius on outer bar)
- * - 3 restrained islands with sharp 4px corners
+ * - Restrained islands with sharp 4px corners
  * - Monokai Pro Dark surfaces (#19181a / #221f22 / #2d2a2e) with warm yellow (#ffd866) accent
  */
 
@@ -43,9 +43,11 @@ window#waybar > box {
   padding: 0 10px;
 }
 
-/* ============ 3 Sharp-Cornered Islands ============ */
+/* ============ Sharp-Cornered Islands ============ */
 #workspaces,
 #clock,
+#custom-privacy,
+#custom-screen,
 #system {
   background: @crust;
   border: 1px solid @surface0;
@@ -141,45 +143,57 @@ tooltip label {
   background-color: alpha(@text, 0.04);
 }
 
-/* ============ 3. Unified System Tray Island ============ */
+/* ============ 3. Privacy, and Lid & Screen: an island each ============ */
+#custom-privacy,
+#custom-screen {
+  padding: 2px 13px;
+  margin: 4px 6px 4px 0;
+  color: @subtext1;
+  transition: all 0.12s ease;
+}
+
+#custom-screen {
+  font-size: 16px;
+}
+
+/* No ISP sees which sites */
+#custom-privacy.hidden {
+  color: @green;
+}
+
+/* Something isn't what it says, or lookups go out in the open */
+#custom-privacy.alarm {
+  color: @red;
+  background-color: alpha(@red, 0.14);
+  border-color: alpha(@red, 0.6);
+}
+
+#custom-screen.screen {
+  color: @yellow;
+  border-color: alpha(@yellow, 0.5);
+}
+
+#custom-screen.lid,
+#custom-screen.both {
+  color: @orange;
+  border-color: alpha(@orange, 0.55);
+}
+
+#custom-privacy:hover,
+#custom-screen:hover {
+  background-color: alpha(@accent, 0.12);
+  border-color: alpha(@accent, 0.45);
+}
+
+/* ============ 4. Unified System Tray Island ============ */
 #custom-hwmon,
 #quick,
-#custom-inhibit,
 #battery {
   margin: 3px 2px;
   border: 1px solid transparent;
   border-radius: 3px;
   color: @subtext1;
   transition: all 0.12s ease;
-}
-
-#custom-inhibit {
-  font-size: 13px;
-  padding: 2px 9px;
-  color: @yellow;
-  background-color: alpha(@yellow, 0.13);
-  border: 1px solid alpha(@yellow, 0.5);
-  font-weight: 600;
-}
-
-#custom-inhibit.lid,
-#custom-inhibit.both {
-  color: @orange;
-  background-color: alpha(@orange, 0.15);
-  border: 1px solid alpha(@orange, 0.55);
-}
-
-#custom-inhibit.hidden {
-  padding: 0;
-  margin: 0;
-  border: none;
-  background: transparent;
-}
-
-#custom-inhibit:hover {
-  background-color: alpha(@orange, 0.24);
-  border: 1px solid @orange;
-  color: @text;
 }
 
 #custom-hwmon {

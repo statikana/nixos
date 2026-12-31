@@ -45,7 +45,9 @@ window#waybar > box {
 #workspaces,
 #media,
 #connectivity,
+#custom-privacy,
 #clock,
+#custom-screen,
 #display,
 #stats,
 #power {
@@ -172,7 +174,6 @@ menu menuitem:active {
 
 /* ============ 3. Connectivity Island (Accent: Teal) ============ */
 #network,
-#custom-dns-menu,
 #bluetooth {
   padding: 1px 8px;
   margin: 3px 1px;
@@ -184,28 +185,9 @@ menu menuitem:active {
 
 #network.disconnected,
 #network.disabled,
-#custom-dns-menu.off,
 #bluetooth.disabled,
 #bluetooth.off {
   color: @overlay0;
-}
-
-#custom-dns-menu.direct {
-  background-color: alpha(@sapphire, 0.12);
-  border: 1px solid alpha(@sapphire, 0.35);
-  color: @sapphire;
-}
-
-#custom-dns-menu.warp {
-  background-color: alpha(@peach, 0.14);
-  border: 1px solid alpha(@peach, 0.4);
-  color: @peach;
-}
-
-#custom-dns-menu.tor {
-  background-color: alpha(@mauve, 0.14);
-  border: 1px solid alpha(@mauve, 0.4);
-  color: @mauve;
 }
 
 #bluetooth.connected {
@@ -215,36 +197,57 @@ menu menuitem:active {
 }
 
 #network:hover,
-#custom-dns-menu:hover,
 #bluetooth:hover {
   background-color: alpha(@teal, 0.15);
   border: 1px solid @teal;
   color: @teal;
 }
 
-#custom-dns-menu.direct:hover {
-  background-color: alpha(@sapphire, 0.2);
-  border: 1px solid @sapphire;
-  color: @sapphire;
-}
-
-#custom-dns-menu.warp:hover {
-  background-color: alpha(@peach, 0.22);
-  border: 1px solid @peach;
-  color: @peach;
-}
-
-#custom-dns-menu.tor:hover {
-  background-color: alpha(@mauve, 0.22);
-  border: 1px solid @mauve;
-  color: @mauve;
-}
-
 #network:active,
-#custom-dns-menu:active,
 #bluetooth:active {
   background-color: alpha(@teal, 0.25);
   border: 1px solid @teal;
+}
+
+/* ============ Privacy, and Lid & Screen: an island each ============ */
+#custom-privacy,
+#custom-screen {
+  padding: 1px 11px;
+  color: @text;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* No ISP sees which sites */
+#custom-privacy.hidden {
+  color: @green;
+}
+
+/* Something isn't what it says, or lookups go out in the open */
+#custom-privacy.alarm {
+  color: @red;
+  background-color: alpha(@red, 0.15);
+  border: 1px solid @red;
+}
+
+#custom-screen.normal {
+  color: @subtext0;
+}
+
+#custom-screen.screen {
+  color: @yellow;
+  border: 1px solid @yellow;
+}
+
+#custom-screen.lid,
+#custom-screen.both {
+  color: @peach;
+  border: 1px solid @peach;
+}
+
+#custom-privacy:hover,
+#custom-screen:hover {
+  background-color: alpha(@blue, 0.12);
+  border: 1px solid @blue;
 }
 
 /* ============ 4. Center Clock Island (Accent: Text / Blue) ============ */
@@ -261,7 +264,6 @@ menu menuitem:active {
 }
 
 /* ============ 5. Display Island (Accent: Yellow) ============ */
-#idle_inhibitor,
 #backlight {
   padding: 1px 8px;
   margin: 3px 1px;
@@ -271,17 +273,6 @@ menu menuitem:active {
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-#idle_inhibitor.deactivated {
-  color: @overlay0;
-}
-
-#idle_inhibitor.activated {
-  background-color: alpha(@yellow, 0.15);
-  border: 1px solid @yellow;
-  color: @yellow;
-}
-
-#idle_inhibitor:hover,
 #backlight:hover {
   background-color: alpha(@yellow, 0.15);
   border: 1px solid @yellow;

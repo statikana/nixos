@@ -20,7 +20,7 @@ The always-on home server: Ryzen 7 9850X3D, RTX 4090, 32 GB, NixOS next to Windo
 | Put the site live | Push it. Undo: `peckhamr-deploy rollback`, which lasts until the next push |
 | Swap a model or its context size | The `aliases` in [`ml.nix`](../../modules/rig/gpu/ml.nix) |
 | Keep the 4090 free, or use it | `gpu --help` |
-| Send everything through home, on Wi-Fi you don't trust | Laptop: `sudo tailscale set --exit-node=rig`, and `--exit-node=` to stop. Phone: Exit Node in the Tailscale app |
+| Send everything through home, on Wi-Fi you don't trust | Laptop: right-click the eye in the bar. Phone: Exit Node in the Tailscale app |
 | Boot Windows | Pick it in the BIOS boot menu |
 
 ## Development

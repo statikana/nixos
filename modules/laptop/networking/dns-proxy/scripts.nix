@@ -144,6 +144,9 @@ rec {
         ${pkgs.iptables}/bin/ip6tables -t filter -F WARP_FILTER6 2>/dev/null || true
         ${pkgs.iptables}/bin/ip6tables -t filter -X WARP_FILTER6 2>/dev/null || true
 
+        ip rule del to 100.64.0.0/10 lookup 52 priority 5200 2>/dev/null || true
+        ip -6 rule del to fd7a:115c:a1e0::/48 lookup 52 priority 5200 2>/dev/null || true
+
         if [ -f /var/lib/wgcf/warp0.conf ] && ${pkgs.iproute2}/bin/ip link show warp0 >/dev/null 2>&1; then
             ${pkgs.wireguard-tools}/bin/wg-quick down /var/lib/wgcf/warp0.conf 2>/dev/null || ${pkgs.iproute2}/bin/ip link del dev warp0 2>/dev/null || true
         elif ${pkgs.iproute2}/bin/ip link show warp0 >/dev/null 2>&1; then
@@ -178,6 +181,11 @@ rec {
         chmod 600 /var/lib/wgcf/warp0.conf
 
         ${pkgs.wireguard-tools}/bin/wg-quick up /var/lib/wgcf/warp0.conf
+
+        # wg-quick's rules come before Tailscale's, so the rig would be looked for inside WARP.
+        # 52 is Tailscale's own table.
+        ip rule add to 100.64.0.0/10 lookup 52 priority 5200
+        ip -6 rule add to fd7a:115c:a1e0::/48 lookup 52 priority 5200
 
         # Reset pre-existing TCP/UDP sockets still bound to the LAN source IP so browsers
         # immediately open fresh connections through warp0 (172.16.0.2) without hanging

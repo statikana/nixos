@@ -31,7 +31,7 @@ My NixOS and home-manager config, one flake for two machines. Public for referen
 | `modules/common/` | System config for both machines |
 | `modules/laptop/`, `modules/rig/` | System config for one |
 | `home/common/`, `home/laptop/` | home-manager config, same split |
-| `home/laptop/scripts/` | Waybar, power, fan, DNS and keybind scripts |
+| `home/laptop/scripts/` | Waybar, privacy, power, fan and keybind scripts |
 | `pkgs/` | Packages that aren't in nixpkgs |
 | `lib/` | Helpers: auto-import, sudo rules, the shared NVIDIA driver pin |
 | `secrets/` | sops-encrypted; `.sops.yaml` says who can read what |

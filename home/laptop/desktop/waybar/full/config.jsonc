@@ -15,12 +15,14 @@
     "modules-left": [
         "group/workspaces",
         "group/media",
-        "group/connectivity"
+        "group/connectivity",
+        "custom/privacy"
     ],
     "modules-center": [
         "clock"
     ],
     "modules-right": [
+        "custom/screen",
         "group/display",
         "group/stats",
         "group/power"
@@ -164,26 +166,8 @@
         "orientation": "horizontal",
         "modules": [
             "network",
-            "custom/dns-menu",
             "bluetooth"
         ]
-    },
-
-    "custom/dns-menu": {
-        "interval": 10,
-        "signal": 11,
-        "exec": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-status.sh",
-        "return-type": "json",
-        "format": "{text}",
-        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-toggle.sh",
-        "menu": "on-click",
-        "menu-file": "/home/ryan/nixos/home/laptop/desktop/waybar/menus/dns-menu.xml",
-        "menu-actions": {
-            "off": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-off.sh",
-            "direct": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-direct.sh",
-            "warp": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-warp.sh",
-            "tor": "bash /home/ryan/nixos/home/laptop/scripts/dns/dns-tor.sh"
-        }
     },
 
     "network": {
@@ -214,6 +198,18 @@
         "on-click-right": "rfkill toggle bluetooth"
     },
 
+    // ============ LEFT: PRIVACY ISLAND ============
+    // Who can see what this laptop does online, and the way it goes out (VPN, the rig, DNS)
+    "custom/privacy": {
+        "interval": 15,
+        "signal": 11,
+        "exec": "python3 /home/ryan/nixos/home/laptop/scripts/privacy/who_knows.py waybar",
+        "return-type": "json",
+        "format": "{text}",
+        "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle privacy",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/privacy/route.sh toggle-rig"
+    },
+
     // ============ CENTER: CLOCK ISLAND (accent: text / blue) ============
     "clock": {
         "interval": 60,
@@ -234,23 +230,24 @@
         }
     },
 
+    // ============ RIGHT: LID & SCREEN ISLAND ============
+    // Whether the screen locks and the lid suspends
+    "custom/screen": {
+        "interval": 15,
+        "signal": 12,
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/power/screen-pill.sh",
+        "return-type": "json",
+        "format": "{text}",
+        "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle screen",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/power/restore-sleep.sh"
+    },
+
     // ============ RIGHT: DISPLAY ISLAND (accent: yellow) ============
     "group/display": {
         "orientation": "horizontal",
         "modules": [
-            "idle_inhibitor",
             "backlight"
         ]
-    },
-
-    "idle_inhibitor": {
-        "format": "{icon}",
-        "format-icons": {
-            "activated": "󰈈 awake",
-            "deactivated": "󰾪"
-        },
-        "tooltip-format-activated": "Idle inhibitor: ON (screen stays awake)",
-        "tooltip-format-deactivated": "Idle inhibitor: OFF (normal dim/sleep)"
     },
 
     "backlight": {

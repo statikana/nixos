@@ -1,4 +1,4 @@
-// Minimal Waybar configuration (flush top bar, 3 sharp-cornered islands, GTK4 Windows-style flyouts)
+// Minimal Waybar configuration (flush top bar, sharp-cornered islands, GTK4 Windows-style flyouts)
 // Switch between 'minimal' and 'full' anytime via:
 //   ~/nixos/home/laptop/scripts/waybar-switch.sh
 {
@@ -18,6 +18,8 @@
         "clock"
     ],
     "modules-right": [
+        "custom/privacy",
+        "custom/screen",
         "group/system"
     ],
 
@@ -129,26 +131,38 @@
         }
     },
 
+    // ============ RIGHT: PRIVACY ISLAND ============
+    // Who can see what this laptop does online, and the way it goes out (VPN, the rig, DNS)
+    "custom/privacy": {
+        "interval": 15,
+        "signal": 11,
+        "exec": "python3 /home/ryan/nixos/home/laptop/scripts/privacy/who_knows.py waybar",
+        "return-type": "json",
+        "format": "{text}",
+        "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle privacy",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/privacy/route.sh toggle-rig"
+    },
+
+    // ============ RIGHT: LID & SCREEN ISLAND ============
+    // Whether the screen locks and the lid suspends
+    "custom/screen": {
+        "interval": 15,
+        "signal": 12,
+        "exec": "bash /home/ryan/nixos/home/laptop/scripts/power/screen-pill.sh",
+        "return-type": "json",
+        "format": "{text}",
+        "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle screen",
+        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/power/restore-sleep.sh"
+    },
+
     // ============ RIGHT: UNIFIED SYSTEM TRAY ISLAND ============
     "group/system": {
         "orientation": "horizontal",
         "modules": [
             "custom/hwmon",
             "group/quick",
-            "custom/inhibit",
             "battery"
         ]
-    },
-
-    // Conditional sleep/lid inhibit warning pill (hidden when normal sleep is active)
-    "custom/inhibit": {
-        "interval": 15,
-        "signal": 12,
-        "exec": "bash /home/ryan/nixos/home/laptop/scripts/power/inhibit-pill.sh",
-        "return-type": "json",
-        "format": "{text}",
-        "on-click": "bash /home/ryan/nixos/home/laptop/scripts/flyout/flyout-ctl.sh toggle power",
-        "on-click-right": "bash /home/ryan/nixos/home/laptop/scripts/power/restore-sleep.sh"
     },
 
     // All hardware monitoring (CPU, RAM, Temps, Fan) condensed into a single clickable icon
