@@ -6,7 +6,8 @@
 #   - no vault, databases, secrets (file permissions), Windows disks (the ACL below)
 #   - of Cosmo only the folder Homelab, with the plans and to-dos, at ~/Homelab. It can write there
 #   - no service on this machine, nothing at home or on the tailnet (the firewall below). Some of those
-#     trust whoever asks from here: Syncthing's settings, the chat's tools
+#     trust whoever asks from here: Syncthing's settings, the chat's tools. Tailscale and nix builds
+#     are no way around it: system/home-walls.nix
 #   - GitHub only through a deploy key for each of its repos (~/.ssh/<repo>, made by hand)
 # It can push to the site's master, which goes live once CI passes. What the updater holds back, and
 # ~/nixos with everything in it, stays on the laptop.
@@ -262,22 +263,6 @@ in
         MemoryMax = "16G";
         MemorySwapMax = "4G";
         TasksMax = 8192;
-    };
-    # Tailscale makes connections for whoever asks it (`tailscale nc`), and those aren't dev's to the
-    # firewall. Its folder in /run is new each time it starts, so this goes along with it.
-    systemd.services.dev-no-tailscale = {
-        description = "Keep the user dev away from Tailscale's socket";
-        wantedBy = [
-            "multi-user.target"
-            "tailscaled.service"
-        ];
-        after = [ "tailscaled.service" ];
-        partOf = [ "tailscaled.service" ];
-        serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            ExecStart = "${pkgs.acl}/bin/setfacl -m u:dev:--- /run/tailscale";
-        };
     };
     systemd.services.dev-limits = {
         description = "Less CPU for development during a game or when it's hot";

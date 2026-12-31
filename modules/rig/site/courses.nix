@@ -13,6 +13,7 @@ let
 in
 {
     rig.frontDoor.coursesApart = true;
+    rig.walls.courses = [ ]; # it answers, and asks nobody (system/home-walls.nix)
 
     systemd.services.courses = {
         description = "UMich course planner at peckhamr.com/courses";
@@ -23,7 +24,8 @@ in
         };
         serviceConfig = {
             ExecStart = "${pkgs.nodejs_24}/bin/node ${planner}/lib/courses/server.ts";
-            DynamicUser = true;
+            User = "courses";
+            Group = "courses";
             Restart = "always";
             RestartSec = 3;
             MemoryMax = "1G";

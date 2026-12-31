@@ -13,6 +13,8 @@
 {
     systemd.tmpfiles.rules = [ "d /srv/public 0755 peckhamr peckhamr -" ];
 
+    rig.walls.peckhamr-public = [ ]; # it answers, and asks nobody (system/home-walls.nix)
+
     systemd.services.peckhamr-public = {
         description = "Public pages of peckhamr.com, with only what's published";
         wantedBy = [ "multi-user.target" ];
@@ -38,7 +40,8 @@
         serviceConfig = {
             ExecStart = "${pkgs.nodejs_24}/bin/node ${peckhamrSite}/build/server.mjs";
             WorkingDirectory = peckhamrSite;
-            DynamicUser = true;
+            User = "peckhamr-public";
+            Group = "peckhamr-public";
             StateDirectory = "peckhamr-public";
             Restart = "always"; # also the first time, until there's something in the folder
             RestartSec = 3;

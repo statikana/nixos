@@ -5,7 +5,15 @@
 
         printing.enable = false; # CUPS
 
-        openssh.enable = true;
+        # Keys only. Port 22 is open on every network this laptop joins, and the rig's programs can
+        # reach it over the tailnet.
+        openssh = {
+            enable = true;
+            settings = {
+                PasswordAuthentication = false;
+                KbdInteractiveAuthentication = false;
+            };
+        };
 
         # mDNS (.local) resolution + publishing
         avahi = {

@@ -113,13 +113,23 @@ in
         serviceConfig = {
             ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 run --token-file \${CREDENTIALS_DIRECTORY}/token";
             LoadCredential = "token:${config.sops.secrets.cloudflared-token.path}";
-            DynamicUser = true;
+            User = "cloudflared-rig";
+            Group = "cloudflared-rig";
             Restart = "always";
             RestartSec = 5;
             NoNewPrivileges = true;
             ProtectSystem = "strict";
             ProtectHome = true;
             PrivateTmp = true;
+            RestrictSUIDSGID = true;
+            RemoveIPC = true;
         };
+    };
+
+    # What these two may connect to on this machine (system/home-walls.nix). Whoever changes the
+    # tunnel's routes at Cloudflare still only gets to the front door.
+    rig.walls = {
+        peckhamr = [ config.services.ollama.port ];
+        cloudflared-rig = [ 3000 ];
     };
 }

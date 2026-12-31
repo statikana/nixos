@@ -23,6 +23,8 @@ Modules are in `modules/rig/`: `site/` (peckhamr.com and what it needs), `gpu/` 
 | The user `dev`: Claude Code on peckhamr.com and Magic, walled off from the rest | [below](#development) | `dev/dev.nix` | `journalctl -u dev-limits` |
 | da-check: a small hourly check (private repo) | On a timer | `da-check.nix` | `journalctl -u da-check` |
 
+What answers the internet (the tunnel, the front door, the site, Magic, the planner) can't open connections to the house, the tailnet or other services here: [`system/home-walls.nix`](../../modules/rig/system/home-walls.nix). A new service that strangers reach gets a line there: `rig.walls.<its user> = [ ports ];`.
+
 ## Day to day
 
 | To | Do |

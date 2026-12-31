@@ -141,6 +141,12 @@ in
     };
     users.groups.magic = { };
 
+    # Magic asks Scryfall, and nothing on this machine (system/home-walls.nix). The site asks Magic.
+    rig.walls = {
+        magic = [ ];
+        peckhamr = [ port ];
+    };
+
     systemd.services = {
         magic-secret = {
             description = "A secret for the site and its Magic server, new at every boot";

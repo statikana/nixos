@@ -52,6 +52,15 @@ in
     config = {
         sops.secrets.peckhamr-env.restartUnits = [ "front-door.service" ];
 
+        # The four services behind it and nothing else here (system/home-walls.nix): the ports
+        # of _front-door-caddyfile.nix.
+        rig.walls.front-door = [
+            3003
+            3004
+            8787
+            8788
+        ];
+
         systemd.services.front-door = {
             description = "Front door of peckhamr.com on the rig (Caddy)";
             wantedBy = [ "multi-user.target" ];
@@ -69,7 +78,8 @@ in
                     "GOOGLE_CLIENT_SECRET"
                     "RIG_RUNNER_SECRET"
                 ];
-                DynamicUser = true;
+                User = "front-door";
+                Group = "front-door";
                 Restart = "always";
                 RestartSec = 1;
                 TimeoutStopSec = 15;
