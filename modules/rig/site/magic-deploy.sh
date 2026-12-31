@@ -14,6 +14,8 @@ flock -n 9 || { say "another one is running" >&2; exit 1; }
 healthy() {
     # New card data is made first when the engine is new, and that takes a while.
     for _ in $(seq 150); do
+        # Without card data it can't start, so there's nothing to wait for.
+        if systemctl is-failed --quiet magic-cards; then say "making the card data failed" >&2; return 1; fi
         if systemctl is-active --quiet magic && curl -fsS -m 3 -o /dev/null "$health" 2>/dev/null; then return 0; fi
         sleep 2
     done

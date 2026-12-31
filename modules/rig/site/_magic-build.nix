@@ -1,5 +1,5 @@
 # One version of Magic, as the profile /nix/var/nix/profiles/magic has it (magic.nix):
-#   bin/magic-server, bin/magic-cli, web/ (the page), data/card-data.py, engine-rev
+#   bin/magic-server, bin/magic-cli, web/ (the page), data/ (what makes the card data), engine-rev
 {
     pkgs,
     web, # the source of magic-web
@@ -55,7 +55,7 @@ pkgs.runCommand "magic" { } ''
     mkdir -p $out/bin $out/data
     ln -s ${pkgs.lib.getExe server} ${pkgs.lib.getExe cli} $out/bin/
     ln -s ${page} $out/web
-    cp ${web}/data/card-data.py $out/data/
+    cp ${web}/data/* $out/data/
     echo ${engineRev} > $out/engine-rev
     echo "${revs}" > $out/revs
 ''
