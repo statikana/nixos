@@ -165,11 +165,8 @@ in
                 CHROMIUM = lib.getExe pkgs.chromium;
                 RUSTFLAGS = "-Clinker-features=-lld"; # as in magic-web's deploy.sh
             };
-            # What a session here is told, whatever it works on.
-            file.".claude/CLAUDE.md" = {
-                source = ./sessions.md;
-                force = true;
-            };
+            # What a session here is told, before what every session is told (home/common/claude).
+            file.".claude/CLAUDE.md".text = lib.mkBefore (builtins.readFile ./sessions.md);
             # GitHub wants another key for each repo, so each gets a name of its own.
             file.".ssh/config".text = lib.concatMapStrings (r: ''
                 Host github-${r}

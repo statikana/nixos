@@ -17,4 +17,4 @@ Flake config for the laptop (`ryan-nixos`) and the home server (`rig`). The rig 
 - Secrets never go in plain text. This repo is public.
 
 ## Docs
-Don't write down what can be looked up: `rig-map` lists what runs on the rig, with each unit's `description` as what it is, so give a new service a good one. Why it's like that goes in a comment at the top of its module, how to do something in a command with `--help`. A new command or folder gets a line in `README.md`. Plans and to-dos go in Cosmo `Homelab/` (`cosmo` skill). A rebuild ends with what the docs name and isn't there (`docs-check`): fix those.
+How docs are kept is the same for all of Ryan's projects: `home/common/claude/everywhere.md`, which every session is given. Here: `rig-map` shows each unit's `description` as what it is, so give a new service a good one. A new command or folder gets a line in `README.md`. A rebuild ends with what `docs-check` found: fix those.
