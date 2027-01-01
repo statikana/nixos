@@ -97,9 +97,10 @@ class Reading(unittest.TestCase):
         self.assertEqual(short_org(None), "")
 
     def test_the_rig(self):
-        self.assertEqual([x[2] for x in rig_lines("plain\nplain\nactive\n")], ["seen", "alarm"])
-        self.assertEqual([x[2] for x in rig_lines("plain\nvpn\nactive\n")], ["seen", "hidden"])
-        self.assertEqual([x[2] for x in rig_lines("plain\nplain\ninactive\n")], ["seen", "hidden"])
+        self.assertEqual([x[2] for x in rig_lines("plain\nplain\nplain\nactive\n")], ["seen", "seen", "alarm"])
+        self.assertEqual([x[2] for x in rig_lines("vpn\nvpn\nvpn\nactive\n")], ["hidden", "hidden", "hidden"])
+        self.assertEqual([x[2] for x in rig_lines("vpn\nplain\nvpn\nactive\n")], ["hidden", "seen", "hidden"])
+        self.assertEqual([x[2] for x in rig_lines("plain\nplain\nplain\ninactive\n")], ["seen", "seen", "hidden"])
         self.assertEqual(rig_lines("")[0][2], "unknown")
 
 

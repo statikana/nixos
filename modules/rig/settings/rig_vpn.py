@@ -11,6 +11,7 @@
 
 It's plain WireGuard in the kernel, and which traffic goes in is up to routing rules:
 
+    5200-5209  what goes in although it's Tailscale's: the names it looks up for everybody here
     5300-5339  who goes around it: exit-node traffic if that's off, then rig.vpn.direct
     5340       what's near (the home network) stays near
     5341-5359  who goes in: everybody, or the torrent users
@@ -20,7 +21,7 @@ That last one is the kill switch. When the tunnel is gone the rules are still th
 It's an interface and not an `unreachable` route, because then there'd be no way back to anywhere
 either, and Linux takes the answers to what goes around the VPN for spoofed: the site would go down too.
 The rules are in place before the network is (rig-vpn.service), and a change adds before it takes away,
-so there's no moment without them. Tailscale's own rules (5210-5270) come first: it stays outside.
+so there's no moment without them. Tailscale's own rules (5210-5270) come before the rest: it stays outside.
 
 `rig-vpn watch` runs every minute, and moves to another server in the same city when one stops answering.
 """
@@ -42,10 +43,11 @@ from pathlib import Path
 
 STATE = Path("/var/lib/rig-vpn")
 DEVICE, SETTINGS, RELAYS = STATE / "device.json", STATE / "settings.json", STATE / "relays.json"
-CONFIG = json.loads(Path(os.environ["RIG_VPN_CONFIG"]).read_text()) if "RIG_VPN_CONFIG" in os.environ else {"direct": [], "torrents": []}
+CONFIG = json.loads(Path(os.environ["RIG_VPN_CONFIG"]).read_text()) if "RIG_VPN_CONFIG" in os.environ else {"direct": [], "torrents": [], "resolvers": []}
 API = os.environ.get("RIG_VPN_API", "https://api.mullvad.net")
 SEES = os.environ.get("RIG_VPN_SEES", "https://am.i.mullvad.net/json")
 LINK, DEAD, TABLE, MARK, PORT = "mullvad0", "mullvad-dead", 5151, 0xCA6C, 51820
+TAILSCALE = {"fwmark": 0x80000, "fwmask": 0xFF0000}  # what tailscaled sends itself
 MODES = ("off", "torrents", "all")
 DEFAULTS = {"mode": "off", "city": "us-chi", "exit_node": True, "server": ""}
 STALE_S = 200  # WireGuard shakes hands every two minutes while anything goes through
@@ -130,27 +132,30 @@ def pick(servers: list[dict], city: str, but: str = "") -> dict:
 # ---- routing ----
 
 
-def rules(mode: str, exit_node: bool, direct: list[int], torrents: list[int]) -> list[dict]:
+def rules(mode: str, exit_node: bool, direct: list[int], torrents: list[int], resolvers: list[str]) -> list[dict]:
     """The rules a mode needs, in the words of `ip -j rule`."""
     near = {"priority": 5340, "table": "main", "suppress_prefixlen": 0}
     tunnel = str(TABLE)
     if mode == "all":
+        names = [{"priority": 5200 + i, "dst": ip, **TAILSCALE, "table": tunnel} for i, ip in enumerate(resolvers)]
         around = [] if exit_node else [{"priority": 5300, "iif": "tailscale0", "table": "main"}]
         around += [{"priority": 5301 + i, "uid_start": u, "uid_end": u, "table": "main"} for i, u in enumerate(direct)]
-        return [*around, near, {"priority": 5350, "not": True, "fwmark": MARK, "table": tunnel}]
+        return [*names, *around, near, {"priority": 5350, "not": True, "fwmark": MARK, "table": tunnel}]
     if mode == "torrents":
         return [near, *({"priority": 5341 + i, "uid_start": u, "uid_end": u, "table": tunnel} for i, u in enumerate(torrents))]
     return []
 
 
 def as_known(rule: dict) -> tuple:
-    mark = rule.get("fwmark")
+    mark, mask = (int(v, 16) if isinstance(v, str) else v for v in (rule.get("fwmark"), rule.get("fwmask")))
     return (
         rule["priority"],
         rule.get("iif", ""),
+        rule.get("dst", ""),
         rule.get("uid_start", -1),
         "not" in rule,
-        int(mark, 16) if isinstance(mark, str) else mark,
+        mark,
+        mask,
         rule["table"],
         rule.get("suppress_prefixlen", -1),
     )
@@ -158,12 +163,14 @@ def as_known(rule: dict) -> tuple:
 
 def as_args(rule: dict) -> list[str]:
     args = ["not"] if "not" in rule else []
+    if "dst" in rule:
+        args += ["to", rule["dst"]]
     if "iif" in rule:
         args += ["iif", rule["iif"]]
     if "uid_start" in rule:
         args += ["uidrange", f"{rule['uid_start']}-{rule['uid_end']}"]
     if "fwmark" in rule:
-        args += ["fwmark", str(rule["fwmark"])]
+        args += ["fwmark", str(rule["fwmark"]) + (f"/{rule['fwmask']}" if "fwmask" in rule else "")]
     args += ["lookup", str(rule["table"])]
     if "suppress_prefixlen" in rule:
         args += ["suppress_prefixlength", str(rule["suppress_prefixlen"])]
@@ -172,9 +179,11 @@ def as_args(rule: dict) -> list[str]:
 
 def set_rules(want: list[dict]) -> None:
     for family in ("-4", "-6"):
-        have = [r for r in json.loads(sh("ip", family, "-j", "rule") or "[]") if 5300 <= r["priority"] < 5400]
+        have = [r for r in json.loads(sh("ip", family, "-j", "rule") or "[]") if 5200 <= r["priority"] < 5210 or 5300 <= r["priority"] < 5400]
         known = {as_known(r) for r in have}
         for rule in want:
+            if family == "-6" and "dst" in rule:
+                continue
             if as_known(rule) not in known:
                 sh("ip", family, "rule", "add", *as_args(rule))
         wanted = {as_known(r) for r in want}
@@ -204,7 +213,7 @@ def connect(server: dict) -> None:
 
 def apply(now: dict) -> None:
     mode = now["mode"]
-    want = rules(mode, now["exit_node"], uids(CONFIG["direct"]), uids(CONFIG["torrents"]))
+    want = rules(mode, now["exit_node"], uids(CONFIG["direct"]), uids(CONFIG["torrents"]), CONFIG["resolvers"])
     if mode == "off":
         set_rules(want)
         for link in (LINK, DEAD):

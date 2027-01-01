@@ -20,10 +20,17 @@ in
     imports = [ ./vpn.nix ];
 
     # The site's tunnel is encrypted already, and peckhamr.com shouldn't hang on a VPN. da-check signs in
-    # to a work account, and those get locked when they turn up from a VPN's address.
+    # to a work account, and those get locked when they turn up from a VPN's address. Search engines turn
+    # Mullvad's addresses away.
     rig.vpn.direct = [
         "cloudflared-rig"
         "da-check"
+        "searx"
+    ];
+    # The same as in Tailscale's admin page, under DNS. Others there would go around the VPN.
+    rig.vpn.resolvers = [
+        "1.1.1.1"
+        "1.0.0.1"
     ];
     rig.vpn.torrents = [
         "media"

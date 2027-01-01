@@ -310,21 +310,22 @@ def facts(max_age=1800) -> Facts:
 # stays right whether all of it goes through a VPN or only the torrents.
 RIG_SCRIPT = """
 way() {
-    dev=$(ip -o route get 1.1.1.1 uid "$1" | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p')
+    dev=$(ip -o route get 1.1.1.1 "$@" | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p')
     if ip -d -o link show dev "$dev" | grep -q wireguard; then echo vpn; else echo plain; fi
 }
-way "$(id -u)"
-way "$(id -u media)"
+way uid "$(id -u)"
+way mark 0x80000  # tailscaled, which looks up the names
+way uid "$(id -u media)"
 systemctl is-active qbittorrent.service
 """
 
 
 def rig_lines(out: str):
-    """[(what, who sees it, level)] from the script's three lines."""
+    """[(what, who sees it, level)] from the script's four lines."""
     got = out.split()
-    if len(got) != 3:
+    if len(got) != 4:
         return [("ssh rig", "No answer", "unknown")]
-    web, torrents, client = got
+    web, names, torrents, client = got
     if client != "active":
         swarm = ("qbittorrent.service inactive", "hidden")
     elif torrents == "vpn":
@@ -333,6 +334,7 @@ def rig_lines(out: str):
         swarm = ("No tunnel · BitTorrent visible to ISP, WAN IP in swarm", "alarm")
     return [
         ("Default", *(("WireGuard", "hidden") if web == "vpn" else ("No tunnel · SNI, dst IPs visible to ISP", "seen"))),
+        ("DNS", *(("Cloudflare DoH · src: exit IP", "hidden") if names == "vpn" else ("Cloudflare DoH · src: WAN IP", "seen"))),
         ("Torrents", *swarm),
     ]
 

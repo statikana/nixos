@@ -110,7 +110,16 @@ in
             "peckhamr.service"
         ];
         wants = [ "network-online.target" ];
+        # Names come through the VPN (settings/default.nix), and the site has to come up without it: then
+        # it asks Cloudflare straight. Go's own lookups, because others go through nscd, which doesn't
+        # see this file.
+        environment.GODEBUG = "netdns=go";
         serviceConfig = {
+            BindReadOnlyPaths = "${pkgs.writeText "resolv.conf" ''
+                nameserver 100.100.100.100
+                nameserver 1.1.1.1
+                options timeout:2 attempts:2
+            ''}:/etc/resolv.conf";
             ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 run --token-file \${CREDENTIALS_DIRECTORY}/token";
             LoadCredential = "token:${config.sops.secrets.cloudflared-token.path}";
             User = "cloudflared-rig";

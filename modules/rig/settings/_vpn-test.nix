@@ -2,7 +2,8 @@
 #
 # The VPN with a pretend house and a pretend internet, to see that nothing gets out beside the tunnel.
 # `net` is the ISP and two Mullvad servers. The internet is a namespace in there: 203.0.113.10 answers
-# with the address it sees, and what came through a tunnel arrives there as 198.51.100.x.
+# with the address it sees, and what came through a tunnel arrives there as 198.51.100.x. So does
+# 203.0.113.53, which plays the resolver Tailscale asks.
 { pkgs }:
 let
     keys = {
@@ -73,7 +74,9 @@ pkgs.testers.runNixOSTest {
             rig.vpn = {
                 direct = [ "tunnel" ];
                 torrents = [ "media" ];
+                resolvers = [ "203.0.113.53" ];
             };
+            environment.systemPackages = [ pkgs.python3 ];
         };
 
     nodes.net =
@@ -129,6 +132,7 @@ pkgs.testers.runNixOSTest {
                     ip address add 203.0.113.1/24 dev out
                     ip link set out up
                     ip -n internet address add 203.0.113.10/24 dev eth0
+                    ip -n internet address add 203.0.113.53/24 dev eth0
                     ip -n internet link set eth0 up
                     ip -n internet link set lo up
                     ip -n internet route add default via 203.0.113.1
@@ -169,6 +173,12 @@ pkgs.testers.runNixOSTest {
         def expect(user, where):
             got = seen(user)
             assert got.startswith(where) if where else got == "", f"{user} is seen as {got!r}, not {where!r}"
+
+        def tailscale_seen(ip):
+            """The address this one sees when it's tailscaled that connects: with its mark, and its rule."""
+            ask = f"import socket; s = socket.socket(); s.setsockopt(1, 36, 0x80000); s.settimeout(4); s.connect(('{ip}', 80)); s.send(b'GET /json HTTP/1.0\\r\\n\\r\\n'); print(s.makefile().read().split(chr(10))[-1])"
+            code, out = rig.execute(f'python3 -c "{ask}" 2>/dev/null')
+            return json.loads(out)["ip"] if code == 0 and out else ""
 
         def in_the_open():
             return int(net.succeed("iptables -nvxL isp | awk '/ACCEPT/{print $1}'"))
@@ -215,6 +225,9 @@ pkgs.testers.runNixOSTest {
             assert in_the_open() == before, "something went out beside the tunnel"
             expect("tunnel", HOME)
             assert in_the_open() > before, "the ISP's counter counts nothing"
+            rig.succeed("ip rule add fwmark 0x80000/0xff0000 lookup main priority 5210")
+            assert tailscale_seen("203.0.113.10") == HOME, "Tailscale itself should stay outside"
+            assert tailscale_seen("203.0.113.53").startswith(VPN), "names are looked up beside the tunnel"
             rig.succeed("ip route get 192.168.1.1 | grep eth1; ping -c 1 -W 2 192.168.1.1")  # the house stays near
             # A connection from before the switch still has the home address: refused at once, not left hanging.
             before = in_the_open()
@@ -227,6 +240,7 @@ pkgs.testers.runNixOSTest {
             before = in_the_open()
             expect("root", "")
             expect("media", "")
+            assert tailscale_seen("203.0.113.53") == ""
             assert in_the_open() == before, "something went out beside the tunnel"
             expect("tunnel", HOME)
             rig.succeed("systemctl restart rig-vpn")
@@ -268,7 +282,7 @@ pkgs.testers.runNixOSTest {
             rig.succeed("rig-vpn mode off")
             expect("root", HOME)
             expect("media", HOME)
-            assert "53" not in rig.succeed("ip rule | cut -d: -f1 | grep ^53 || true")
+            assert rig.succeed("ip rule | cut -d: -f1 | grep -E '^5(20|3)' || true") == ""
             rig.fail("ip link | grep mullvad")
     '';
 }

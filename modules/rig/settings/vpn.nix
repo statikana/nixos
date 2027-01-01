@@ -20,7 +20,7 @@ let
             ]
         }
         export RIG_VPN_CONFIG=${
-            pkgs.writeText "rig-vpn.json" (builtins.toJSON { inherit (cfg) direct torrents; })
+            pkgs.writeText "rig-vpn.json" (builtins.toJSON { inherit (cfg) direct torrents resolvers; })
         }
         exec ${pkgs.python3}/bin/python3 ${./rig_vpn.py} "$@"
     '';
@@ -46,6 +46,11 @@ in
             type = lib.types.listOf lib.types.str;
             default = [ ];
             description = "Users that go through the VPN in the mode `torrents`.";
+        };
+        resolvers = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Where Tailscale looks up names for this machine. In the mode `all` that goes through the VPN too.";
         };
     };
 
