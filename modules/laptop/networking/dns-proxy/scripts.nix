@@ -89,6 +89,13 @@ rec {
         ${pkgs.iptables}/bin/ip6tables -X TOR_FILTER6 2>/dev/null || true
     '';
 
+    # Tor can run inside the tunnels, so what they send themselves can't go into Tor: tailscaled's mark,
+    # and wg-quick's on warp0.
+    aroundTor = iptables: chain: ''
+        ${pkgs.iptables}/bin/${iptables} -A ${chain} -m mark --mark 0x80000/0xff0000 -j RETURN
+        ${pkgs.iptables}/bin/${iptables} -A ${chain} -m mark --mark 51820 -j RETURN
+    '';
+
     # Helper script to enable Tor transparent TCP proxy (TransPort 9040) + block UDP/IPv6/keepalive leaks
     startTorTransProxy = pkgs.writeShellScript "start-tor-transproxy" ''
         ${stopTorTransProxy}
@@ -97,6 +104,7 @@ rec {
         #    RFC1918 10.0.0.0/8 LAN exemption, then DNAT all non-LAN outbound TCP to TransPort 9040
         ${pkgs.iptables}/bin/iptables -t nat -N TOR_PROXY
         ${pkgs.iptables}/bin/iptables -t nat -A TOR_PROXY -m owner --uid-owner tor -j RETURN
+        ${aroundTor "iptables -t nat" "TOR_PROXY"}
         ${pkgs.iptables}/bin/iptables -t nat -A TOR_PROXY -d 10.192.0.0/10 -p tcp -m tcp --syn -j DNAT --to-destination 127.0.0.1:9040
         for net in 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 224.0.0.0/4 240.0.0.0/4; do
             ${pkgs.iptables}/bin/iptables -t nat -A TOR_PROXY -d "$net" -j RETURN
@@ -112,6 +120,7 @@ rec {
         #    - Reject non-LAN outbound UDP (e.g. QUIC UDP:443) so browsers fall back to TCP over Tor
         ${pkgs.iptables}/bin/iptables -t filter -N TOR_FILTER
         ${pkgs.iptables}/bin/iptables -t filter -A TOR_FILTER -m owner --uid-owner tor -j RETURN
+        ${aroundTor "iptables -t filter" "TOR_FILTER"}
         ${pkgs.iptables}/bin/iptables -t filter -A TOR_FILTER -d 127.0.0.0/8 -j RETURN
         ${pkgs.iptables}/bin/iptables -t filter -A TOR_FILTER -d 10.192.0.0/10 -j REJECT --reject-with icmp-port-unreachable
         for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 224.0.0.0/4 255.255.255.255/32; do
@@ -125,6 +134,7 @@ rec {
         # use IPv4 TCP through Tor TransPort 9040 instead of leaking IPv6 address
         ${pkgs.iptables}/bin/ip6tables -t filter -N TOR_FILTER6
         ${pkgs.iptables}/bin/ip6tables -t filter -A TOR_FILTER6 -m owner --uid-owner tor -j RETURN
+        ${aroundTor "ip6tables -t filter" "TOR_FILTER6"}
         ${pkgs.iptables}/bin/ip6tables -t filter -A TOR_FILTER6 -d ::1/128 -j RETURN
         ${pkgs.iptables}/bin/ip6tables -t filter -A TOR_FILTER6 -d fe80::/10 -j RETURN
         ${pkgs.iptables}/bin/ip6tables -t filter -A TOR_FILTER6 -p tcp -j REJECT --reject-with tcp-reset

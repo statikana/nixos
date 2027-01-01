@@ -4,7 +4,7 @@ Monokai Pro Dark GTK4 Layer-Shell Flyout Center for Waybar.
 Its sharp-cornered tabs:
   - hwmon : Live CPU, RAM/Swap, Package/NVMe/dGPU thermals, ThinkFan mode switch, Top Procs
   - quick : Wi-Fi, Bluetooth, Mic & Night Light tiles, Volume/Mic/Brightness sliders + Sink/Source switch, Screen Cast, Media
-  - privacy : Who knows what about this laptop's traffic (scripts/privacy/who_knows.py), the way out (rig, WARP, Tor), DNS, the lock, and the rig's own traffic
+  - privacy : Who knows what about this laptop's traffic (scripts/privacy/who_knows.py), the way out (rig, WARP), Tor on top of it, DNS, the locks, and the rig's own traffic
   - rig : The rig's health and settings (scripts/rig/rig.py), its VPN, services and restart
   - screen : Whether the screen locks when idle, and whether closing the lid suspends
   - power : Battery hero + 85%/100% Charge Cap, Power Profile, Optimizations grid, Power Actions (Lock/Suspend/Reboot/Power Off)
@@ -1790,12 +1790,17 @@ class FlyoutWindow(Gtk.Window):
             ("direct", "󰖩 Direct", "No tunnel"),
             ("rig", "󰈆 TS exit", "tailscale set --exit-node=rig"),
             ("warp", "󰅠 WARP", "wg-quick full tunnel on warp0"),
-            ("tor", "󰒃 Tor", "Transparent proxy to TransPort 9040, UDP rejected"),
         ]
-        if os.path.exists("/etc/systemd/system/dns-proxy-mullvad.service"):
-            routes.insert(2, ("mullvad", "󰦝 Mullvad", "WireGuard full tunnel on mullvad0"))
         for title, choices, attr in [
             ("Egress", routes, "route_btns"),
+            (
+                "Tor",
+                [
+                    ("off", "Off", "No Tor"),
+                    ("on", "󰒃 On", "Transparent proxy to TransPort 9040, inside whatever Egress says. UDP rejected"),
+                ],
+                "tor_btns",
+            ),
             (
                 "DNS",
                 [
@@ -1819,13 +1824,22 @@ class FlyoutWindow(Gtk.Window):
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             lbl = Gtk.Label(label=title, width_chars=6, xalign=0)
             lbl.add_css_class("behavior-label")
-            pick = {"route_btns": self._set_route, "dns_btns": self._set_dns, "lock_btns": self._set_lock}[attr]
+            pick = {
+                "route_btns": self._set_route,
+                "tor_btns": self._set_tor,
+                "dns_btns": self._set_dns,
+                "lock_btns": self._set_lock,
+            }[attr]
             bar, btns = self._make_segments(choices, pick)
             setattr(self, attr, btns)
             if attr == "lock_btns":
                 bar.add_css_class("tight")
             row.append(lbl)
             row.append(bar)
+            if attr == "tor_btns":
+                tip = "nft reject for skuid tor outside WARP and TS exit → Mullvad. Brings up the TS exit if Tor has no tunnel"
+                bar, self.tor_lock_btns = self._make_segments([("on", "󰌾 Tunnel only", tip)], self._toggle_tor_lock)
+                row.append(bar)
             way.append(row)
         root.append(way)
 
@@ -1865,12 +1879,16 @@ class FlyoutWindow(Gtk.Window):
             return False
         self._mark_segment(self.route_btns, facts.route)
         self._mark_segment(self.dns_btns, facts.dns)
+        self._mark_segment(self.tor_btns, "on" if facts.tor else "off")
+        self._mark_segment(self.tor_lock_btns, "on" if facts.tor_lock else None)
         self._mark_segment(self.lock_btns, facts.lock)
-        for route, btn in self.route_btns.items():
-            btn.set_sensitive(who_knows.fits(route, facts.lock))
-        for dns, btn in self.dns_btns.items():
-            # A tunnel brings its own DNS along.
-            btn.set_sensitive(facts.route in ("direct", "rig", "offline") and (dns == "doh" or who_knows.fits("dhcp", facts.lock)))
+        for btns, what in (
+            (self.route_btns, lambda key: (key,)),
+            (self.tor_btns, lambda key: ("tor", key)),
+            (self.dns_btns, lambda key: ("dns", self.DNS_NAMES[key])),
+        ):
+            for key, btn in btns.items():
+                btn.set_sensitive(not who_knows.refused(facts, *what(key)))
         if view == self._privacy_shown:
             return False
         self._privacy_shown = view
@@ -1943,7 +1961,7 @@ class FlyoutWindow(Gtk.Window):
         self.lbl_verdict.set_text("Switching...")
 
         def worker():
-            run_out(["bash", f"{SCRIPTS_DIR}/privacy/route.sh", *args], timeout=30.0)
+            run_out(["bash", f"{SCRIPTS_DIR}/privacy/route.sh", *args], timeout=60.0)
             GLib.idle_add(done)
 
         def done():
@@ -1958,8 +1976,18 @@ class FlyoutWindow(Gtk.Window):
     def _set_route(self, route: str):
         self._switch(self.route_btns, route, route)
 
+    # Facts.dns -> route.sh's word for it
+    DNS_NAMES = {"doh": "doh", "plain": "network"}
+
     def _set_dns(self, dns: str):
-        self._switch(self.dns_btns, dns, "dns", {"doh": "doh", "plain": "network"}[dns])
+        self._switch(self.dns_btns, dns, "dns", self.DNS_NAMES[dns])
+
+    def _set_tor(self, on: str):
+        self._switch(self.tor_btns, on, "tor", on)
+
+    def _toggle_tor_lock(self, _key):
+        on = self.tor_lock_btns["on"].has_css_class("active")
+        self._switch(self.tor_lock_btns, None if on else "on", "tor-lock", "off" if on else "on")
 
     def _set_lock(self, lock: str):
         self._switch(self.lock_btns, lock, "lock", lock)

@@ -2,10 +2,12 @@
 #
 # The lock with a pretend Wi-Fi and a pretend internet. `net` is the router, the internet
 # (203.0.113.10) and the far end of both tunnels (203.0.113.1). What's sent is tried at every level,
-# and `net` counts what reaches it outside a tunnel.
+# and `net` counts what reaches it outside a tunnel. Tor's redirection is the real one, with something
+# that says yes in Tor's place.
 { pkgs }:
 let
     dscp = toString (import ../../../../lib/vpn-only-dscp.nix);
+    inherit (import ../dns-proxy/scripts.nix { inherit pkgs; }) startTorTransProxy stopTorTransProxy;
     address = ip: prefixLength: {
         address = ip;
         inherit prefixLength;
@@ -43,16 +45,18 @@ pkgs.testers.runNixOSTest {
                 defaultGateway = "192.168.1.1";
                 firewall.checkReversePath = "loose";
             };
-            users.groups.tor.gid = config.ids.gids.tor;
-            users.users.tor = {
-                uid = config.ids.uids.tor;
-                isSystemUser = true;
-                group = "tor";
-            };
-            users.groups.power_ctl = { };
-            users.users.someone = {
-                isNormalUser = true;
-                extraGroups = [ "power_ctl" ];
+            users = {
+                groups.tor.gid = config.ids.gids.tor;
+                groups.power_ctl = { };
+                users.tor = {
+                    uid = config.ids.uids.tor;
+                    isSystemUser = true;
+                    group = "tor";
+                };
+                users.someone = {
+                    isNormalUser = true;
+                    extraGroups = [ "power_ctl" ];
+                };
             };
             environment.systemPackages = [
                 pkgs.python3
@@ -105,16 +109,19 @@ pkgs.testers.runNixOSTest {
             key = {m: m.succeed(f"wg pubkey < /root/{name}.key").strip() for m in (laptop, net)}
             net.succeed(f"wg set {name} listen-port {port} private-key /root/{name}.key peer {key[laptop]} allowed-ips 100.{n}.0.9/32")
             net.succeed(f"ip address add 100.{n}.0.1/24 dev {name} && ip link set {name} up")
-        def tunnels():
+        # Or WireGuard moves to the router's address, and the tunnels are local traffic that proves nothing.
+        net.succeed("ip route add 192.168.1.9 dev eth1 src 203.0.113.1")
+
+        def connect():
             for name, port, mark, n in [("tailscale0", 41641, 0x80000, 64), ("warp0", 2408, 51820, 65)]:
                 laptop.succeed(f"ip link show {name} 2>/dev/null || ip link add {name} type wireguard")
                 key = net.succeed(f"wg show {name} public-key").strip()
-                laptop.succeed(f"wg set {name} fwmark {mark} private-key /root/{name}.key peer {key} endpoint 203.0.113.1:{port} allowed-ips 0.0.0.0/0")
+                laptop.succeed(f"wg set {name} listen-port {port + 1} fwmark {mark} private-key /root/{name}.key peer {key} endpoint 203.0.113.1:{port} allowed-ips 0.0.0.0/0")
                 laptop.succeed(f"ip address replace 100.{n}.0.9/24 dev {name} && ip link set {name} up")
+
+        def machine():
             laptop.succeed("sysctl -w net.ipv4.ip_nonlocal_bind=1")
-            # Tor's mode, for one address: TCP is turned around to its port on this machine
-            laptop.succeed("iptables -t nat -C OUTPUT -d 203.0.113.99 -p tcp -j DNAT --to 127.0.0.1:443 || iptables -t nat -A OUTPUT -d 203.0.113.99 -p tcp -j DNAT --to 127.0.0.1:443")
-            laptop.succeed("systemctl is-active here || systemd-run --unit here ${pkgs.python3}/bin/python3 ${answers} 443")
+            laptop.succeed("systemd-run --unit here ${pkgs.python3}/bin/python3 ${answers} 9040")
             # A container
             laptop.succeed(
                 "sysctl -w net.ipv4.ip_forward=1",
@@ -123,7 +130,8 @@ pkgs.testers.runNixOSTest {
                 "ip -n box address add 172.17.0.2/16 dev eth0 && ip -n box link set eth0 up && ip -n box route add default via 172.17.0.1",
                 "iptables -t nat -A POSTROUTING -s 172.17.0.2 ! -o docker0 -j MASQUERADE",
             )
-        tunnels()
+        connect()
+        machine()
         # What the ISP could read: all that arrives from outside a tunnel
         net.succeed("iptables -N open && iptables -A open -j ACCEPT")
         net.succeed("iptables -I INPUT -i eth1 -d 203.0.113.0/24 -j open")
@@ -156,7 +164,7 @@ pkgs.testers.runNixOSTest {
             ("the tailnet", "eth1", ("tcp", "100.64.0.1", 80), "off tls tunnel mullvad tor"),
             ("tailscaled", "eth1", ("tcp", SITE, 443, 0x80000), "off tls tunnel mullvad tor"),
             ("Tor itself", "eth1", ("tcp", SITE, 443, 0, "runuser -u tor --"), "off tls tunnel mullvad tor"),
-            ("into Tor", "eth1", ("tcp", "203.0.113.99", 443), "off tls tunnel mullvad tor"),
+            ("Tor itself through WARP", "warp0", ("tcp", SITE, 443, 0, "runuser -u tor --"), "off tls tunnel mullvad tor"),
             ("the rig", "tailscale0", ("tcp", SITE, 80), "off tls tunnel mullvad"),
             ("the rig, DNS", "tailscale0", ("udp", SITE, 53), "off tls tunnel mullvad"),
             ("WARP", "warp0", ("tcp", SITE, 80), "off tls tunnel"),
@@ -183,14 +191,53 @@ pkgs.testers.runNixOSTest {
                         wrong.append(f"{level}: {name}: {marked() - marks} packets marked")
         assert not wrong, wrong
 
+        with subtest("Tor, on top of each way out, with both of its locks"):
+            laptop.succeed("${startTorTransProxy}")
+            tor = (SITE, 443, 0, "runuser -u tor --")
+            for level in LEVELS:
+                laptop.succeed(f"systemctl start egress-lock@{level}.service")
+                # Started over, they have to shake hands again. Those packets are nobody's, unlike what
+                # carries a program's: that keeps its owner.
+                laptop.succeed("ip link del tailscale0; ip link del warp0")
+                connect()
+                for lock in ["any", "tunneled"]:
+                    laptop.succeed(f"runuser -u someone -- sudo -n systemctl start tor-lock@{lock}.service")
+                    assert laptop.succeed("cat /run/egress-lock/level /run/egress-lock/tor").split() == [level, lock]
+                    for dev in ["eth1", "tailscale0", "warp0"]:
+                        way(dev)
+                        before, marks = in_the_open(), marked()
+                        where = f"{level}, {lock}, {dev}"
+                        if not ask("tcp", SITE, 80):
+                            wrong.append(f"{where}: a program doesn't get into Tor")
+                        if ask("udp", SITE, 443) or ask("udp", SITE, 53):
+                            wrong.append(f"{where}: UDP got out beside Tor")
+                        if in_the_open() != before or marked() != marks:
+                            wrong.append(f"{where}: a program went out beside Tor")
+                        want = dev != "eth1" or lock == "any"
+                        if ask("tcp", *tor) != want:
+                            wrong.append(f"{where}: Tor {'was stopped' if want else 'got out'}")
+                        if (in_the_open() > before) != (dev == "eth1" and want):
+                            wrong.append(f"{where}: the ISP sees {in_the_open() - before} packets of Tor's")
+                        if (marked() > marks) != (dev == "tailscale0"):
+                            wrong.append(f"{where}: {marked() - marks} of Tor's packets marked")
+            assert not wrong, wrong
+            laptop.succeed("${stopTorTransProxy}", "systemctl start tor-lock@any.service")
+
+        ends = laptop.succeed("wg show all endpoints | awk '{print $3}' | sort").split()
+        assert ends == ["203.0.113.1:2408", "203.0.113.1:41641"], ends
+
         with subtest("the tunnel vanishes, with a connection open"):
-            laptop.succeed("systemctl start egress-lock@tunnel.service")
+            for _ in range(10):  # both at once, and neither undoes the other
+                laptop.succeed("systemctl start egress-lock@off.service tor-lock@any.service")
+                laptop.succeed("systemctl start egress-lock@tunnel.service tor-lock@tunneled.service")
+                assert laptop.succeed("cat /run/egress-lock/level /run/egress-lock/tor").split() == ["tunnel", "tunneled"]
             way("tailscale0")
             assert ask("tcp", SITE, 443)
             before = in_the_open()
             laptop.succeed("ip link del tailscale0")
             assert laptop.succeed("ip route get 203.0.113.10 | grep -o eth1").strip() == "eth1"
             assert not ask("tcp", SITE, 443)
+            assert not ask("tcp", *tor)
             assert in_the_open() == before, "it went out without the tunnel"
 
         with subtest("refused at once, not left waiting"):
@@ -205,15 +252,18 @@ pkgs.testers.runNixOSTest {
             before = in_the_open()
             laptop.start()
             laptop.wait_for_unit("multi-user.target")
-            assert laptop.succeed("cat /run/egress-lock/level").strip() == "tunnel"
+            assert laptop.succeed("cat /run/egress-lock/level /run/egress-lock/tor").split() == ["tunnel", "tunneled"]
             laptop.succeed("systemctl is-active chatty")
             assert not ask("tcp", SITE, 443)
+            assert not ask("tcp", *tor)
             assert in_the_open() == before, "something got out first"
 
-        with subtest("off leaves nothing behind"):
+        with subtest("off stops nothing, but for Tor, which has its own"):
             laptop.succeed("systemctl stop chatty; systemctl start egress-lock@off.service")
-            assert "egress-lock" not in laptop.succeed("nft list tables")
+            assert not ask("tcp", *tor)
             before = in_the_open()
             assert ask("udp", SITE, 53) and in_the_open() > before, "the count counts nothing"
+            laptop.succeed("systemctl start tor-lock@any.service")
+            assert ask("tcp", *tor)
     '';
 }

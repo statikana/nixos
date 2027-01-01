@@ -2,7 +2,7 @@
 
 import unittest
 
-from who_knows import ALL, LOCKS, NONE, Facts, better, describe, fits, is_home, pill, rig_lines, short_org
+from who_knows import ALL, LOCKS, NONE, PART, Facts, describe, gets_out, is_home, pill, plan, refused, rig_lines, short_org
 
 PLAIN = {"isp": "Acme", "home_isp": "Acme", "ip": "192.0.2.1", "place": "Holland, United States", "org": "Acme"}
 VPN = PLAIN | {"ip": "198.51.100.7", "place": "Chicago, United States", "org": "Host", "mullvad": True}
@@ -46,11 +46,20 @@ class WhoWatches(unittest.TestCase):
         view = self.check(["Cloudflare"], "hidden", route="warp", warp_up=True, **PLAIN)
         self.assertEqual(len([p for p in view.parties if "Cloudflare" in p.name]), 1)
 
-    def test_mullvad(self):
-        self.check(["Mullvad"], "hidden", route="mullvad", **VPN)
-
     def test_tor(self):
-        self.check([], "hidden", route="tor", **PLAIN)
+        view = self.check([], "hidden", route="direct", tor=True, **PLAIN)
+        self.assertIn("Tor use", party(view, "Acme").text)
+
+    def test_tor_in_a_tunnel_hides_tor_from_the_isp(self):
+        for route, sees_tor in (("rig", "Mullvad"), ("warp", "Cloudflare WARP")):
+            view = self.check([], "hidden", route=route, tor=True, warp_up=route == "warp", **PLAIN)
+            self.assertEqual([p.name for p in view.parties if "Tor use" in p.text], [sees_tor])
+            self.assertEqual(party(view, "Tor relays").you, NONE)
+            self.assertEqual(view.path[-2:], ["Tor", "internet"])
+
+    def test_cloudflare_is_at_both_ends_of_tor_in_warp(self):
+        view = describe(Facts(route="warp", tor=True, warp_up=True, **PLAIN))
+        self.assertEqual((party(view, "Cloudflare WARP").you, party(view, "Cloudflare WARP").sites), (ALL, PART))
 
     def test_a_tunnel_nobody_told_this_about(self):
         self.check(["wg7", "Cloudflare"], "hidden", route="other", dev="wg7", **PLAIN)
@@ -59,10 +68,9 @@ class WhoWatches(unittest.TestCase):
 class SomethingIsWrong(unittest.TestCase):
     def test_on_but_going_around(self):
         self.assertEqual(describe(Facts(route="direct", warp_up=True, **PLAIN)).level, "alarm")
-        self.assertEqual(describe(Facts(route="mullvad", **PLAIN)).level, "alarm")
 
     def test_not_knowing_the_address_is_no_alarm(self):
-        self.assertEqual(describe(Facts(route="mullvad")).level, "hidden")
+        self.assertEqual(describe(Facts(route="warp", warp_up=True)).level, "hidden")
 
     def test_no_way_out(self):
         for facts in (Facts(route="offline"), Facts(route="rig", exit_online=False)):
@@ -78,28 +86,33 @@ class Lock(unittest.TestCase):
     """What the kernel lets through is tried in modules/laptop/networking/egress-lock/_test.nix, and
     this has to say the same."""
 
-    def test_what_fits(self):
-        for way, locks in {
-            "dhcp": "off",
+    def test_what_gets_out(self):
+        for route, locks in {
             "direct": "off tls",
             "other": "off tls",
             "warp": "off tls tunnel",
             "rig": "off tls tunnel mullvad",
-            "tor": "off tls tunnel mullvad tor",
         }.items():
-            self.assertEqual([x for x in LOCKS if fits(way, x)], locks.split(), way)
+            self.assertEqual([x for x in LOCKS if gets_out(Facts(route=route, lock=x))], locks.split(), route)
+            for lock in LOCKS:
+                self.assertTrue(gets_out(Facts(route=route, tor=True, lock=lock)))
+                inside = gets_out(Facts(route=route, tor=True, tor_lock=True, lock=lock))
+                self.assertEqual(inside, route in ("warp", "rig"), (route, lock))
 
-    def test_blocked_says_so_and_names_nobody(self):
-        for facts in (
-            Facts(route="direct", lock="tunnel"),
-            Facts(route="warp", warp_up=True, lock="mullvad"),
-            Facts(route="rig", lock="tor"),
-            Facts(route="rig", lock="mullvad"),  # no address: the rig rejects it
-            Facts(route="direct", lock="tls", dns="plain", **PLAIN),
+    def test_nothing_gets_out_says_so_and_names_nobody(self):
+        for short, facts in (
+            ("blocked", Facts(route="direct", lock="tunnel")),
+            ("blocked", Facts(route="warp", warp_up=True, lock="mullvad")),
+            ("blocked", Facts(route="rig", lock="tor")),
+            ("blocked", Facts(route="direct", tor=True, tor_lock=True, **PLAIN)),
+            ("blocked", Facts(route="direct", lock="tls", dns="plain", **PLAIN)),
+            # No address: the rig rejects it
+            ("no answer", Facts(route="rig", lock="mullvad")),
+            ("no answer", Facts(route="rig", tor=True)),
         ):
             view = describe(facts)
             self.assertEqual((view.level, view.parties), ("alarm", []), facts)
-            self.assertIn("blocked", pill(facts, view)["text"])
+            self.assertIn(short, pill(facts, view)["text"])
 
     def test_a_lock_that_fits_changes_nothing_else(self):
         for facts in ({"route": "direct", **PLAIN}, {"route": "rig", **VPN}):
@@ -111,15 +124,76 @@ class Lock(unittest.TestCase):
         self.assertEqual(view.level, "alarm")
         self.assertIn("leaking", view.headline)
 
-    def test_locking_switches_only_when_it_has_to(self):
-        self.assertEqual(better(Facts(route="direct"), "tls"), "")
-        self.assertEqual(better(Facts(route="direct", dns="plain"), "tls"), "dns doh")
-        self.assertEqual(better(Facts(route="direct", dns="plain"), "off"), "")
-        self.assertEqual(better(Facts(route="direct"), "tunnel"), "rig")
-        self.assertEqual(better(Facts(route="warp"), "tunnel"), "")
-        self.assertEqual(better(Facts(route="warp"), "mullvad"), "rig")
-        self.assertEqual(better(Facts(route="rig"), "tor"), "tor")
-        self.assertEqual(better(Facts(route="tor"), "mullvad"), "")
+
+class Plan(unittest.TestCase):
+    def check(self, what, steps, **facts):
+        self.assertEqual(plan(Facts(**facts), *what.split()), steps, (what, facts))
+
+    def test_without_locks_it_does_what_it_says(self):
+        for what in ("direct", "rig", "warp", "tor on", "tor off", "dns doh", "dns network"):
+            self.check(what, [what], route="direct")
+        self.check("toggle-rig", ["rig"], route="direct")
+        self.check("toggle-rig", ["direct"], route="rig")
+        self.check("warp", ["warp"], route="rig", tor=True)
+
+    def test_a_lock_comes_first_and_brings_a_way_out(self):
+        self.check("lock tls", ["lock tls"], route="direct")
+        self.check("lock tls", ["lock tls", "dns doh"], route="direct", dns="plain")
+        self.check("lock tunnel", ["lock tunnel", "rig"], route="direct")
+        self.check("lock tunnel", ["lock tunnel"], route="warp")
+        self.check("lock mullvad", ["lock mullvad", "rig"], route="warp")
+        self.check("lock mullvad", ["lock mullvad"], route="warp", tor=True)
+        self.check("lock tor", ["lock tor", "tor on"], route="direct")
+        self.check("lock tor", ["lock tor", "rig", "tor on"], route="direct", tor_lock=True)
+        self.check("lock off", ["lock off"], route="rig", tor=True, lock="tor")
+
+    def test_tor_locked_brings_a_tunnel_first(self):
+        self.check("tor on", ["rig", "tor on"], route="direct", tor_lock=True)
+        self.check("tor on", ["tor on"], route="warp", tor_lock=True)
+        self.check("tor-lock on", ["tor-lock on", "rig"], route="direct", tor=True)
+        self.check("tor-lock on", ["tor-lock on"], route="direct")
+        self.check("tor-lock off", ["tor-lock off"], route="rig", tor=True, tor_lock=True)
+
+    def test_a_lock_refuses_what_it_would_reject(self):
+        for what, facts in (
+            ("direct", Facts(route="rig", lock="tunnel")),
+            ("toggle-rig", Facts(route="rig", lock="tunnel")),
+            ("warp", Facts(route="rig", lock="mullvad")),
+            ("tor off", Facts(route="rig", tor=True, lock="tor")),
+            ("tor off", Facts(route="warp", tor=True, lock="mullvad")),
+            ("direct", Facts(route="rig", tor=True, tor_lock=True)),
+            ("dns network", Facts(route="direct", lock="tls")),
+            ("dns network", Facts(route="direct", tor=True)),
+        ):
+            self.assertTrue(refused(facts, *what.split()), (what, facts))
+        self.assertEqual(refused(Facts(route="rig", tor=True, lock="tor"), "direct"), "")
+
+    def test_whatever_it_plans_gets_out(self):
+        """Every state that works, and everything that can be asked: what comes of it works too."""
+        asks = ["direct", "rig", "warp", "tor on", "tor off", "tor-lock on", "tor-lock off", *(f"lock {x}" for x in LOCKS)]
+        for route in ("direct", "rig", "warp"):
+            for tor in (False, True):
+                for lock in LOCKS:
+                    for tor_lock in (False, True):
+                        f = Facts(route=route, tor=tor, lock=lock, tor_lock=tor_lock)
+                        for what in asks if gets_out(f) else ():
+                            if refused(f, *what.split()):
+                                self.assertFalse(what.startswith(("lock", "tor-lock")) or what == "tor on", (f, what))
+                                continue
+                            after = dict(route=route, tor=tor, lock=lock, tor_lock=tor_lock)
+                            for step in plan(f, *what.split()):
+                                name, _, value = step.partition(" ")
+                                if name in ("tor", "tor-lock"):
+                                    after[name.replace("-", "_")] = value == "on"
+                                elif name == "lock":
+                                    after["lock"] = value
+                                else:
+                                    after["route"] = name
+                            self.assertTrue(gets_out(Facts(**after)), (f, what, after))
+
+    def test_nonsense(self):
+        for what in ("", "mullvad", "tor", "lock", "lock x", "direct now"):
+            self.assertRaises(ValueError, plan, Facts(), *what.split())
 
 
 class Pill(unittest.TestCase):
@@ -128,7 +202,7 @@ class Pill(unittest.TestCase):
         self.assertIn("Tom &amp; &lt;Jerry&gt;", pill(facts, describe(facts))["tooltip"])
 
     def test_none(self):
-        facts = Facts(route="tor", **PLAIN)
+        facts = Facts(route="direct", tor=True, **PLAIN)
         self.assertIn("none", pill(facts, describe(facts))["text"])
 
 

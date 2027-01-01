@@ -3,8 +3,7 @@
 
     who_knows.py waybar        the pill, as Waybar wants it
     who_knows.py json          everything the flyout shows
-    who_knows.py better LEVEL  for route.sh: where to switch to before that lock fits, or nothing
-    who_knows.py fits ROUTE    for route.sh: fails, and says why, when the lock is above it
+    who_knows.py plan WHAT...  for route.sh: what to switch for that, in order, or why it can't be
 
 It never believes a mode's name. `facts()` asks the kernel which way traffic really goes, Tailscale
 whether the exit node answers, and a server on the internet which address it sees. `describe()`
@@ -22,7 +21,7 @@ import re
 import subprocess
 import sys
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from html import escape
 
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
@@ -33,22 +32,20 @@ ISP_NAMES = os.path.expanduser("~/.local/state/who-knows/isps.json")
 
 ALL, PART, NONE = 2, 1, 0
 
-# The least that gets out. What each one does, and who sees to it: modules/laptop/networking/egress-lock.
-LOCK = "/run/egress-lock/level"
+# The least that gets out, and where Tor may connect from. What each one does, and who sees to it:
+# modules/laptop/networking/egress-lock.
+LOCK_DIR = "/run/egress-lock"
 LOCKS = {"off": "Off", "tls": "TLS", "tunnel": "Tunnel", "mullvad": "Mullvad", "tor": "Tor"}
-# The highest lock each way out can meet. The rig meets Mullvad's if it sends things on that way.
-# A tunnel that isn't here isn't in the kernel's rules either. `dhcp` is the network's own DNS.
-REACH = {"dhcp": "off", "direct": "tls", "warp": "tunnel", "rig": "mullvad", "tor": "tor"}
-
-
-def fits(way, lock):
-    order = list(LOCKS)
-    return order.index(REACH.get(way, "tls")) >= order.index(lock)
+# The highest lock each way out can meet. The rig meets Mullvad's if it sends things on that way. A
+# tunnel that isn't here isn't in the kernel's rules either.
+REACH = {"direct": "tls", "warp": "tunnel", "rig": "mullvad"}
+TUNNELS = ("rig", "warp")
 
 
 @dataclass
 class Facts:
-    route: str = "offline"  # direct, rig, warp, mullvad, tor, other, offline
+    route: str = "offline"  # direct, rig, warp, other, offline
+    tor: bool = False  # on top of that
     dev: str = ""
     network: str = ""  # the Wi-Fi's name, or "" on a cable
     dns: str = "doh"  # doh, plain, dead
@@ -62,8 +59,8 @@ class Facts:
     place: str = ""
     org: str = ""
     mullvad: bool = False
-    can_mullvad: bool = False  # whether the laptop has a Mullvad mode of its own
     lock: str = "off"
+    tor_lock: bool = False  # Tor only inside a tunnel
 
 
 @dataclass
@@ -87,6 +84,15 @@ class View:
     parties: list
     address: str
     watchers: list = field(default_factory=list)
+    short: str = ""  # for the pill, when nobody knows anything because nothing gets out
+
+
+def gets_out(f: Facts) -> bool:
+    """Whether the locks let anything through, the way things are switched."""
+    if f.tor and f.tor_lock and f.route not in TUNNELS:
+        return False
+    order = list(LOCKS)
+    return order.index("tor" if f.tor else REACH.get(f.route, "tls")) >= order.index(f.lock)
 
 
 def describe(f: Facts) -> View:
@@ -94,40 +100,46 @@ def describe(f: Facts) -> View:
     home_isp = f.home_isp or "home ISP"
     upstream = f"{f.network} + upstream ISP" if f.network else "LAN + upstream ISP"
     address = " · ".join(x for x in (f.ip, f.place, f.org) if x)
+    locked = f"Lock ≥ {LOCKS[f.lock]}"
+    # Tor through the rig goes through Mullvad or is rejected there, locked or not.
+    to_mullvad = f.route == "rig" and (f.mullvad or f.tor)
 
     if f.route == "offline":
         return View("No default route", "alarm", ["laptop"], [], "")
     if f.route == "rig" and not f.exit_online:
-        return View("Exit node offline · no egress", "alarm", ["laptop", "rig"], [], "")
-    locked = f"Lock ≥ {LOCKS[f.lock]}"
-    if not fits(f.route, f.lock):
-        return View(f"{locked} · egress rejected", "alarm", ["laptop"], [], "")
-    if f.route == "rig" and f.lock == "mullvad" and not f.ip:
-        return View(f"{locked} · rig not exiting via Mullvad, or no answer", "alarm", ["laptop", "rig"], [], "")
-    if f.route == "direct" and f.lock != "off" and f.dns == "plain":
-        return View(f"{locked} · DHCP resolver rejected, no DNS", "alarm", ["laptop"], [], "")
+        return View("Exit node offline · no egress", "alarm", ["laptop", "rig"], [], "", short="exit offline")
+    if not gets_out(f):
+        why = "Tor lock · no tunnel under Tor" if f.tor else locked
+        return View(f"{why} · egress rejected", "alarm", ["laptop"], [], "", short="blocked")
+    if f.route == "rig" and (f.lock == "mullvad" or f.tor) and not f.ip:
+        why = "Tor still connecting, or rig not exiting via Mullvad" if f.tor else "rig not exiting via Mullvad"
+        return View(f"No answer · {why}", "alarm", ["laptop", "rig"], [], "", short="no answer")
+    if f.route == "direct" and not f.tor and f.lock != "off" and f.dns == "plain":
+        return View(f"{locked} · DHCP resolver rejected, no DNS", "alarm", ["laptop"], [], "", short="blocked")
 
     parties, path = [], ["laptop"]
     tunnel = "WireGuard → {}: volume, timing"
-    flows = "SNI, dst IPs, volume, timing"
-    hidden = f.route in ("tor", "mullvad") or (f.route == "rig" and f.mullvad)
+    # What the one that carries it can tell
+    flows = "guard relay (so: Tor use), volume, timing" if f.tor else "SNI, dst IPs, volume, timing"
+    sites = NONE if f.tor else ALL
+    hidden = f.tor or to_mullvad
     level = "hidden"
 
     if f.route == "direct":
-        level = "seen"
         path += [isp]
+        level = "hidden" if f.tor else "seen"
         text = flows + (", DNS queries (cleartext)" if f.dns == "plain" else "")
-        parties.append(Party(isp, ALL, ALL, text, "ISP"))
+        parties.append(Party(isp, ALL, sites, text, "ISP"))
         headline = "No tunnel" + (" · cleartext DNS" if f.dns == "plain" else "")
 
     elif f.route == "rig":
         path += ["rig"]
         if not f.at_home:
             parties.append(Party(upstream, ALL, NONE, tunnel.format("rig"), "Wi-Fi"))
-        if f.mullvad:
+        if to_mullvad:
             path += ["Mullvad"]
             parties.append(Party(home_isp, ALL, NONE, tunnel.format("Mullvad"), "ISP"))
-            parties.append(Party("Mullvad", ALL, ALL, "Home WAN IP, SNI, dst IPs · no-logs policy"))
+            parties.append(Party("Mullvad", ALL, sites, f"Home WAN IP, {flows} · no-logs policy"))
             headline = "Exit node: rig → Mullvad"
         else:
             level = "seen"
@@ -138,32 +150,31 @@ def describe(f: Facts) -> View:
     elif f.route == "warp":
         path += ["Cloudflare"]
         parties.append(Party(upstream, ALL, NONE, tunnel.format("Cloudflare"), "ISP"))
-        parties.append(Party("Cloudflare WARP + DoH", ALL, ALL, "WAN IP, SNI, dst IPs, DNS queries", "Cloudflare"))
+        if f.tor:
+            # Both ends of it: who goes into Tor, and what's looked up when it comes out.
+            text = f"WAN IP, {flows} · gets the DoH queries too, src: exit IP"
+            parties.append(Party("Cloudflare WARP", ALL, PART, text, "Cloudflare"))
+        else:
+            text = "WAN IP, SNI, dst IPs, DNS queries"
+            parties.append(Party("Cloudflare WARP + DoH", ALL, ALL, text, "Cloudflare"))
         headline = "WireGuard: Cloudflare WARP"
-
-    elif f.route == "mullvad":
-        path += ["Mullvad"]
-        parties.append(Party(upstream, ALL, NONE, tunnel.format("Mullvad"), "ISP"))
-        parties.append(Party("Mullvad", ALL, ALL, "WAN IP, SNI, dst IPs · no-logs policy"))
-        headline = "WireGuard: Mullvad"
-        if f.ip and not f.mullvad:
-            level = "alarm"
-            headline = "mullvad0 up · egress IP not Mullvad's"
-
-    elif f.route == "tor":
-        path += ["Tor"]
-        parties.append(Party(upstream, ALL, NONE, "TLS → guard relay: volume, timing", "ISP"))
-        parties.append(Party("Tor relays", PART, PART, "Guard: WAN IP · exit: SNI, dst IP · none has both"))
-        headline = "Tor TransPort · TCP only"
 
     else:
         path += [f.dev]
         parties.append(Party(upstream, ALL, NONE, f"Tunnel {f.dev}: volume, timing", "ISP"))
-        parties.append(Party(f"{f.dev} operator", ALL, ALL, flows, f.dev))
+        parties.append(Party(f"{f.dev} operator", ALL, sites, flows, f.dev))
         headline = f"Default route: {f.dev} (unknown)"
 
+    if f.tor:
+        path += ["Tor"]
+        under = {"direct": "no tunnel under it", "rig": "inside Mullvad", "warp": "inside WARP"}.get(f.route, f.dev)
+        headline = f"Tor TransPort, {under} · TCP only"
+        guard = "WAN IP" if f.route == "direct" else "tunnel's exit IP"
+        text = f"Guard: {guard} · exit: SNI, dst IP · none has both"
+        parties.append(Party("Tor relays", PART if f.route == "direct" else NONE, PART, text))
+
     # In WARP it's Cloudflare anyway, so that's one row above.
-    if f.dns == "doh" and f.route != "warp":
+    if f.dns == "doh" and (f.tor or f.route != "warp"):
         parties.append(
             Party("Cloudflare DoH", NONE, ALL, "DNS queries · src: exit IP")
             if hidden
@@ -188,7 +199,7 @@ def describe(f: Facts) -> View:
         level, headline = "alarm", "DNS down · dnscrypt-proxy not running"
     elif f.dns == "plain":
         level = "alarm"
-    if f.lock == "mullvad" and f.route == "rig" and not f.mullvad:
+    if f.lock == "mullvad" and f.route == "rig" and not to_mullvad:
         level, headline = "alarm", f"{locked} · leaking: egress IP not Mullvad's"
 
     watchers = list(dict.fromkeys(p.short or p.name for p in parties if p.watches))
@@ -275,25 +286,72 @@ def is_home(rig):
     return ipaddress.ip_address(addr).is_private
 
 
-def better(f: Facts, lock):
-    """What to switch to so the lock leaves a way out, in route.sh's words. "" when it does already."""
-    if not fits(f.route, lock):
-        return "tor" if lock == "tor" else "rig"
-    return "dns doh" if f.dns == "plain" and lock != "off" else ""
+class Refused(Exception):
+    pass
 
 
-def read_lock():
+def plan(f: Facts, *what) -> list:
+    """What route.sh switches for `what`, in order. A lock or Tor brings along what it can't do
+    without: it's the rig then. Anything else that a lock would leave without a way out is refused."""
+    want, value = (*what, "")[:2]
+    if want == "toggle-rig":
+        want = "direct" if f.route == "rig" else "rig"
+    steps, after, brings = [" ".join((want, *what[1:]))], f, False
+
+    if want in ("direct", *TUNNELS) and not value:
+        after = replace(f, route=want)
+    elif want == "tor" and value in ("on", "off"):
+        after, brings = replace(f, tor=value == "on"), value == "on"
+    elif want == "tor-lock" and value in ("on", "off"):
+        after, brings = replace(f, tor_lock=value == "on"), True
+    elif want == "lock" and value in LOCKS:
+        after, brings = replace(f, lock=value), True
+    elif want == "dns" and value in ("doh", "network"):
+        if f.tor or f.route == "warp":
+            raise Refused(f"{'Tor' if f.tor else 'WARP'} brings its own DNS")
+        if value == "network" and f.lock != "off":
+            raise Refused(f"Lock ≥ {LOCKS[f.lock]}: cleartext DNS is below it")
+        return steps
+    else:
+        raise ValueError(what)
+
+    # Locks first, so nothing gets out while the rest switches. Then a tunnel before the Tor inside it.
+    if brings and value == "tor" and not after.tor:
+        steps.append("tor on")
+        after = replace(after, tor=True)
+    if brings and not gets_out(after):
+        steps.insert(-1 if steps[-1] == "tor on" else len(steps), "rig")
+        after = replace(after, route="rig")
+    if not gets_out(after):
+        tor_lock = after.tor and after.tor_lock and after.route not in TUNNELS
+        lock = "Tor lock" if tor_lock else f"Lock ≥ {LOCKS[f.lock]}"
+        raise Refused(f"{lock}: {' '.join(what)} is below it")
+    if f.dns == "plain" and not after.tor and (after.route != f.route or want == "direct" or after.lock != "off"):
+        steps.append("dns doh")
+    return steps
+
+
+def refused(f: Facts, *what) -> str:
     try:
-        with open(LOCK, encoding="utf-8") as file:
+        plan(f, *what)
+    except Refused as why:
+        return str(why)
+    return ""
+
+
+def read_lock(name, default):
+    try:
+        with open(os.path.join(LOCK_DIR, name), encoding="utf-8") as file:
             return file.read().strip()
     except OSError:
-        return "off"
+        return default
 
 
-def facts(max_age=1800) -> Facts:
+def facts(max_age=1800, ask=True) -> Facts:
+    """`ask`: also which address the internet sees, which can take seconds."""
     f = Facts(warp_up=os.path.isdir("/sys/class/net/warp0"))
-    f.lock = read_lock()
-    f.can_mullvad = os.path.exists("/etc/systemd/system/dns-proxy-mullvad.service")
+    f.lock = read_lock("level", "off")
+    f.tor_lock = read_lock("tor", "any") == "tunneled"
 
     way = run_json(["ip", "-j", "route", "get", "1.1.1.1"]) or [{}]
     lines = run_json(["ip", "-j", "route", "show", "default"]) or [{}]
@@ -305,6 +363,7 @@ def facts(max_age=1800) -> Facts:
     ).splitlines()
     tor, tor_dns, doh = [u == "active" for u in (units + ["", "", ""])[:3]]
     f.dns = dns_state(tor_dns or doh)
+    f.tor = tor and tor_dns
 
     status = run_json(["tailscale", "status", "--json"]) or {}
     f.tailscale = status.get("BackendState") == "Running"
@@ -317,9 +376,7 @@ def facts(max_age=1800) -> Facts:
     if not f.dev or not line:
         f.route = "offline"
         return f
-    if tor and tor_dns:
-        f.route = "tor"
-    elif f.dev == "tailscale0":
+    if f.dev == "tailscale0":
         f.route = "rig"
         f.exit_online = bool(exit_node.get("Online"))
         rig = next((p for p in (status.get("Peer") or {}).values() if p.get("ExitNode")), {})
@@ -327,13 +384,15 @@ def facts(max_age=1800) -> Facts:
     elif f.dev == line:
         f.route = "direct"
     else:
-        f.route = {"warp0": "warp", "mullvad0": "mullvad"}.get(f.dev, "other")
+        f.route = "warp" if f.dev == "warp0" else "other"
 
-    if (f.route == "rig" and not f.exit_online) or not fits(f.route, f.lock):
+    if not ask or (f.route == "rig" and not f.exit_online) or not gets_out(f):
         return f
-    # Locked to Mullvad, no answer can mean the rig rejects everything: then the last one isn't true.
-    strict = f.lock == "mullvad"
-    seen = address(f"{f.route} {f.dev} {uuid} {exit_node.get('ID', '')}", min(max_age, 60) if strict else max_age, not strict)
+    # Where the rig rejects what can't go through Mullvad, no answer can mean just that: then the last
+    # one isn't true any more.
+    strict = f.route == "rig" and (f.tor or f.lock == "mullvad")
+    way = f"{f.route} {f.tor} {f.dev} {uuid} {exit_node.get('ID', '')}"
+    seen = address(way, min(max_age, 60) if strict else max_age, not strict)
     f.ip = seen.get("ip", "")
     f.place = ", ".join(x for x in (seen.get("city"), seen.get("country")) if x)
     f.org = short_org(seen.get("organization"))
@@ -341,7 +400,7 @@ def facts(max_age=1800) -> Facts:
 
     isps = load(ISP_NAMES)
     key = {"direct": uuid, "rig": "home"}.get(f.route)
-    if key and f.org and not f.mullvad and isps.get(key) != f.org:
+    if key and f.org and not f.mullvad and not f.tor and isps.get(key) != f.org:
         isps[key] = f.org
         save(ISP_NAMES, isps)
     f.isp, f.home_isp = isps.get(uuid, ""), isps.get("home", "")
@@ -387,18 +446,18 @@ def rig():
 
 # ---------------------------------------------------------------- the pill
 
-ICONS = {"direct": "󰖩", "rig": "󰈆", "warp": "󰅠", "mullvad": "󰦝", "tor": "󰒃", "other": "󰖂", "offline": "󰤭"}
+ICONS = {"direct": "󰖩", "rig": "󰈆", "warp": "󰅠", "other": "󰖂", "offline": "󰤭"}
 DOTS = {ALL: "●", PART: "◐", NONE: "○"}
 
 
 def pill(f: Facts, v: View):
-    icon = ICONS[f.route]
-    if f.lock != "off" and v.parties:
+    icon = ICONS[f.route] + (" 󰒃" if f.tor else "")
+    if f.lock != "off" or (f.tor and f.tor_lock):
         icon += " 󰌾"
     if f.route == "offline":
         text = icon
     elif not v.parties:
-        text = f"{icon} exit offline" if not f.exit_online else f"{icon} 󰌾  blocked"
+        text = f"{icon}  {v.short}"
     else:
         text = f"{icon}   󰈈  {', '.join(v.watchers)}" if v.watchers else f"{icon}   󰈉  none"
 
@@ -413,17 +472,21 @@ def pill(f: Facts, v: View):
             )
     if f.lock != "off":
         rows += ["", f"Lock ≥ {LOCKS[f.lock]}: anything weaker is rejected"]
+    if f.tor_lock:
+        rows += ["", "Tor lock: only inside WARP or Mullvad"]
     rows += ["", "<span foreground='#727072'>Click: details  ·  Right-click: toggle exit node</span>"]
     return {"text": text, "class": v.level, "tooltip": "\n".join(rows)}
 
 
 def main():
     what, *rest = sys.argv[1:] or [""]
-    if what == "fits" and len(rest) == 1:
-        lock = read_lock()
-        sys.exit(None if fits(rest[0], lock) else f"Lock ≥ {LOCKS[lock]}: {rest[0]} is below it")
-    if what == "better" and len(rest) == 1 and rest[0] in LOCKS:
-        print(better(facts(), rest[0]))
+    if what == "plan" and rest:
+        try:
+            print("\n".join(plan(facts(ask=False), *rest)))
+        except Refused as why:
+            sys.exit(str(why))
+        except ValueError:
+            sys.exit(2)
         return
     if what not in ("waybar", "json") or rest:
         sys.exit(__doc__)
