@@ -35,8 +35,8 @@ let
                 else:
                     assert self.headers["Authorization"] == "Bearer t"
                     for wg in ("wg1", "wg2"):
-                        subprocess.run(["nsenter", "-t", "1", "-n", "wg", "set", wg, "peer", body["pubkey"], "allowed-ips", "10.70.1.2/32"], check=True)
-                    self.say(201, {"name": "brave otter", "ipv4_address": "10.70.1.2/32"})
+                        subprocess.run(["nsenter", "-t", "1", "-n", "wg", "set", wg, "peer", body["pubkey"], "allowed-ips", "10.137.1.2/32"], check=True)
+                    self.say(201, {"name": "brave otter", "ipv4_address": "10.137.1.2/32"})
             def log_message(self, *a): pass
         http.server.ThreadingHTTPServer(("0.0.0.0", 80), H).serve_forever()
     '';
@@ -146,7 +146,7 @@ pkgs.testers.runNixOSTest {
                         iptables -t mangle -A PREROUTING -i wg$n -j CONNMARK --save-mark
                         iptables -t nat -A POSTROUTING -o out -m mark --mark $n -j SNAT --to-source 198.51.100.$n
                         ip rule add fwmark $n lookup 10$n
-                        ip route add 10.70.1.2 dev wg$n table 10$n
+                        ip route add 10.137.1.2 dev wg$n table 10$n
                     done
                     iptables -t nat -A PREROUTING -d 198.51.100.2 -p udp --dport 51820 -j REDIRECT --to-ports 51821
                     # the ISP: counts what goes to the internet in the open
@@ -216,6 +216,11 @@ pkgs.testers.runNixOSTest {
             expect("tunnel", HOME)
             assert in_the_open() > before, "the ISP's counter counts nothing"
             rig.succeed("ip route get 192.168.1.1 | grep eth1; ping -c 1 -W 2 192.168.1.1")  # the house stays near
+            # A connection from before the switch still has the home address: refused at once, not left hanging.
+            before = in_the_open()
+            code, _ = rig.execute("curl -s -m 5 --interface 192.168.1.47 http://203.0.113.10/json")
+            assert code == 7, f"curl says {code}"
+            assert in_the_open() == before, "something went out beside the tunnel"
 
         with subtest("the tunnel vanishes"):
             rig.succeed("ip link del mullvad0")

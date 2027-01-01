@@ -267,11 +267,13 @@ def change(**new) -> None:
         print("off: everything goes out through the ISP")
         return
     inside = CONFIG["torrents"][0] if now["mode"] == "torrents" else ""
-    seen = seen_as(inside) if answers() else {}
+    up = answers()
+    seen = seen_as(inside) if up else {}
     if not seen.get("mullvad_exit_ip"):
+        why = f"the server answers, but nothing gets through the tunnel (seen as {seen.get('ip', 'nobody')})" if up else "no answer from the server"
         write(SETTINGS, before)
         apply(before)
-        raise SystemExit(f"rig-vpn: the tunnel didn't come up, so it's back to {before['mode']} in {before['city']}")
+        raise SystemExit(f"rig-vpn: {why}, so it's back to {before['mode']} in {before['city']}")
     print(f"{now['mode']}: out through {settings()['server']} as {seen.get('ip')}")
 
 

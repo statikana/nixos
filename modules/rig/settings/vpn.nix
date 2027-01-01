@@ -90,7 +90,8 @@ in
             # end them, so programs make new ones. And nobody comes in from Mullvad's side.
             extraCommands = remove + ''
                 iptables -N rig-vpn
-                iptables -A rig-vpn -s 10.64.0.0/10 -j RETURN
+                # (Whatever address the tunnel has now. Mullvad gives them out from all over 10.0.0.0/8.)
+                iptables -A rig-vpn -m addrtype --src-type LOCAL --limit-iface-out -j RETURN
                 iptables -A rig-vpn -p tcp -j REJECT --reject-with tcp-reset
                 iptables -A rig-vpn -j REJECT
                 iptables -I OUTPUT -o mullvad0 -j rig-vpn
