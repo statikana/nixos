@@ -9,6 +9,7 @@
 }:
 let
     cfg = config.rig.vpn;
+    dscp = toString (import ../../../lib/vpn-only-dscp.nix);
     rigVpn = pkgs.writeShellScriptBin "rig-vpn" ''
         export PATH=${
             lib.makeBinPath [
@@ -33,6 +34,8 @@ let
         iptables -D FORWARD -o mullvad-dead -j rig-vpn-dead 2>/dev/null || true
         iptables -F rig-vpn-dead 2>/dev/null || true
         iptables -X rig-vpn-dead 2>/dev/null || true
+        ip46tables -D FORWARD -m dscp --dscp ${dscp} ! -o mullvad0 -j REJECT 2>/dev/null || true
+        iptables -t mangle -D POSTROUTING -o mullvad0 -m dscp --dscp ${dscp} -j DSCP --set-dscp 0 2>/dev/null || true
     '';
 in
 {
@@ -108,6 +111,9 @@ in
                 iptables -A rig-vpn-dead -j REJECT
                 iptables -I OUTPUT -o mullvad-dead -j rig-vpn-dead
                 iptables -I FORWARD -o mullvad-dead -j rig-vpn-dead
+                # The laptop, locked to Mullvad: whatever is set here, it goes out that way or not at all.
+                ip46tables -I FORWARD -m dscp --dscp ${dscp} ! -o mullvad0 -j REJECT
+                iptables -t mangle -A POSTROUTING -o mullvad0 -m dscp --dscp ${dscp} -j DSCP --set-dscp 0
             '';
             extraStopCommands = remove;
         };

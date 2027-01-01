@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Who can see what this laptop does online: for the bar's privacy pill and the flyout's Privacy tab.
 
-    who_knows.py waybar    the pill, as Waybar wants it
-    who_knows.py json      everything the flyout shows
+    who_knows.py waybar        the pill, as Waybar wants it
+    who_knows.py json          everything the flyout shows
+    who_knows.py better LEVEL  for route.sh: where to switch to before that lock fits, or nothing
+    who_knows.py fits ROUTE    for route.sh: fails, and says why, when the lock is above it
 
 It never believes a mode's name. `facts()` asks the kernel which way traffic really goes, Tailscale
 whether the exit node answers, and a server on the internet which address it sees. `describe()`
@@ -31,6 +33,18 @@ ISP_NAMES = os.path.expanduser("~/.local/state/who-knows/isps.json")
 
 ALL, PART, NONE = 2, 1, 0
 
+# The least that gets out. What each one does, and who sees to it: modules/laptop/networking/egress-lock.
+LOCK = "/run/egress-lock/level"
+LOCKS = {"off": "Off", "tls": "TLS", "tunnel": "Tunnel", "mullvad": "Mullvad", "tor": "Tor"}
+# The highest lock each way out can meet. The rig meets Mullvad's if it sends things on that way.
+# A tunnel that isn't here isn't in the kernel's rules either. `dhcp` is the network's own DNS.
+REACH = {"dhcp": "off", "direct": "tls", "warp": "tunnel", "rig": "mullvad", "tor": "tor"}
+
+
+def fits(way, lock):
+    order = list(LOCKS)
+    return order.index(REACH.get(way, "tls")) >= order.index(lock)
+
 
 @dataclass
 class Facts:
@@ -49,6 +63,7 @@ class Facts:
     org: str = ""
     mullvad: bool = False
     can_mullvad: bool = False  # whether the laptop has a Mullvad mode of its own
+    lock: str = "off"
 
 
 @dataclass
@@ -84,6 +99,13 @@ def describe(f: Facts) -> View:
         return View("No default route", "alarm", ["laptop"], [], "")
     if f.route == "rig" and not f.exit_online:
         return View("Exit node offline · no egress", "alarm", ["laptop", "rig"], [], "")
+    locked = f"Lock ≥ {LOCKS[f.lock]}"
+    if not fits(f.route, f.lock):
+        return View(f"{locked} · egress rejected", "alarm", ["laptop"], [], "")
+    if f.route == "rig" and f.lock == "mullvad" and not f.ip:
+        return View(f"{locked} · rig not exiting via Mullvad, or no answer", "alarm", ["laptop", "rig"], [], "")
+    if f.route == "direct" and f.lock != "off" and f.dns == "plain":
+        return View(f"{locked} · DHCP resolver rejected, no DNS", "alarm", ["laptop"], [], "")
 
     parties, path = [], ["laptop"]
     tunnel = "WireGuard → {}: volume, timing"
@@ -166,6 +188,8 @@ def describe(f: Facts) -> View:
         level, headline = "alarm", "DNS down · dnscrypt-proxy not running"
     elif f.dns == "plain":
         level = "alarm"
+    if f.lock == "mullvad" and f.route == "rig" and not f.mullvad:
+        level, headline = "alarm", f"{locked} · leaking: egress IP not Mullvad's"
 
     watchers = list(dict.fromkeys(p.short or p.name for p in parties if p.watches))
     return View(headline, level, path, parties, address, watchers)
@@ -218,7 +242,7 @@ def short_org(name):
     return re.sub(r",?\s+(LLC|L\.L\.C\.|Inc\.?|Ltd\.?|Corp\.?|Corporation|GmbH|AB|B\.V\.)$", "", name or "").strip()
 
 
-def address(route_key, max_age):
+def address(route_key, max_age, old_news=True):
     """What the internet sees, from the cache while the route is the same."""
     cached = load(ADDRESS_CACHE)
     if cached.get("key") == route_key and time.time() - cached.get("at", 0) < max_age:
@@ -226,7 +250,7 @@ def address(route_key, max_age):
     seen = run_json(["curl", "-s", "-m", "5", "https://am.i.mullvad.net/json"], 6)
     if not isinstance(seen, dict) or "ip" not in seen:
         # Old news about the same route beats nothing. About another route it would be a lie.
-        return cached["seen"] if cached.get("key") == route_key else {}
+        return cached["seen"] if old_news and cached.get("key") == route_key else {}
     save(ADDRESS_CACHE, {"key": route_key, "at": time.time(), "seen": seen})
     return seen
 
@@ -251,8 +275,24 @@ def is_home(rig):
     return ipaddress.ip_address(addr).is_private
 
 
+def better(f: Facts, lock):
+    """What to switch to so the lock leaves a way out, in route.sh's words. "" when it does already."""
+    if not fits(f.route, lock):
+        return "tor" if lock == "tor" else "rig"
+    return "dns doh" if f.dns == "plain" and lock != "off" else ""
+
+
+def read_lock():
+    try:
+        with open(LOCK, encoding="utf-8") as file:
+            return file.read().strip()
+    except OSError:
+        return "off"
+
+
 def facts(max_age=1800) -> Facts:
     f = Facts(warp_up=os.path.isdir("/sys/class/net/warp0"))
+    f.lock = read_lock()
     f.can_mullvad = os.path.exists("/etc/systemd/system/dns-proxy-mullvad.service")
 
     way = run_json(["ip", "-j", "route", "get", "1.1.1.1"]) or [{}]
@@ -289,9 +329,11 @@ def facts(max_age=1800) -> Facts:
     else:
         f.route = {"warp0": "warp", "mullvad0": "mullvad"}.get(f.dev, "other")
 
-    if f.route == "rig" and not f.exit_online:
+    if (f.route == "rig" and not f.exit_online) or not fits(f.route, f.lock):
         return f
-    seen = address(f"{f.route} {f.dev} {uuid} {exit_node.get('ID', '')}", max_age)
+    # Locked to Mullvad, no answer can mean the rig rejects everything: then the last one isn't true.
+    strict = f.lock == "mullvad"
+    seen = address(f"{f.route} {f.dev} {uuid} {exit_node.get('ID', '')}", min(max_age, 60) if strict else max_age, not strict)
     f.ip = seen.get("ip", "")
     f.place = ", ".join(x for x in (seen.get("city"), seen.get("country")) if x)
     f.org = short_org(seen.get("organization"))
@@ -351,10 +393,12 @@ DOTS = {ALL: "●", PART: "◐", NONE: "○"}
 
 def pill(f: Facts, v: View):
     icon = ICONS[f.route]
+    if f.lock != "off" and v.parties:
+        icon += " 󰌾"
     if f.route == "offline":
         text = icon
     elif not v.parties:
-        text = f"{icon} exit offline"
+        text = f"{icon} exit offline" if not f.exit_online else f"{icon} 󰌾  blocked"
     else:
         text = f"{icon}   󰈈  {', '.join(v.watchers)}" if v.watchers else f"{icon}   󰈉  none"
 
@@ -367,13 +411,21 @@ def pill(f: Facts, v: View):
             rows.append(
                 f"<span foreground='{color}'>{escape(p.name.ljust(width))}   {DOTS[p.you]}    {DOTS[p.sites]}</span>"
             )
+    if f.lock != "off":
+        rows += ["", f"Lock ≥ {LOCKS[f.lock]}: anything weaker is rejected"]
     rows += ["", "<span foreground='#727072'>Click: details  ·  Right-click: toggle exit node</span>"]
     return {"text": text, "class": v.level, "tooltip": "\n".join(rows)}
 
 
 def main():
-    what = sys.argv[1] if len(sys.argv) == 2 else ""
-    if what not in ("waybar", "json"):
+    what, *rest = sys.argv[1:] or [""]
+    if what == "fits" and len(rest) == 1:
+        lock = read_lock()
+        sys.exit(None if fits(rest[0], lock) else f"Lock ≥ {LOCKS[lock]}: {rest[0]} is below it")
+    if what == "better" and len(rest) == 1 and rest[0] in LOCKS:
+        print(better(facts(), rest[0]))
+        return
+    if what not in ("waybar", "json") or rest:
         sys.exit(__doc__)
     f = facts()
     v = describe(f)

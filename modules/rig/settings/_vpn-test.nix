@@ -6,6 +6,7 @@
 # 203.0.113.53, which plays the resolver Tailscale asks.
 { pkgs }:
 let
+    dscp = import ../../../lib/vpn-only-dscp.nix;
     keys = {
         one = {
             private = "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=";
@@ -77,6 +78,14 @@ pkgs.testers.runNixOSTest {
                 resolvers = [ "203.0.113.53" ];
             };
             environment.systemPackages = [ pkgs.python3 ];
+            # Sends from the first moment there's a network, for the restart. Without it nothing would be
+            # there to get out.
+            systemd.services.chatty = {
+                wantedBy = [ "network-pre.target" ];
+                unitConfig.ConditionPathExists = "/var/lib/chatty";
+                unitConfig.DefaultDependencies = false;
+                script = "while :; do ${pkgs.curl}/bin/curl -s -m 1 http://203.0.113.10/json || true; ${pkgs.coreutils}/bin/sleep 0.05; done";
+            };
         };
 
     nodes.net =
@@ -265,21 +274,49 @@ pkgs.testers.runNixOSTest {
             expect("root", VPN)
 
         with subtest("after a restart it's on before the network is"):
+            rig.succeed("touch /var/lib/chatty")
             rig.shutdown()
             before = in_the_open()
             rig.start()
             rig.wait_for_unit("multi-user.target")
             rig.wait_until_succeeds("rig-vpn json | grep -v 'answered\": null'", timeout=40)
             expect("root", VPN)
+            rig.succeed("systemctl is-active chatty")
             assert in_the_open() == before, "something went out beside the tunnel"
+            rig.succeed("systemctl stop chatty")
 
-        with subtest("exit-node traffic can go around it"):
+        with subtest("exit-node traffic can go around it, but for who's locked to the VPN"):
+            rig.succeed(
+                "sysctl -w net.ipv4.ip_forward=1",
+                "ip netns add laptop && ip link add tailscale0 type veth peer name eth0 netns laptop",
+                "ip address add 100.64.0.1/24 dev tailscale0 && ip link set tailscale0 up",
+                "ip -n laptop address add 100.64.0.9/24 dev eth0 && ip -n laptop link set eth0 up",
+                "ip -n laptop route add default via 100.64.0.1",
+                "iptables -t nat -A POSTROUTING -s 100.64.0.9 -j MASQUERADE",
+            )
+            net.succeed("iptables -t mangle -I FORWARD -m dscp --dscp ${toString dscp} -j ACCEPT")
+
+            def through_the_rig(locked):
+                tos = "--ip-tos ${toString (dscp * 4)}" if locked else ""
+                code, out = rig.execute(f"ip netns exec laptop curl -s -m 4 {tos} http://203.0.113.10/json")
+                return json.loads(out)["ip"] if code == 0 and out else ""
+
             assert "iif tailscale0" not in rig.succeed("ip rule")
+            assert through_the_rig(locked=False).startswith(VPN)
+            assert through_the_rig(locked=True).startswith(VPN)
             rig.succeed("rig-vpn exit-node off")
             assert "iif tailscale0" in rig.succeed("ip rule")
+            assert through_the_rig(locked=False) == HOME
+            assert through_the_rig(locked=True) == "", "locked to the VPN, and went around it"
+            rig.succeed("rig-vpn exit-node on")
+            assert through_the_rig(locked=True).startswith(VPN)
 
         with subtest("off leaves nothing behind"):
             rig.succeed("rig-vpn mode off")
+            assert through_the_rig(locked=False) == HOME
+            assert through_the_rig(locked=True) == "", "locked to the VPN, and went out without it"
+            marked = net.succeed("iptables -t mangle -nvxL FORWARD | awk '/DSCP/{print $1}'").strip()
+            assert marked == "0", f"{marked} packets still say they're from a locked laptop"
             expect("root", HOME)
             expect("media", HOME)
             assert rig.succeed("ip rule | cut -d: -f1 | grep -E '^5(20|3)' || true") == ""

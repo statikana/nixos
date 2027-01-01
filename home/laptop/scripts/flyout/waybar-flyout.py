@@ -4,7 +4,7 @@ Monokai Pro Dark GTK4 Layer-Shell Flyout Center for Waybar.
 Its sharp-cornered tabs:
   - hwmon : Live CPU, RAM/Swap, Package/NVMe/dGPU thermals, ThinkFan mode switch, Top Procs
   - quick : Wi-Fi, Bluetooth, Mic & Night Light tiles, Volume/Mic/Brightness sliders + Sink/Source switch, Screen Cast, Media
-  - privacy : Who knows what about this laptop's traffic (scripts/privacy/who_knows.py), the way out (rig, WARP, Tor), DNS, and the rig's own traffic
+  - privacy : Who knows what about this laptop's traffic (scripts/privacy/who_knows.py), the way out (rig, WARP, Tor), DNS, the lock, and the rig's own traffic
   - rig : The rig's health and settings (scripts/rig/rig.py), its VPN, services and restart
   - screen : Whether the screen locks when idle, and whether closing the lid suspends
   - power : Battery hero + 85%/100% Charge Cap, Power Profile, Optimizations grid, Power Actions (Lock/Suspend/Reboot/Power Off)
@@ -1804,13 +1804,26 @@ class FlyoutWindow(Gtk.Window):
                 ],
                 "dns_btns",
             ),
+            (
+                "Lock ≥",
+                [
+                    ("off", "Off", "No lock. Captive portals need this"),
+                    ("tls", "TLS", "nft reject outside a tunnel: DNS 53, HTTP 80, FTP, Telnet, SMTP, POP3, IMAP, LDAP"),
+                    ("tunnel", "Tunnel", "nft reject unless WireGuard or Tor: TS exit, WARP, Tor"),
+                    ("mullvad", "Mullvad", "TS exit → Mullvad or Tor. DSCP-marked, the rig rejects it outside mullvad0"),
+                    ("tor", "Tor", "nft reject unless skuid tor. The tailnet stays up"),
+                ],
+                "lock_btns",
+            ),
         ]:
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             lbl = Gtk.Label(label=title, width_chars=6, xalign=0)
             lbl.add_css_class("behavior-label")
-            pick = self._set_route if attr == "route_btns" else self._set_dns
+            pick = {"route_btns": self._set_route, "dns_btns": self._set_dns, "lock_btns": self._set_lock}[attr]
             bar, btns = self._make_segments(choices, pick)
             setattr(self, attr, btns)
+            if attr == "lock_btns":
+                bar.add_css_class("tight")
             row.append(lbl)
             row.append(bar)
             way.append(row)
@@ -1852,9 +1865,12 @@ class FlyoutWindow(Gtk.Window):
             return False
         self._mark_segment(self.route_btns, facts.route)
         self._mark_segment(self.dns_btns, facts.dns)
-        for btn in self.dns_btns.values():
+        self._mark_segment(self.lock_btns, facts.lock)
+        for route, btn in self.route_btns.items():
+            btn.set_sensitive(who_knows.fits(route, facts.lock))
+        for dns, btn in self.dns_btns.items():
             # A tunnel brings its own DNS along.
-            btn.set_sensitive(facts.route in ("direct", "rig", "offline"))
+            btn.set_sensitive(facts.route in ("direct", "rig", "offline") and (dns == "doh" or who_knows.fits("dhcp", facts.lock)))
         if view == self._privacy_shown:
             return False
         self._privacy_shown = view
@@ -1944,6 +1960,9 @@ class FlyoutWindow(Gtk.Window):
 
     def _set_dns(self, dns: str):
         self._switch(self.dns_btns, dns, "dns", {"doh": "doh", "plain": "network"}[dns])
+
+    def _set_lock(self, lock: str):
+        self._switch(self.lock_btns, lock, "lock", lock)
 
     # ===================== TAB 4: RIG =====================
     # rig-config's settings, as they're called here: section -> (name there, label, {value: label}, tip)

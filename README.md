@@ -17,6 +17,7 @@ My NixOS and home-manager config, one flake for two machines. Public for referen
 | `reb-offline` | `reb` without the push |
 | `nix build .#nixosConfigurations.<host>.config.system.build.toplevel --no-link` | Check that a host builds, without switching |
 | `nix build .#checks.x86_64-linux.rig-vpn -L` | Check in virtual machines that nothing gets out beside the rig's VPN. After touching it |
+| `nix build .#checks.x86_64-linux.egress-lock -L` | Same for the laptop's lock, at every level |
 | `statix check .` and `deadnix .` | Lint |
 | `sops secrets/<file>.yaml` | Edit secrets |
 | `ssh rig rig-map` | What there is on the rig, from the running system: services, ports, timers, users, versions |

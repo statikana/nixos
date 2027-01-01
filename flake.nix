@@ -110,5 +110,10 @@
             checks.x86_64-linux.rig-vpn = import ./modules/rig/settings/_vpn-test.nix {
                 pkgs = nixpkgs.legacyPackages.x86_64-linux;
             };
+
+            # Whether anything weaker than the laptop's lock gets out, the same way
+            checks.x86_64-linux.egress-lock = import ./modules/laptop/networking/egress-lock/_test.nix {
+                pkgs = nixpkgs.legacyPackages.x86_64-linux;
+            };
         };
 }

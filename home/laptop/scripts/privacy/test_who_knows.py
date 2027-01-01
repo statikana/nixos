@@ -2,7 +2,7 @@
 
 import unittest
 
-from who_knows import ALL, NONE, Facts, describe, is_home, pill, rig_lines, short_org
+from who_knows import ALL, LOCKS, NONE, Facts, better, describe, fits, is_home, pill, rig_lines, short_org
 
 PLAIN = {"isp": "Acme", "home_isp": "Acme", "ip": "192.0.2.1", "place": "Holland, United States", "org": "Acme"}
 VPN = PLAIN | {"ip": "198.51.100.7", "place": "Chicago, United States", "org": "Host", "mullvad": True}
@@ -72,6 +72,54 @@ class SomethingIsWrong(unittest.TestCase):
 
     def test_dead_dns(self):
         self.assertEqual(describe(Facts(route="direct", dns="dead", **PLAIN)).level, "alarm")
+
+
+class Lock(unittest.TestCase):
+    """What the kernel lets through is tried in modules/laptop/networking/egress-lock/_test.nix, and
+    this has to say the same."""
+
+    def test_what_fits(self):
+        for way, locks in {
+            "dhcp": "off",
+            "direct": "off tls",
+            "other": "off tls",
+            "warp": "off tls tunnel",
+            "rig": "off tls tunnel mullvad",
+            "tor": "off tls tunnel mullvad tor",
+        }.items():
+            self.assertEqual([x for x in LOCKS if fits(way, x)], locks.split(), way)
+
+    def test_blocked_says_so_and_names_nobody(self):
+        for facts in (
+            Facts(route="direct", lock="tunnel"),
+            Facts(route="warp", warp_up=True, lock="mullvad"),
+            Facts(route="rig", lock="tor"),
+            Facts(route="rig", lock="mullvad"),  # no address: the rig rejects it
+            Facts(route="direct", lock="tls", dns="plain", **PLAIN),
+        ):
+            view = describe(facts)
+            self.assertEqual((view.level, view.parties), ("alarm", []), facts)
+            self.assertIn("blocked", pill(facts, view)["text"])
+
+    def test_a_lock_that_fits_changes_nothing_else(self):
+        for facts in ({"route": "direct", **PLAIN}, {"route": "rig", **VPN}):
+            self.assertEqual(describe(Facts(lock="tls", **facts)), describe(Facts(**facts)))
+            self.assertIn("󰌾", pill(Facts(lock="tls", **facts), describe(Facts(**facts)))["text"])
+
+    def test_a_lock_that_leaks_is_an_alarm(self):
+        view = describe(Facts(route="rig", lock="mullvad", **PLAIN))
+        self.assertEqual(view.level, "alarm")
+        self.assertIn("leaking", view.headline)
+
+    def test_locking_switches_only_when_it_has_to(self):
+        self.assertEqual(better(Facts(route="direct"), "tls"), "")
+        self.assertEqual(better(Facts(route="direct", dns="plain"), "tls"), "dns doh")
+        self.assertEqual(better(Facts(route="direct", dns="plain"), "off"), "")
+        self.assertEqual(better(Facts(route="direct"), "tunnel"), "rig")
+        self.assertEqual(better(Facts(route="warp"), "tunnel"), "")
+        self.assertEqual(better(Facts(route="warp"), "mullvad"), "rig")
+        self.assertEqual(better(Facts(route="rig"), "tor"), "tor")
+        self.assertEqual(better(Facts(route="tor"), "mullvad"), "")
 
 
 class Pill(unittest.TestCase):
