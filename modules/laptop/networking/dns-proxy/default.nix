@@ -74,6 +74,8 @@ in
     systemd.services = {
         # Keep Tor stopped at boot to save battery; started on-demand by tor-on.service, and for Tor Browser
         tor.wantedBy = lib.mkForce [ ];
+        # A rebuild restarts it, which takes its DNS along. Stopped and then started, it came back alone.
+        tor.stopIfChanged = false;
 
         # Daemon units for Direct DoH vs Tor-routed DoH + .onion DNSPort forwarding
         dnscrypt-proxy-direct = {
