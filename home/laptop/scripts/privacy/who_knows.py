@@ -59,6 +59,7 @@ class Facts:
     place: str = ""
     org: str = ""
     mullvad: bool = False
+    browser: bool = False  # Tor Browser is open, and needs the daemon
     lock: str = "off"
     tor_lock: bool = False  # Tor only inside a tunnel
 
@@ -302,6 +303,14 @@ def plan(f: Facts, *what) -> list:
         after = replace(f, route=want)
     elif want == "tor" and value in ("on", "off"):
         after, brings = replace(f, tor=value == "on"), value == "on"
+        if value == "off" and not f.browser:
+            steps.append("tor-daemon stop")
+    elif want == "tor-daemon" and value == "start":
+        # Only the daemon, for Tor Browser. The Tor lock holds it as if everything went through it.
+        under = [] if f.route in TUNNELS or not f.tor_lock else ["rig"]
+        return under + steps
+    elif want == "tor-daemon" and value == "stop":
+        return [] if f.tor or f.browser else steps
     elif want == "tor-lock" and value in ("on", "off"):
         after, brings = replace(f, tor_lock=value == "on"), True
     elif want == "lock" and value in LOCKS:
@@ -364,6 +373,7 @@ def facts(max_age=1800, ask=True) -> Facts:
     tor, tor_dns, doh = [u == "active" for u in (units + ["", "", ""])[:3]]
     f.dns = dns_state(tor_dns or doh)
     f.tor = tor and tor_dns
+    f.browser = bool(run(["pgrep", "-u", str(os.getuid()), "-f", "^/nix/store/[^ ]*/tor-browser/firefox"]))
 
     status = run_json(["tailscale", "status", "--json"]) or {}
     f.tailscale = status.get("BackendState") == "Running"

@@ -25,7 +25,19 @@
         wofi # launcher
 
         hyprshade # idrk
-        tor-browser
+        # Starts through the laptop's own Tor. The package is there for its menu entry and icon.
+        (symlinkJoin {
+            name = "tor-browser";
+            paths = [
+                (writeShellApplication {
+                    name = "tor-browser";
+                    runtimeInputs = [ libnotify ];
+                    runtimeEnv.TOR_BROWSER = pkgs.tor-browser;
+                    text = builtins.readFile ./scripts/privacy/tor-browser.sh;
+                })
+                pkgs.tor-browser
+            ];
+        })
         hyprsunset # native Wayland blue-light / night-light filter
         mako # lightweight Wayland notification daemon
         libnotify # notify-send CLI

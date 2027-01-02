@@ -6,6 +6,8 @@
 #   route.sh direct|rig|warp
 #   route.sh toggle-rig          through the rig, or straight out when it already is
 #   route.sh tor on|off          on top of that
+#   route.sh tor-daemon start|stop
+#                                only Tor itself, for Tor Browser (tor-browser.sh)
 #   route.sh dns doh|network     Cloudflare, encrypted, or whatever this network hands out
 #   route.sh lock off|tls|tunnel|mullvad|tor
 #                                nothing weaker gets out
@@ -31,6 +33,8 @@ while read -r step; do
         direct)         units+=(exit-node-off warp-off) ;;
         rig)            units+=(warp-off exit-node-rig) ;;
         warp)           units+=(exit-node-off warp-on) ;;
+        "tor-daemon start") units+=(tor) ;;
+        "tor-daemon stop") units+=(tor-daemon-off) ;;
         "tor "*)        units+=("tor-${step#tor }") ;;
         "dns doh")      units+=(dns-proxy-direct) ;;
         "dns network")  units+=(dns-proxy-off) ;;
@@ -41,7 +45,7 @@ while read -r step; do
 done <<<"$plan"
 
 if start "${units[@]}"; then
-    say 1 "rgb(a9dc76)" "$(who_knows json | jq -r .view.headline)"
+    [ "$1" = tor-daemon ] || say 1 "rgb(a9dc76)" "$(who_knows json | jq -r .view.headline)"
     status=0
 else
     say 3 "rgb(ff6188)" "Couldn't switch: $*. Why: journalctl -u $failed"

@@ -5,6 +5,7 @@
 #   warp-on, warp-off             Cloudflare WARP WireGuard full tunnel (warp0)
 #   tor-on, tor-off               Tor transparent TCP proxy + DoH over Tor + .onion DNSPort. On top of
 #                                 whichever tunnel is on, if one is
+#   tor, tor-daemon-off           only the daemon, for Tor Browser
 #   dns-proxy-direct              dnscrypt-proxy (Cloudflare DoH) on 127.0.0.1. The one it starts in
 #   dns-proxy-off                 NetworkManager DHCP DNS
 #
@@ -55,11 +56,23 @@ in
             DNSPort = [ 9053 ];
             VirtualAddrNetworkIPv4 = "10.192.0.0/10";
             AutomapHostsOnResolve = true;
+            # For Tor Browser (home/laptop/scripts/privacy/tor-browser.sh), with what it asks of its own Tor:
+            # it signs in with another name for each site, and each name gets a circuit of its own.
+            SOCKSPort = [
+                {
+                    addr = "127.0.0.1";
+                    port = 9150;
+                    flags = [ "ExtendedErrors" ]; # has no option here
+                    IPv6Traffic = true;
+                    PreferIPv6 = true;
+                    KeepAliveIsolateSOCKSAuth = true;
+                }
+            ];
         };
     };
 
     systemd.services = {
-        # Keep Tor stopped at boot to save battery; started on-demand by tor-on.service
+        # Keep Tor stopped at boot to save battery; started on-demand by tor-on.service, and for Tor Browser
         tor.wantedBy = lib.mkForce [ ];
 
         # Daemon units for Direct DoH vs Tor-routed DoH + .onion DNSPort forwarding
@@ -136,10 +149,13 @@ in
 
         tor-off = oneshot "Nothing through Tor any more" ''
             ${stopTorTransProxy}
-            ${systemctl} stop dnscrypt-proxy-tor.service tor.service || true
+            ${systemctl} stop dnscrypt-proxy-tor.service || true
             ${systemctl} start dnscrypt-proxy-direct.service
             ${useDnscrypt}
         '';
+
+        # By itself tor.service carries only who asks it to: Tor Browser
+        tor-daemon-off = oneshot "No Tor left running" "${systemctl} stop tor.service";
 
         warp-on = oneshot "Everything through Cloudflare WARP (WireGuard)" ''
             ${startWarpTunnel}
@@ -171,6 +187,8 @@ in
                 "dns-proxy-direct"
                 "warp-on"
                 "warp-off"
+                "tor"
+                "tor-daemon-off"
                 "tor-on"
                 "tor-off"
                 "exit-node-rig"

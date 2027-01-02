@@ -130,7 +130,7 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan(Facts(**facts), *what.split()), steps, (what, facts))
 
     def test_without_locks_it_does_what_it_says(self):
-        for what in ("direct", "rig", "warp", "tor on", "tor off", "dns doh", "dns network"):
+        for what in ("direct", "rig", "warp", "tor on", "dns doh", "dns network"):
             self.check(what, [what], route="direct")
         self.check("toggle-rig", ["rig"], route="direct")
         self.check("toggle-rig", ["direct"], route="rig")
@@ -153,6 +153,16 @@ class Plan(unittest.TestCase):
         self.check("tor-lock on", ["tor-lock on", "rig"], route="direct", tor=True)
         self.check("tor-lock on", ["tor-lock on"], route="direct")
         self.check("tor-lock off", ["tor-lock off"], route="rig", tor=True, tor_lock=True)
+
+    def test_tor_browser_has_a_daemon_for_as_long_as_its_open(self):
+        self.check("tor-daemon start", ["tor-daemon start"], route="direct")
+        self.check("tor-daemon start", ["rig", "tor-daemon start"], route="direct", tor_lock=True)
+        self.check("tor-daemon start", ["tor-daemon start"], route="warp", tor_lock=True)
+        self.check("tor-daemon stop", ["tor-daemon stop"], route="direct")
+        self.check("tor-daemon stop", [], route="direct", browser=True)  # another window of it
+        self.check("tor-daemon stop", [], route="direct", tor=True)
+        self.check("tor off", ["tor off", "tor-daemon stop"], route="direct", tor=True)
+        self.check("tor off", ["tor off"], route="direct", tor=True, browser=True)
 
     def test_a_lock_refuses_what_it_would_reject(self):
         for what, facts in (
@@ -187,7 +197,7 @@ class Plan(unittest.TestCase):
                                     after[name.replace("-", "_")] = value == "on"
                                 elif name == "lock":
                                     after["lock"] = value
-                                else:
+                                elif name != "tor-daemon":
                                     after["route"] = name
                             self.assertTrue(gets_out(Facts(**after)), (f, what, after))
 
