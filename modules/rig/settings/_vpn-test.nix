@@ -62,6 +62,7 @@ pkgs.testers.runNixOSTest {
                 ];
                 defaultGateway = "192.168.1.1";
                 firewall.checkReversePath = "loose";
+                firewall.allowedTCPPorts = [ 8096 ];
             };
             environment.variables = {
                 RIG_VPN_API = "http://203.0.113.10";
@@ -76,9 +77,23 @@ pkgs.testers.runNixOSTest {
             rig.vpn = {
                 direct = [ "tunnel" ];
                 torrents = [ "media" ];
+                only = [ "media" ];
                 resolvers = [ "203.0.113.53" ];
             };
             environment.systemPackages = [ pkgs.python3 ];
+            # The torrent client, which never stops trying, and the player next to it.
+            systemd.services.swarm = {
+                serviceConfig.User = "media";
+                script = ''
+                    while :; do ${pkgs.curl}/bin/curl -s -m 1 http://203.0.113.10/json || true; done &
+                    while :; do echo hello 2>/dev/null > /dev/udp/203.0.113.10/51413 || true; ${pkgs.coreutils}/bin/sleep 0.01; done
+                '';
+            };
+            systemd.services.player = {
+                wantedBy = [ "multi-user.target" ];
+                serviceConfig.User = "media";
+                script = "cd /var/empty; exec ${pkgs.python3}/bin/python3 -m http.server 8096";
+            };
             # Sends from the first moment there's a network, for the restart. Without it nothing would be
             # there to get out.
             systemd.services.chatty = {
@@ -198,10 +213,19 @@ pkgs.testers.runNixOSTest {
         net.wait_until_succeeds("ip netns exec internet curl -s http://203.0.113.10/json")
         rig.wait_for_unit("multi-user.target")
 
-        with subtest("before signing in nothing is different, and nothing can go wrong"):
+        def nothing_from_media_without_the_vpn():
+            before = in_the_open()
+            expect("media", "")
+            rig.succeed("systemctl start swarm; sleep 1; for _ in 1 2 3; do systemctl reload firewall; done; systemctl stop swarm")
+            assert in_the_open() == before, "media went out without the VPN"
+            net.succeed("curl -s -m 4 http://192.168.1.47:8096")  # and still answers the house
+            rig.succeed("bash -c 'echo hello > /dev/udp/203.0.113.10/51413'")
+            assert in_the_open() > before, "the ISP's counter counts nothing"
+
+        with subtest("before signing in nothing is different, but for who's never without the VPN"):
             expect("root", HOME)
             assert "not signed in" in rig.fail("rig-vpn mode all 2>&1")
-            expect("media", HOME)
+            nothing_from_media_without_the_vpn()
             rig.succeed("systemctl start rig-vpn-watch")
 
         with subtest("signing in"):
@@ -334,14 +358,24 @@ pkgs.testers.runNixOSTest {
             expect("media", VPN)
             rig.succeed("rig-vpn exit-node on")
 
+        with subtest("switched off in the middle of a download"):
+            rig.succeed("systemctl start swarm")
+            for mode in ("all", "torrents"):
+                rig.succeed(f"rig-vpn mode {mode}")
+                expect("media", VPN)
+                before = in_the_open()
+                assert "but for media" in rig.succeed("rig-vpn mode off")
+                rig.succeed("sleep 3")
+                assert in_the_open() == before, "media went out without the VPN"
+            rig.succeed("systemctl stop swarm")
+            nothing_from_media_without_the_vpn()
+
         with subtest("off leaves nothing behind"):
-            rig.succeed("rig-vpn mode off")
             assert through_the_rig(locked=False) == HOME
             assert through_the_rig(locked=True) == "", "locked to the VPN, and went out without it"
             marked = net.succeed("iptables -t mangle -nvxL FORWARD | awk '/DSCP/{print $1}'").strip()
             assert marked == "0", f"{marked} packets still say they're from a locked laptop"
             expect("root", HOME)
-            expect("media", HOME)
             assert rig.succeed("ip rule | cut -d: -f1 | grep -E '^5(20|3)' || true") == ""
             rig.fail("ip link | grep mullvad")
     '';

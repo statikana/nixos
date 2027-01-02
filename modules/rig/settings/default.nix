@@ -34,6 +34,8 @@ in
         "media"
         "prowlarr"
     ];
+    # Everyone in a torrent sees the address it comes from.
+    rig.vpn.only = [ "media" ];
 
     environment.systemPackages = [ rigConfig ];
     systemd.tmpfiles.rules = [ "d /var/lib/rig-config 0755 root root -" ];

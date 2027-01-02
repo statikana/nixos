@@ -4,7 +4,7 @@
     rig-vpn login              asks for the account number, once, and makes this machine a device of it
     rig-vpn mode all           everything, but for who's in `rig.vpn.direct` (vpn.nix)
     rig-vpn mode torrents      only the torrent client and what's around it
-    rig-vpn mode off           nothing
+    rig-vpn mode off           nothing, and who's in `rig.vpn.only` has no internet (vpn.nix)
     rig-vpn city [us-chi]      where it comes out. Without a name: what there is
     rig-vpn exit-node on|off   whether what phones and laptops send through the rig goes in too
     rig-vpn logout             forget the key. Take the device off the account at mullvad.net/account/devices
@@ -43,7 +43,7 @@ from pathlib import Path
 
 STATE = Path("/var/lib/rig-vpn")
 DEVICE, SETTINGS, RELAYS = STATE / "device.json", STATE / "settings.json", STATE / "relays.json"
-CONFIG = json.loads(Path(os.environ["RIG_VPN_CONFIG"]).read_text()) if "RIG_VPN_CONFIG" in os.environ else {"direct": [], "torrents": [], "resolvers": []}
+CONFIG = json.loads(Path(os.environ["RIG_VPN_CONFIG"]).read_text()) if "RIG_VPN_CONFIG" in os.environ else {"direct": [], "torrents": [], "only": [], "resolvers": []}
 API = os.environ.get("RIG_VPN_API", "https://api.mullvad.net")
 SEES = os.environ.get("RIG_VPN_SEES", "https://am.i.mullvad.net/json")
 LINK, DEAD, TABLE, MARK, PORT = "mullvad0", "mullvad-dead", 5151, 0xCA6C, 51820
@@ -218,9 +218,10 @@ def apply(now: dict) -> None:
     mode = now["mode"]
     want = rules(mode, now["exit_node"], uids(CONFIG["direct"]), uids(CONFIG["torrents"]), CONFIG["resolvers"])
     if mode == "off":
+        # The tunnel first: what still has its address can't go out another way once that's gone.
+        sh("ip", "link", "del", LINK, check=False)
         set_rules(want)
-        for link in (LINK, DEAD):
-            sh("ip", "link", "del", link, check=False)
+        sh("ip", "link", "del", DEAD, check=False)
         return
     if not Path(f"/sys/class/net/{DEAD}").exists():
         sh("ip", "link", "add", DEAD, "type", "dummy")
@@ -276,7 +277,7 @@ def change(**new) -> None:
     write(SETTINGS, now)
     apply(now)
     if now["mode"] == "off":
-        print("off: everything goes out through the ISP")
+        print("off: everything goes out through the ISP" + (f", but for {', '.join(CONFIG['only'])}: no internet until it's on again" if CONFIG["only"] else ""))
         return
     inside = CONFIG["torrents"][0] if now["mode"] == "torrents" else ""
     up = answers()

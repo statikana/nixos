@@ -21,9 +21,37 @@ let
             ]
         }
         export RIG_VPN_CONFIG=${
-            pkgs.writeText "rig-vpn.json" (builtins.toJSON { inherit (cfg) direct torrents resolvers; })
+            pkgs.writeText "rig-vpn.json" (
+                builtins.toJSON {
+                    inherit (cfg)
+                        direct
+                        torrents
+                        only
+                        resolvers
+                        ;
+                }
+            )
         }
         exec ${pkgs.python3}/bin/python3 ${./rig_vpn.py} "$@"
+    '';
+    # Loaded in one go, so a rebuild leaves no moment without it.
+    vpnOnly = pkgs.writeText "vpn-only" ''
+        *filter
+        :vpn-only - [0:0]
+        -A vpn-only -o lo -j RETURN
+        -A vpn-only -o mullvad0 -j RETURN
+        # The tunnel itself: what it wraps still counts as the sender's. Only root can set the mark (MARK in
+        # rig_vpn.py).
+        -A vpn-only -m mark --mark 0xca6c -j RETURN
+        # Answers to whoever connected here, like a TV that plays something.
+        -A vpn-only -m conntrack --ctdir REPLY -j RETURN
+        # Names: Tailscale looks them up.
+        -A vpn-only -o tailscale0 -p udp --dport 53 -j RETURN
+        -A vpn-only -o tailscale0 -p tcp --dport 53 -j RETURN
+        ${lib.concatMapStringsSep "\n" (
+            user: "-A vpn-only -m owner --uid-owner ${user} -j REJECT"
+        ) cfg.only}
+        COMMIT
     '';
     remove = ''
         iptables -D OUTPUT -o mullvad0 -j rig-vpn 2>/dev/null || true
@@ -49,6 +77,11 @@ in
             type = lib.types.listOf lib.types.str;
             default = [ ];
             description = "Users that go through the VPN in the mode `torrents`.";
+        };
+        only = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "Users that get out through the VPN or not at all, also in the mode `off`. They belong in `torrents` too.";
         };
         resolvers = lib.mkOption {
             type = lib.types.listOf lib.types.str;
@@ -114,6 +147,11 @@ in
                 # The laptop, locked to Mullvad: whatever is set here, it goes out that way or not at all.
                 ip46tables -I FORWARD -m dscp --dscp ${dscp} ! -o mullvad0 -j REJECT
                 iptables -t mangle -A POSTROUTING -o mullvad0 -m dscp --dscp ${dscp} -j DSCP --set-dscp 0
+                # rig.vpn.only. Stays when the firewall is stopped.
+                for t in iptables ip6tables; do
+                    $t-restore -w --noflush ${vpnOnly}
+                    $t -w -C OUTPUT -j vpn-only 2>/dev/null || $t -w -I OUTPUT -j vpn-only
+                done
             '';
             extraStopCommands = remove;
         };

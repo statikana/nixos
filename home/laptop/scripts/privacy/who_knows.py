@@ -428,19 +428,22 @@ way uid "$(id -u)"
 way mark 0x80000  # tailscaled, which looks up the names
 way uid "$(id -u media)"
 systemctl is-active qbittorrent.service
+systemctl is-active firewall.service  # lets media into the tunnel only (rig.vpn.only)
 """
 
 
 def rig_lines(out: str):
-    """[(what, who sees it, level)] from the script's four lines."""
+    """[(what, who sees it, level)] from the script's five lines."""
     got = out.split()
-    if len(got) != 4:
+    if len(got) != 5:
         return [("ssh rig", "No answer", "unknown")]
-    web, names, torrents, client = got
+    web, names, torrents, client, firewall = got
     if client != "active":
         swarm = ("qbittorrent.service inactive", "hidden")
     elif torrents == "vpn":
         swarm = ("WireGuard · exit IP in swarm", "hidden")
+    elif firewall == "active":
+        swarm = ("No tunnel · egress rejected by netfilter", "hidden")
     else:
         swarm = ("No tunnel · BitTorrent visible to ISP, WAN IP in swarm", "alarm")
     return [
