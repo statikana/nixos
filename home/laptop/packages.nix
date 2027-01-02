@@ -25,6 +25,7 @@
         wofi # launcher
 
         hyprshade # idrk
+        tor-browser
         hyprsunset # native Wayland blue-light / night-light filter
         mako # lightweight Wayland notification daemon
         libnotify # notify-send CLI
