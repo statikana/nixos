@@ -17,9 +17,10 @@
 #
 # What's set in the apps themselves, once, and lives in /var/lib. They reach each other at
 # 127.0.0.1, and only on the ports in rig.walls below:
-#   - Sonarr and Radarr: a login, the root folder, qBittorrent as download client
+#   - Sonarr and Radarr: a login, the root folder (tv, movies), renaming, qBittorrent as download client
 #   - Prowlarr: a login, the indexers, Sonarr and Radarr under Apps
-#   - Jellyfin: a login, a library for each folder
+#   - Jellyfin: a login, a library for each folder, and a scan once the first file is in it: it
+#     doesn't watch a folder that was empty
 {
     config,
     lib,
@@ -98,8 +99,21 @@ in
             type = "nvenc";
             device = "/dev/nvidia0";
         };
-        transcoding.enableToneMapping = true;
-        transcoding.enableSubtitleExtraction = true;
+        transcoding = {
+            enableToneMapping = true;
+            enableSubtitleExtraction = true;
+            # Both are off unless asked for, and then the card does nothing.
+            enableHardwareEncoding = true;
+            hardwareDecodingCodecs = lib.genAttrs [
+                "h264"
+                "hevc"
+                "hevc10bit"
+                "vc1"
+                "vp8"
+                "vp9"
+                "av1"
+            ] (_: true);
+        };
     };
     systemd.services.jellyfin = {
         unitConfig.RequiresMountsFor = [ media ];
@@ -158,7 +172,10 @@ in
                 DefaultSavePath = "${media}/_torrents";
                 TempPath = "${media}/_torrents/.incomplete";
                 TempPathEnabled = true;
+                # Looks for others on the home network, which the walls refuse anyway.
+                LSDEnabled = false;
             };
+            Network.PortForwardingEnabled = false; # the same: asks the router for an open port
             Preferences.General.Locale = "en";
             WebUI = {
                 Username = "admin";
