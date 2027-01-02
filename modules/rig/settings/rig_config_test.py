@@ -52,13 +52,18 @@ class Settings(unittest.TestCase):
 
 class Rules(unittest.TestCase):
     def test_what_goes_around_comes_before_what_goes_in(self):
-        rules = v.rules("all", False, [10, 11], [20])
+        rules = v.rules("all", False, [10, 11], [20], [])
         inside = next(r["priority"] for r in rules if r["table"] == "5151")
         self.assertTrue(all(r["priority"] < inside for r in rules if r["table"] == "main"))
         self.assertTrue(all(5270 < r["priority"] < 5400 for r in rules))
 
+    def test_exit_node_traffic_goes_in_with_the_torrents_only_if_it_should(self):
+        ins = lambda exit_node: [r for r in v.rules("torrents", exit_node, [10], [20, 21], ["1.1.1.1"]) if r["table"] == "5151"]
+        self.assertEqual([r.get("uid_start") for r in ins(False)], [20, 21])
+        self.assertEqual([r.get("dst") or r.get("iif") or r["uid_start"] for r in ins(True)], ["1.1.1.1", 20, 21, "tailscale0"])
+
     def test_off(self):
-        self.assertEqual(v.rules("off", True, [10], [20]), [])
+        self.assertEqual(v.rules("off", True, [10], [20], ["1.1.1.1"]), [])
 
 
 if __name__ == "__main__":

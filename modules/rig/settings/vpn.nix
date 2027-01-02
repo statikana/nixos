@@ -53,7 +53,7 @@ in
         resolvers = lib.mkOption {
             type = lib.types.listOf lib.types.str;
             default = [ ];
-            description = "Where Tailscale looks up names for this machine. In the mode `all` that goes through the VPN too.";
+            description = "Where Tailscale looks up names for this machine. That goes through the VPN too in the mode `all`, and in `torrents` while exit-node traffic does.";
         };
     };
 

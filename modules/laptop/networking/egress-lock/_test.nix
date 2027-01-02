@@ -34,6 +34,7 @@ in
 pkgs.testers.runNixOSTest {
     name = "egress-lock";
     globalTimeout = 400;
+    defaults.imports = [ ../../../common/software/manuals.nix ]; # or Python's have to build
 
     nodes.laptop =
         { lib, config, ... }:

@@ -14,7 +14,7 @@ It's plain WireGuard in the kernel, and which traffic goes in is up to routing r
     5200-5209  what goes in although it's Tailscale's: the names it looks up for everybody here
     5300-5339  who goes around it: exit-node traffic if that's off, then rig.vpn.direct
     5340       what's near (the home network) stays near
-    5341-5359  who goes in: everybody, or the torrent users
+    5341-5359  who goes in: everybody, or the torrent users, and exit-node traffic if that's on
     table 5151 the tunnel, and under it mullvad-dead, which refuses everything (vpn.nix)
 
 That last one is the kill switch. When the tunnel is gone the rules are still there, and lead nowhere.
@@ -136,13 +136,16 @@ def rules(mode: str, exit_node: bool, direct: list[int], torrents: list[int], re
     """The rules a mode needs, in the words of `ip -j rule`."""
     near = {"priority": 5340, "table": "main", "suppress_prefixlen": 0}
     tunnel = str(TABLE)
+    names = [{"priority": 5200 + i, "dst": ip, **TAILSCALE, "table": tunnel} for i, ip in enumerate(resolvers)]
     if mode == "all":
-        names = [{"priority": 5200 + i, "dst": ip, **TAILSCALE, "table": tunnel} for i, ip in enumerate(resolvers)]
         around = [] if exit_node else [{"priority": 5300, "iif": "tailscale0", "table": "main"}]
         around += [{"priority": 5301 + i, "uid_start": u, "uid_end": u, "table": "main"} for i, u in enumerate(direct)]
         return [*names, *around, near, {"priority": 5350, "not": True, "fwmark": MARK, "table": tunnel}]
     if mode == "torrents":
-        return [near, *({"priority": 5341 + i, "uid_start": u, "uid_end": u, "table": tunnel} for i, u in enumerate(torrents))]
+        inside = [{"priority": 5341 + i, "uid_start": u, "uid_end": u, "table": tunnel} for i, u in enumerate(torrents)]
+        # What's forwarded has no user here. Its names go along: tailscaled looks them up for phones.
+        through = [{"priority": 5359, "iif": "tailscale0", "table": tunnel}]
+        return [*names, near, *inside, *through] if exit_node else [near, *inside]
     return []
 
 

@@ -46,6 +46,7 @@ in
 pkgs.testers.runNixOSTest {
     name = "rig-vpn";
     globalTimeout = 300;
+    defaults.imports = [ ../../common/software/manuals.nix ]; # or Python's have to build
 
     nodes.rig =
         { lib, ... }:
@@ -310,6 +311,28 @@ pkgs.testers.runNixOSTest {
             assert through_the_rig(locked=True) == "", "locked to the VPN, and went around it"
             rig.succeed("rig-vpn exit-node on")
             assert through_the_rig(locked=True).startswith(VPN)
+
+        with subtest("the same while only the torrents go in"):
+            print(rig.succeed("rig-vpn mode torrents"))
+            expect("media", VPN)
+            expect("root", HOME)
+            before = in_the_open()
+            assert through_the_rig(locked=False).startswith(VPN)
+            assert through_the_rig(locked=True).startswith(VPN)
+            assert tailscale_seen("203.0.113.53").startswith(VPN), "names are looked up beside the tunnel"
+            rig.succeed("ip link del mullvad0")
+            assert through_the_rig(locked=False) == "", "the tunnel is gone, and it went around it"
+            assert tailscale_seen("203.0.113.53") == ""
+            assert in_the_open() == before, "something went out beside the tunnel"
+            expect("root", HOME)
+            rig.succeed("systemctl restart rig-vpn")
+            assert through_the_rig(locked=False).startswith(VPN)
+            rig.succeed("rig-vpn exit-node off")
+            assert through_the_rig(locked=False) == HOME
+            assert through_the_rig(locked=True) == "", "locked to the VPN, and went around it"
+            assert tailscale_seen("203.0.113.53") == HOME
+            expect("media", VPN)
+            rig.succeed("rig-vpn exit-node on")
 
         with subtest("off leaves nothing behind"):
             rig.succeed("rig-vpn mode off")
