@@ -40,6 +40,10 @@ in
             # forged. The first user becomes the admin.
             WEBUI_AUTH_TRUSTED_EMAIL_HEADER = "Tailscale-User-Login";
             WEBUI_AUTH_TRUSTED_NAME_HEADER = "Tailscale-User-Name";
+            # Which pages may talk to it. Its own default is any, and as there's no password, every
+            # website open in Ryan's browser could then use the chat, and the vault, in their name.
+            # The second is the laptop's rig-chat-proxy (home/laptop/rig-ai.nix).
+            CORS_ALLOW_ORIGIN = "https://rig.moose-hoki.ts.net;http://127.0.0.1:8081";
 
             OLLAMA_BASE_URL = "http://127.0.0.1:${toString config.services.ollama.port}";
             ENABLE_OPENAI_API = "False";
@@ -111,6 +115,16 @@ in
             SCARF_NO_ANALYTICS = "True";
         };
     };
+
+    # Its admin can have it run Python, and it reads pages off the internet. So it gets to what it uses
+    # here and nothing else: not Syncthing's settings, not the house (system/home-walls.nix). The walls
+    # make a fixed user with this name, and systemd takes that one instead of a dynamic one.
+    rig.walls.open-webui = [
+        config.services.ollama.port
+        searxPort
+        toolsPort
+        8765 # the vault's tools
+    ];
 
     # The website as tools for the chat models: its search over notes and files, and the course
     # planner. The token ("Chat's search" in Cosmo, Account, Access) can search and nothing else.
